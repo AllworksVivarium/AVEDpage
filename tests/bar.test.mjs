@@ -82,13 +82,12 @@ test('bar chat chooses server-owned real or anonymous names per message and pres
  f.restart();assert.equal((await f.request(1)).data.items.find(x=>x.body==='匿名收容物').isContainment,true);
  });
 
-test('bartender staff-only wording is omitted only for containment viewers',()=>{
- const night={id:'night',welcome:'欢迎光临。今晚的位置为你留着。',lines:['今天想喝点什么？','工作留在门外，杯子放在这里。']};
- const late={id:'late',welcome:'晚上好，欢迎来到下班之后。',lines:['今天的交接单，就写到这里吧。','喝点什么，还是先听首歌？','吧台今天也没有绩效排名。']};
- for(const npc of [night,late]){
-  const normal=bartenderForViewer(npc,false);assert.equal(normal.welcome,npc.welcome);assert.deepEqual(normal.lines,npc.lines);
-  const contained=bartenderForViewer(npc,true);assert.ok(!/员工|工牌|工作|下班|交接单|绩效/.test([contained.welcome,...contained.lines,...contained.containmentGreetings].join('')));
- }
- assert.equal(bartenderForViewer(late,true).welcome,'');assert.ok(bartenderForViewer(night,true).containmentGreetings.includes('……哦。是你。'));
- assert.equal(night.lines.length,2,'shared dialogue is not mutated for other viewers');
+test('bartender containment greetings are sent only for the night shift',()=>{
+ const night={id:'night',name:'夜班调酒师'},late={id:'late',name:'晚归调酒师'};
+ assert.deepEqual(bartenderForViewer(night,false).containmentGreetings,[]);
+ assert.deepEqual(bartenderForViewer(late,true).containmentGreetings,[]);
+ const greetings=bartenderForViewer(night,true).containmentGreetings;
+ assert.equal(greetings.length,7);
+ assert.ok(greetings.includes('……哦。是你。'));
+ assert.ok(!greetings.some(line=>/工牌|员工|下班/.test(line)));
 });

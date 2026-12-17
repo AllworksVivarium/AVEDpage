@@ -275,9 +275,9 @@
       });
 
       const nextPaint=()=>AVEDStartup.within(new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))),500,()=>undefined);
-      const signalProgress=window.AVEDProgress.mount(document.getElementById('signal-progress'));
+      const signalProgress=window.AVEDEntryProgress;
       const terminalArtCache=AVEDStartup.assetCache({urls:window.AVEDCriticalArt,fonts:['400 14px "AVED UI Latin"','400 14px "AVED Plex Mono"'],coldMinMs:0,onProgress:({completed,total})=>{
-        if(signalOverlay.dataset.assetLoading)signalProgress.update({value:completed,total,label:'RESOURCE CHECK'});
+        if(signalOverlay.dataset.assetLoading)signalProgress.advance(45+Math.floor(40*completed/total),'RESOURCE CHECK');
       }});
       async function prepareTerminalArt(){
         const cached=terminalArtCache.cached;let shown=false;
@@ -295,8 +295,8 @@
         document.getElementById('signal-status-title').textContent=title;
         if(signalOverlay.dataset.containment==='true')window.AVEDContainmentAccess.fracture(document.getElementById('signal-status-title'),title);
         // These phase codes select narrative text, not a measured percentage.
-        if(progress===100)signalProgress.update({value:1,total:1,state:'success',label:'CONNECTED'});
-        else if(!signalOverlay.dataset.assetLoading)signalProgress.update({label:'CONNECTING'});
+        if(progress===100)signalProgress.complete();
+        else signalProgress.advance(progress,signalOverlay.dataset.assetLoading?'RESOURCE CHECK':'CONNECTING');
         document.getElementById('signal-noise-code').textContent=progress===100?'ACCESS // GRANTED':progress<40?'IDENTITY // VERIFYING':progress<80?'UPLINK // NEGOTIATING':'AUTHORITY // SYNCING';
         const logs=document.getElementById('signal-log-lines');if(progress<40)logs.replaceChildren();
         const steps=signalOverlay.dataset.containment==='true'?['[ORIGINAL IDENTITY: CONTAINMENT ENTITY]','[PERSONNEL ACCESS MAPPING RESTORED]','[CONNECTING TO COMPANY INTRANET]']:signalOverlay.dataset.assetLoading?['IDENTITY VERIFIED.','PREPARING FONTS AND CORE ICONS...','WORKSTATION READY.']:['LOOKING UP PERSONNEL RECORD...','ESTABLISHING INTRANET CONNECTION...','SYNCHRONIZING ACCESS PERMISSIONS...'];
@@ -323,6 +323,7 @@
         window.AVEDContainmentAccess.reset();
         loginModal.classList.add('hidden');loginModal.classList.remove('flex');
         signalOverlay.classList.remove('hidden');signalOverlay.classList.add('flex');signalOverlay.setAttribute('aria-busy','true');
+        signalProgress.start(true);
         signalOverlay.focus();
         signalPhase('员工身份核验中',12,'LOOKING UP PERSONNEL RECORD...');
         try {
@@ -349,7 +350,7 @@
           if(!remember)document.getElementById('login-password').value='';
         } catch(errorValue) {
           window.AVEDContainmentAccess.reset();
-          signalProgress.update({state:'error',label:'CONNECTION FAILED'});
+          signalProgress.fail();
           signalOverlay.classList.add('hidden');signalOverlay.classList.remove('flex');signalOverlay.setAttribute('aria-busy','false');
           delete signalOverlay.dataset.assetLoading;
           loginModal.classList.remove('hidden');loginModal.classList.add('flex');
@@ -658,13 +659,12 @@ ${emp.abilityNote&&!emp.personalMessage?`                <dl class="directory-de
 
       function renderScpDiscussion(currentScp){
         const commentsListEl=document.getElementById('scp-realname-comments-list');
-        const hintEl=document.getElementById('scp-comment-identity-hint');
-        if(currentUser&&hintEl)hintEl.textContent=`实名签署身份：${currentUser.name}[${currentUser.bracketTag}]`;
         document.getElementById('scp-realname-comment-form').hidden=false;
         document.getElementById('scp-comment-submit').hidden=false;
         if (commentsListEl) {
+          commentsListEl.hidden=!currentScp.realComments?.length;
           if (!currentScp.realComments || currentScp.realComments.length === 0) {
-            commentsListEl.innerHTML = `<div class="text-xs opacity-60 font-mono-tech py-3 text-center">暂无实名评议记录。</div>`;
+            commentsListEl.replaceChildren();
           } else {
             commentsListEl.innerHTML = currentScp.realComments.map(c => `
               <div class="inner-card-alt p-3 text-xs space-y-1 font-mono-tech">
@@ -1619,7 +1619,7 @@ ${emp.abilityNote&&!emp.personalMessage?`                <dl class="directory-de
             delete signalOverlay.dataset.assetLoading;
             signalOverlay.classList.remove('hidden');signalOverlay.classList.add('flex');
             adsUI?.reset();currentUser=null;signalPhase('公司内网连接暂未建立',12,'');
-            signalProgress.update({state:'error',label:'CONNECTION FAILED'});
+            signalProgress.fail();
             const logs=document.getElementById('signal-log-lines'),message=document.createElement('div'),retry=document.createElement('button');
             message.textContent='SERVER UNAVAILABLE. PLEASE RETRY THE CONNECTION.';retry.id='session-restore-retry';retry.type='button';retry.textContent='RETRY CONNECTION';
             retry.addEventListener('click',()=>location.reload());logs.replaceChildren(message,retry);retry.focus();

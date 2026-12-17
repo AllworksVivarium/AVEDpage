@@ -1,11 +1,13 @@
 const types=['note','discovery','experiment','incident','interview','story'];
+export const DOSSIER_CODE_REFERENCE='[[AVED-CODE]]';
+export function resolveDossierCodeReferences(value,code){return typeof value==='string'?value.replaceAll(DOSSIER_CODE_REFERENCE,code||''):value;}
 export function normalizeDossierCode(data,previous={}){
  if(data.codeLetters===undefined&&data.codeNumber===undefined)return data.code??previous.code;
  const letters=data.codeLetters,number=data.codeNumber;
- if(letters===''&&number===''&&previous.code&&!/^(SAFE|EUCLID|KETER)-[A-Za-z]+-[0-9]+$/.test(previous.code))return previous.code;
+ if(letters===''&&number===''&&previous.code&&!/^(?:AVED|SAFE|EUCLID|KETER)-[A-Za-z]+-[0-9]+$/.test(previous.code))return previous.code;
  const classification=normalizeContainmentClassification(data.classification??previous.classification??'');
  if(!classification||typeof letters!=='string'||! /^[A-Za-z]+$/.test(letters.trim())||typeof number!=='string'||! /^[0-9]+$/.test(number.trim()))throw Error('请选择收容分类，并填写字母段与数字段。');
- const code=classification+'-'+letters.trim().toUpperCase()+'-'+number.trim();
+ const code='AVED-'+letters.trim().toUpperCase()+'-'+number.trim();
  if(code.length>30)throw Error('组合后的档案编号最多 30 字符。');
  return code;
 }
@@ -30,14 +32,14 @@ export function installDossierContent(db){
   );
  END;`);
 }
-export function dossierView(row){const {sections_json,hasImage,...rest}=row;let sections=[];try{sections=JSON.parse(sections_json||'[]');}catch{}return {...rest,...(hasImage?{imageUrl:`/api/dossiers/${row.id}/image`}:{}),sections:Array.isArray(sections)?sections:[]};}
+export function dossierView(row,{raw=false}={}){const {sections_json,hasImage,...rest}=row;let sections=[];try{sections=JSON.parse(sections_json||'[]');}catch{}if(!Array.isArray(sections))sections=[];if(!raw){for(const key of ['summary','abstract','procedures'])rest[key]=resolveDossierCodeReferences(rest[key],row.code);sections=sections.map(section=>({...section,body:resolveDossierCodeReferences(section.body,row.code)}));}return {...rest,...(hasImage?{imageUrl:`/api/dossiers/${row.id}/image`}:{}),sections};}
 export function normalizeDossierContent(data,previous={}){
  const classification=normalizeContainmentClassification(data.classification??previous.classification??'');
  const procedures=data.procedures??previous.procedures??'';
  const abstract=data.abstract??previous.abstract??'';
  if(typeof abstract!=='string'||abstract.length>300)throw Error('短摘要最多 300 字。');
  if(typeof procedures!=='string'||procedures.length>8000)throw Error('特殊收容措施最多 8000 字。');
- let sections=data.sections??dossierView(previous).sections;
+ let sections=data.sections??dossierView(previous,{raw:true}).sections;
  if(!Array.isArray(sections)||sections.length>24)throw Error('补充资料最多 24 个模块。');
  let total=0;sections=sections.map(x=>{
   if(!x||typeof x!=='object'||Array.isArray(x))throw Error('补充资料格式无效。');

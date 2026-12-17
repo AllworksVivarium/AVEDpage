@@ -1,0 +1,242 @@
+/* The working terminal uses an archive rail; the public entry is untouched. */
+@layer aved-admin-override {
+  html[data-admin-theme] body .dashboard.admin-mode {
+    --admin-nav-width:224px;
+    padding-inline:clamp(16px,2.6vw,44px)!important;
+  }
+  html[data-admin-theme] body .dashboard.admin-mode .app-header {
+    min-height:76px;
+    height:auto;
+    margin:0!important;
+    padding:12px 0!important;
+    border-bottom:1px solid var(--admin-line)!important;
+  }
+  html[data-admin-theme] body .dashboard.admin-mode .brand-mark {
+    clip-path:none;
+    padding:0;
+    color:var(--admin-ink);
+    border:1px solid var(--admin-line);
+  }
+  html[data-admin-theme] body .dashboard.admin-mode .sidebar-toggle {
+    display:grid!important;
+    min-height:38px;
+    width:38px;
+    height:38px;
+    flex:0 0 38px;
+    color:var(--admin-ink);
+    background:var(--admin-panel);
+    border-color:var(--admin-line);
+  }
+  html[data-admin-theme] body .dashboard.admin-mode .portal-layout {
+    display:grid;
+    grid-template-columns:var(--admin-nav-width) minmax(0,1fr)!important;
+    align-items:start;
+    gap:clamp(24px,3vw,48px)!important;
+  }
+  html[data-admin-theme] body .dashboard.admin-mode .portal-layout.collapsed {
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+  html[data-admin-theme] body .dashboard.admin-mode .portal-layout.collapsed .sidebar {display:none!important}
+  html[data-admin-theme] body .dashboard.admin-mode .sidebar {
+    display:block;
+    position:sticky!important;
+    top:0;
+    align-self:start;
+    min-height:calc(100dvh - 77px)!important;
+    max-height:calc(100dvh - 77px);
+    overflow:auto;
+    padding:24px 14px 24px 0!important;
+    border-right:1px solid var(--admin-line)!important;
+    scrollbar-width:thin;
+  }
+  html[data-admin-theme] body .dashboard.admin-mode .side-heading {display:block!important;margin-bottom:20px}
+  html[data-admin-theme] body .dashboard.admin-mode .side-heading .eyebrow {
+    color:var(--admin-muted);
+    font-size:11px;
+    letter-spacing:.04em;
+  }
+  html[data-admin-theme] body .dashboard.admin-mode .sidebar .tabs {
+    display:grid!important;
+    gap:18px!important;
+    border:0;
+    overflow:visible;
+  }
+  html[data-admin-theme] body .dashboard.admin-mode .admin-nav-group {display:grid;gap:2px;min-width:0}
+  html[data-admin-theme] body .dashboard.admin-mode .admin-nav-group p {
+    margin:0 0 5px;
+    padding:0 10px;
+    color:var(--admin-muted);
+    font-size:12px;
+    font-weight:600;
+  }
+  html[data-admin-theme] body .dashboard.admin-mode .sidebar .tab {
+    display:block;
+    width:100%;
+    min-height:38px!important;
+    margin:0!important;
+    padding:8px 10px!important;
+    text-align:left!important;
+    font-size:13px!important;
+    font-weight:500!important;
+    line-height:1.4;
+    white-space:normal;
+    background:transparent!important;
+    border:1px solid transparent!important;
+    border-left:3px solid transparent!important;
+    box-shadow:none!important;
+  }
+  html[data-admin-theme] body .dashboard.admin-mode .sidebar .tab:hover,
+  html[data-admin-theme] body .dashboard.admin-mode .sidebar .tab:focus-visible {
+    background:var(--admin-input)!important;
+  }
+  html[data-admin-theme] body .dashboard.admin-mode .sidebar .tab.active {
+    color:var(--admin-ink)!important;
+    background:var(--admin-input)!important;
+    border-left-color:var(--admin-red)!important;
+    font-weight:700!important;
+  }
+  html[data-admin-theme] body .dashboard.admin-mode .sidebar-foot {
+    display:block!important;
+    margin-top:26px;
+    color:var(--admin-muted);
+    font-size:11px;
+  }
+  html[data-admin-theme] body .dashboard.admin-mode .portal-main {padding-top:0;min-width:0}
+  html[data-admin-theme] body .dashboard.admin-mode #panel {
+    max-width:1180px;
+    margin:0;
+    padding:26px 0 40px!important;
+  }
+  html[data-admin-theme] body .dashboard.admin-mode #panel > :is(h3,.section-heading) {
+    margin:0 0 26px!important;
+    padding:0 0 16px!important;
+    border:0!important;
+    border-bottom:1px solid var(--admin-line)!important;
+  }
+  html[data-admin-theme] body .dashboard.admin-mode #panel > :is(h3,.section-heading) h3,
+  html[data-admin-theme] body .dashboard.admin-mode #panel > h3 {
+    margin:0!important;
+    font-size:clamp(22px,2.1vw,28px)!important;
+    font-weight:700;
+    line-height:1.4;
+    letter-spacing:.015em;
+  }
+  html[data-admin-theme] body .dashboard.admin-mode #panel > .section-heading p {
+    margin:5px 0 0!important;
+    color:var(--admin-muted)!important;
+    font-size:12px!important;
+  }
+  html[data-admin-theme] body .dashboard.admin-mode .admin-section {
+    margin-top:0;
+    margin-bottom:32px;
+    padding:0;
+    border-top:0;
+  }
+  html[data-admin-theme] body .dashboard.admin-mode .admin-section > .section-heading {
+    margin:0 0 16px!important;
+    padding:0 0 11px!important;
+    border:0!important;
+    border-bottom:1px solid var(--admin-line)!important;
+  }
+  html[data-admin-theme] body .dashboard.admin-mode .admin-section > .section-heading h3,
+  html[data-admin-theme] body .dashboard.admin-mode .admin-section > h4 {
+    font-size:18px!important;
+    line-height:1.4;
+    margin:0;
+  }
+  html[data-admin-theme] body .dashboard.admin-mode .employee-registration {
+    margin-block:0 32px;
+    padding:0!important;
+    background:transparent!important;
+    border:1px solid var(--admin-line)!important;
+    box-shadow:none!important;
+  }
+  html[data-admin-theme] body .dashboard.admin-mode .employee-registration > summary {
+    padding:12px 16px;
+    background:var(--admin-panel);
+  }
+  html[data-admin-theme] body .dashboard.admin-mode .employee-registration[open] > :not(summary) {margin:16px}
+  html[data-admin-theme] body .dashboard.admin-mode :is(.admin-form,.admin-post,.notice-box,.admin-forum-categories) {
+    box-shadow:none!important;
+    border-top-width:1px!important;
+  }
+  html[data-admin-theme] body .dashboard.admin-mode :is(.admin-form,.admin-post,.notice-box,.employee-registration,.dossier-admin-row) {
+    overflow-wrap:anywhere;
+  }
+  html[data-admin-theme] body .dashboard.admin-mode .admin-dialog > header {
+    background:var(--admin-panel)!important;
+    color:var(--admin-ink)!important;
+    border-bottom:1px solid var(--admin-line)!important;
+  }
+  html[data-admin-theme] body .dashboard.admin-mode .admin-dialog > header h3 {
+    color:var(--admin-ink)!important;
+    font-size:18px!important;
+  }
+  html[data-admin-theme] body .dashboard.admin-mode :is(button,summary,input,select,textarea):focus-visible {
+    outline:2px solid var(--admin-ink)!important;
+    outline-offset:2px!important;
+  }
+  @media(max-width:800px) {
+    html[data-admin-theme] body .dashboard.admin-mode {padding-inline:16px!important}
+    html[data-admin-theme] body .dashboard.admin-mode .app-header {min-height:62px}
+    html[data-admin-theme] body .dashboard.admin-mode .sidebar-toggle {display:none!important}
+    html[data-admin-theme] body .dashboard.admin-mode .portal-layout,
+    html[data-admin-theme] body .dashboard.admin-mode .portal-layout.collapsed {display:block!important}
+    html[data-admin-theme] body .dashboard.admin-mode .sidebar {
+      position:sticky!important;
+      top:0;
+      z-index:8;
+      width:100%;
+      min-height:0!important;
+      max-height:none;
+      overflow:visible;
+      padding:0!important;
+      border:0!important;
+      border-bottom:1px solid var(--admin-line);
+      background:var(--admin-bg);
+    }
+    html[data-admin-theme] body .dashboard.admin-mode .side-heading,
+    html[data-admin-theme] body .dashboard.admin-mode .sidebar-foot {display:none!important}
+    html[data-admin-theme] body .dashboard.admin-mode .sidebar .tabs {
+      display:flex!important;
+      flex-wrap:nowrap!important;
+      align-items:stretch;
+      gap:10px!important;
+      overflow-x:auto;
+      overscroll-behavior-inline:contain;
+      scrollbar-width:thin;
+      padding:7px 0;
+    }
+    html[data-admin-theme] body .dashboard.admin-mode .admin-nav-group {display:flex!important;gap:4px;flex:none!important}
+    html[data-admin-theme] body .dashboard.admin-mode .admin-nav-group + .admin-nav-group {
+      padding-left:10px;
+      border-left:1px solid var(--admin-line);
+    }
+    html[data-admin-theme] body .dashboard.admin-mode .admin-nav-group p {display:none}
+    html[data-admin-theme] body .dashboard.admin-mode .sidebar .tab {
+      width:max-content!important;
+      min-width:max-content!important;
+      flex:0 0 auto!important;
+      min-height:36px!important;
+      padding:7px 11px!important;
+      white-space:nowrap!important;
+      border:1px solid var(--admin-line)!important;
+      border-bottom:2px solid transparent!important;
+    }
+    html[data-admin-theme] body .dashboard.admin-mode .sidebar .tab.active {
+      border-color:var(--admin-line)!important;
+      border-bottom-color:var(--admin-red)!important;
+    }
+    html[data-admin-theme] body .dashboard.admin-mode #panel {padding-top:22px!important}
+  }
+  @media(max-width:480px) {
+    html[data-admin-theme] body .dashboard.admin-mode .brand b {font-size:12px}
+    html[data-admin-theme] body .dashboard.admin-mode .admin-header-actions {gap:5px}
+    html[data-admin-theme] body .dashboard.admin-mode .admin-header-actions button {min-height:36px;padding:6px 8px;font-size:11px}
+    html[data-admin-theme] body .dashboard.admin-mode #panel > :is(h3,.section-heading) h3,
+    html[data-admin-theme] body .dashboard.admin-mode #panel > h3 {font-size:22px!important}
+  }
+  @media(prefers-reduced-motion:reduce) {
+    html[data-admin-theme] body .dashboard.admin-mode * {scroll-behavior:auto!important}
+  }
+}

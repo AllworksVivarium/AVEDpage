@@ -50,7 +50,12 @@ function showError(message) {
 function setActive(tab) {
   document
     .querySelectorAll(".tab")
-    .forEach((x) => x.classList.toggle("active", x.dataset.tab === tab));
+    .forEach((x) => {
+      const active=x.dataset.tab===tab;
+      x.classList.toggle("active",active);
+      if(active){x.setAttribute('aria-current','page');x.scrollIntoView({block:'nearest',inline:'nearest'});}
+      else x.removeAttribute('aria-current');
+    });
 }
 $("#enter").addEventListener("click", () => show(loginCard));
 $("#back").addEventListener("click", () => show(welcome));

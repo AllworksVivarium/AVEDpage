@@ -55,15 +55,24 @@
         <aside class="sidebar" id="sidebar">
           <div class="side-heading"><span class="eyebrow">导航 / NAVIGATION</span></div>
           <nav class="tabs" aria-label="管理导航">
-            <button class="tab active" data-tab="admin">员工管理</button>
-            <button class="tab" data-tab="robots">公司机器人设置</button>
-            <button class="tab" data-tab="content">公告</button>
-            <button class="tab" data-tab="dossiers">收容卷宗</button>
-            <button class="tab" data-tab="forumAdmin">论坛管理</button>
-            <button class="tab" data-tab="lifeAdmin">生活记录</button>
-            <button class="tab" data-tab="barMusic">酒吧音乐</button><button class="tab" data-tab="ads">广告事务</button>
-            <button class="tab" data-tab="moderation">图文审核</button>
-            <button class="tab" data-tab="activity">活动记录</button><button class="tab" data-tab="speech">通讯追溯</button><button class="tab" data-tab="terminology">用语规范</button>
+            <div class="admin-nav-group"><p>人员与档案</p>
+              <button class="tab active" data-tab="admin">员工管理</button>
+              <button class="tab" data-tab="robots">公司机器人设置</button>
+              <button class="tab" data-tab="dossiers">收容卷宗</button>
+            </div>
+            <div class="admin-nav-group"><p>发布与社区</p>
+              <button class="tab" data-tab="content">公告</button>
+              <button class="tab" data-tab="forumAdmin">论坛管理</button>
+              <button class="tab" data-tab="lifeAdmin">生活记录</button>
+              <button class="tab" data-tab="barMusic">酒吧音乐</button>
+              <button class="tab" data-tab="ads">广告事务</button>
+              <button class="tab" data-tab="moderation">图文审核</button>
+            </div>
+            <div class="admin-nav-group"><p>系统与审计</p>
+              <button class="tab" data-tab="activity">活动记录</button>
+              <button class="tab" data-tab="speech">通讯追溯</button>
+              <button class="tab" data-tab="terminology">用语规范</button>
+            </div>
           </nav>
           <div class="sidebar-foot">监察记录 内部留存</div>
         </aside>
@@ -92,12 +101,13 @@
 <script src="/app.js?v=english-initial-20261122" defer></script>
   <script src="/admin-extra.js?v=admin-usability-20261122b" defer></script>
 <script src="/admin-forum.js?v=forum-categories-20261122" defer></script>
-<script src="/admin-community.js?v=admin-green-loading-20261122d" defer></script>
+  <script src="/admin-community.js?v=workspace-hierarchy-20261217" defer></script>
 <link rel="stylesheet" href="/currency-symbol.css?v=currency-pig-salute-20261118">
 <script src="/currency-symbol.js?v=currency-pig-salute-20261118" defer></script>
 
 <script src="/admin-interactions.js?v=admin-refinement-20261122" defer></script>
 <link rel="stylesheet" href="/admin-retro-polish.css?v=retro-polish-20261124p">
+<link rel="stylesheet" href="/admin-workspace.css?v=hierarchy-20261217">
 </body>
 </html>
 

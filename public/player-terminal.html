@@ -12,17 +12,45 @@
   (function(){
     let ready=false,failed=false,requested=false;
     const byId=id=>document.getElementById(id);
+    let progressValue=0,progressTimer;
+    function paintProgress(state='loading',label='CONNECTING'){
+      const progress=byId('signal-progress');if(!progress)return;
+      if(window.AVEDProgress)window.AVEDProgress.mount(progress).update({value:progressValue,total:100,state,label});
+      else {
+        progress.dataset.state=state;progress.dataset.mode='determinate';
+        progress.querySelector('[data-progress-fill]').style.setProperty('--progress-ratio',String(progressValue/100));
+        const track=progress.querySelector('[role="progressbar"]');
+        track.setAttribute('aria-busy',String(state==='loading'));track.setAttribute('aria-label',label);
+        track.setAttribute('aria-valuenow',String(Math.floor(progressValue)));
+        progress.querySelector('[data-progress-output]').textContent=(state==='success'?'✓ ':state==='error'?'× ':'')+Math.floor(progressValue)+'%';
+        progress.querySelector('[role="status"]').textContent=label;
+      }
+    }
+    function stopProgress(){clearInterval(progressTimer);progressTimer=undefined;}
+    window.AVEDEntryProgress={
+      start(reset=false){
+        if(reset){stopProgress();progressValue=0;}
+        paintProgress();
+        if(progressTimer)return;
+        progressTimer=setInterval(()=>{
+          if(progressValue>=92)return;
+          progressValue=Math.min(92,progressValue+Math.max(.35,(92-progressValue)*.018));
+          paintProgress();
+        },250);
+      },
+      advance(value,label='CONNECTING'){
+        progressValue=Math.max(progressValue,Math.min(92,value));paintProgress('loading',label);
+      },
+      complete(){stopProgress();progressValue=100;paintProgress('success','CONNECTED');},
+      fail(){stopProgress();paintProgress('error','CONNECTION FAILED');},
+      stop:stopProgress
+    };
     function show(){
       const overlay=byId('signal-Connecting-overlay');if(!overlay)return;
       overlay.classList.remove('hidden');overlay.classList.add('flex');
       overlay.setAttribute('aria-busy',String(!failed));
       overlay.onkeydown=event=>{if(event.key==='Tab'){event.preventDefault();(byId('session-restore-retry')||overlay).focus();}};
-      const progress=byId('signal-progress');
-      if(progress){
-        const state=failed?'error':'loading',label=failed?'CONNECTION FAILED':'CONNECTING';
-        if(window.AVEDProgress)window.AVEDProgress.mount(progress).update({state,label});
-        else {progress.dataset.state=state;const track=progress.querySelector('[role="progressbar"]');track.setAttribute('aria-busy',String(!failed));track.setAttribute('aria-label',label);progress.querySelector('[data-progress-output]').textContent=(failed?'× ':'')+label;progress.querySelector('[role="status"]').textContent=label;}
-      }
+      if(failed)window.AVEDEntryProgress.fail();else window.AVEDEntryProgress.start();
       if(!failed)return;
       byId('signal-status-title').textContent='连接暂未完成';
       const message=document.createElement('div'),retry=document.createElement('button');
@@ -39,7 +67,7 @@
     },true);
     window.AVEDEntryBoot={
       begin(){requested=true;show();},
-      done(){ready=true;clearTimeout(timer);},
+      done(){ready=true;clearTimeout(timer);window.AVEDEntryProgress.stop();},
       fail(){failed=true;requested=true;clearTimeout(timer);show();}
     };
   })();
@@ -49,7 +77,7 @@
   <script src="/popup-ui.js?v=paper-tax-20261110" defer></script>
   <link rel="stylesheet" href="/popup-density.css?v=integrated-ui-20261109">
   <link rel="stylesheet" href="/entry-layout-stability.css?v=stable-wordmark-20261121">
-  <link rel="stylesheet" href="/login-loading-layout.css?v=sidebar-loading-20261122">
+  <link rel="stylesheet" href="/login-loading-layout.css?v=entry-progress-20261217">
   <link rel="stylesheet" href="/progress.css?v=steady-progress-20261122">
   <script src="/progress.js?v=steady-progress-20261122" defer></script>
   <link rel="stylesheet" href="/default-avatar.css?v=suit-broad-2">
@@ -440,11 +468,11 @@
         <div id="signal-status-title" class="text-base sm:text-lg font-bold tracking-widest text-white">
           员工身份核验中
         </div>
-        <div id="signal-progress" class="aved-progress" data-state="loading" data-mode="indeterminate">
+        <div id="signal-progress" class="aved-progress" data-state="loading" data-mode="determinate">
           <div class="aved-progress-track" role="progressbar" aria-label="CONNECTING" aria-busy="true" aria-valuemin="0" aria-valuemax="100">
             <span class="aved-progress-fill" data-progress-fill></span>
           </div>
-          <span class="aved-progress-output" data-progress-output aria-hidden="true" lang="en">CONNECTING</span>
+          <span class="aved-progress-output" data-progress-output aria-hidden="true" lang="en">0%</span>
           <span class="aved-progress-status" role="status" aria-live="polite" lang="en">CONNECTING</span>
         </div>
         <div aria-live="polite" id="signal-log-lines" lang="en" class="text-[11px] text-left text-neutral-400 space-y-1 pt-2 h-14 overflow-hidden">
@@ -904,13 +932,12 @@
               <div id="scp-discussion-panel" class="retro-corner-box p-5 space-y-4">
                 <div class="flex items-center justify-between border-b border-[var(--inner-border-soft)] pb-2 font-mono-tech text-xs">
                   <span class="font-bold">评议记录</span>
-                  <span id="scp-comment-identity-hint" class="text-[var(--inner-crimson)] font-bold">实名绑定中</span>
                 </div>
 
                 <div id="scp-realname-comments-list" class="space-y-2.5 max-h-72 overflow-y-auto pr-1"></div>
 
                 <form id="scp-realname-comment-form" class="flex flex-row gap-2 pt-2 font-mono-tech">
-                  <input id="scp-realname-comment-input" type="text" placeholder="以您的真实员工身份发表收容观察评议..." required
+                  <input id="scp-realname-comment-input" type="text" placeholder="写下评议..." required
                     class="flex-1 px-3 py-2 border border-[var(--inner-border-soft)] bg-white text-black text-xs focus:outline-none">
                   <button id="scp-comment-submit" type="submit" class="inner-btn-primary scp-comment-submit">发表</button>
                 </form>
@@ -1337,7 +1364,7 @@
 <script src="/interaction-motion.js?v=performance-audit-20261117" defer></script>
 <script src="/archive-board.js?v=linked-containment-dossiers-20261118" defer></script>
 <script src="/player-session.js?v=session-return-20261119" defer></script>
-<link rel="stylesheet" href="/casino-switcher.css?v=menu-original-names-20261113">
+<link rel="stylesheet" href="/casino-switcher.css?v=mobile-switch-nowrap-20261212">
 <link rel="stylesheet" href="/retro-window-chrome.css?v=integrated-ui-20261109">
 <script src="/casino-switcher.js?v=menu-original-names-20261113" defer></script>
 <script src="/player-startup.js?v=steady-progress-20261122" defer></script>
@@ -1355,8 +1382,8 @@
 <script src="/slot-effects.js?v=shared-slot-confetti-20261119" defer></script>
 <script src="/dossier-content.js?v=editorial-type-20261120" defer></script>
 <script src="/dossier-reader.js?v=interaction-polish-20261120" defer></script>
-<link rel="stylesheet" href="/bar.css?v=own-drink-front-20261119">
-<link rel="stylesheet" href="/bar-night.css?v=bar-menu-four-columns-20261119">
+<link rel="stylesheet" href="/bar.css?v=bubble-responsive-20261217">
+<link rel="stylesheet" href="/bar-night.css?v=portrait-centre-20261217">
 <script src="/bar-audio.js?v=preview-playing-row-20261119" defer></script>
 <script src="/bar-personal.js?v=stow-cup-action-fix-20261119" defer></script>
 <link rel="stylesheet" href="/bar-play.css?v=bar-department-details-20261118">
@@ -1369,7 +1396,7 @@
 <script src="/bar-extras.js?v=interaction-polish-20261120" defer></script>
 <script src="/bar-menu-catalog.js?v=bar-menu-four-columns-20261119" defer></script>
 <script src="/bar-notifications.js?v=door-sound-20261119" defer></script>
-<script src="/bar-ui.js?v=interaction-polish-20261120" defer></script>
+<script src="/bar-ui.js?v=bartender-original-preview-20261217" defer></script>
   <script src="/receipt-audio.js?v=receipt-timing-20261116" defer></script>
   <script src="/income-speech.js?v=receipt-dedup-20261119" defer></script>
 <link rel="stylesheet" href="/forum-reactions.css?v=four-price-rows-original-grin-20261119">
@@ -1381,7 +1408,7 @@
 <script src="/payroll-notices.js?v=unified-payroll-20261120" defer></script>
 <link rel="stylesheet" href="/account-settings.css?v=profile-account-20261122">
 <script src="/account-settings.js?v=profile-account-20261122" defer></script>
-<script src="/player.js?v=retro-polish-20261126c" defer></script>
+<script src="/player.js?v=entry-progress-20261217" defer></script>
   <script src="/page-headings.js?v=notice-restore-20261120" defer></script>
   <script src="/print-signal.js?v=single-gateway-grain-20261114" defer></script>
   <script src="/terminal-frame.js?v=system-theme-icons-20261113" defer></script>
@@ -1394,7 +1421,7 @@
 <link rel="stylesheet" href="/market-header-layout.css?v=1">
 <link rel="stylesheet" href="/archive-type-signal.css?v=notice-recipient-20261123">
 <link rel="stylesheet" href="/desktop-game-layout.css?v=trading-style-20261114">
-<link rel="stylesheet" href="/retro-ui-polish.css?v=retro-polish-20261212a">
+<link rel="stylesheet" href="/retro-ui-polish.css?v=comment-layout-20261217">
 <script src="/retro-terminal-fx.js?v=retro-polish-20261124r" defer></script>
 </body>
 </html>

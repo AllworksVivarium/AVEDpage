@@ -2,7 +2,6 @@
 (function(){
  let serial=0;const upgraded=new WeakSet();
  function upgrade(){
-  const content=document.getElementById('panel');if(content){for(const title of content.querySelectorAll(':scope > h3,:scope > .section-heading'))title.remove();}
   for(const details of document.querySelectorAll('#dashboard details')){
    if(!details.isConnected||upgraded.has(details)||details.hasAttribute('data-dossier-section')||details.hasAttribute('data-admin-collapse'))continue;
    const summary=details.querySelector(':scope > summary');if(!summary)continue;
