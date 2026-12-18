@@ -23,9 +23,7 @@
  filter:sepia(1) saturate(2.8) hue-rotate(267deg) contrast(1.7) brightness(1.22) drop-shadow(0 0 5px #c077b5aa);
  mix-blend-mode:screen;opacity:.58;animation:bar-night-sign 18s steps(1,end) infinite,bar-night-neon-colour 48s ease-in-out infinite;
 }
-.bar-night .bar-stage>.bar-npc{translate:8% 0;filter:brightness(.82) sepia(.09) drop-shadow(2px 2px #100d1666);animation:none;transition:none}
-.bar-night.bar-portrait-preview .bar-stage>.bar-npc{left:56%;translate:0 0}
-.bar-night.bar-original-preview .bar-stage>.bar-npc{image-rendering:auto}
+.bar-night .bar-stage>.bar-npc{filter:brightness(.82) sepia(.09) drop-shadow(2px 2px #100d1666);animation:none;transition:none}
 .bar-night .bar-stage>.bar-counter{filter:sepia(.24) brightness(.6)}
 .bar-night .bar-scene::before{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at 71% 59%,#ef97461c,transparent 38%),radial-gradient(ellipse at 97% 8%,#ae44971f,transparent 33%);mix-blend-mode:screen}
 .bar-night .bar-scene::after{background:radial-gradient(ellipse at 69% 52%,transparent 19%,#07050e24 62%,#04030a6b 100%),linear-gradient(0deg,#c68c4217,transparent 35%);box-shadow:inset 0 0 88px #09071373,inset 0 -17px 32px #08050e66}
@@ -69,8 +67,6 @@
 .bar-night .bar-menu-dialog::backdrop{background:#0a0714b8}
 .bar-night .bar-menu-intro{display:flex;align-items:center;justify-content:space-between;color:#c0a991;border-bottom-color:#64504b}
 .bar-night .bar-menu-intro strong{font-variant-numeric:tabular-nums;font-weight:500;letter-spacing:.04em}
-.bar-room.bar-night .bar-volume{color:#b8a399;border-bottom-color:#5e494c}
-.bar-night .bar-volume input{accent-color:#b88a78}
 .bar-night .bar-menu-grid{gap:0;background:#5c4548}
 .bar-room.bar-night .bar-menu-item{
  position:relative;background:linear-gradient(135deg,#2d2427,#241d23);padding:18px 3px 10px;gap:6px;
