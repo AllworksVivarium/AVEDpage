@@ -10,8 +10,9 @@ import {installBarExtras} from './server-bar-extras.mjs';
 
 export const barDay=barBusinessDay;
 const DAY=86400000;
-const waterLines=['这瓶不用记账。你应该会喜欢。','今天想喝水，那就喝水。','这里也欢迎只喝水的客人。','喝什么都行，坐得舒服就好。','这瓶水给你，慢慢坐。','今天先喝水？很有预算意识。'];
-const containmentGreetings=['……哦。是你。','名字换了？……喝点什么？','不用解释。酒单在这。','称呼就按你现在用的来。','……有人替你打过招呼了。','放心。我这里只记酒账。','……你能坐下就行。'];
+const waterLines=['多喝水。很好。','嗯，很好。','只喝水也不错。','喝什么都很好。'];
+const cupLines=['慢慢看吧。','我的建议是喝点酒之外的。'];
+const containmentGreetings=['……我会多留意你的。','……哦。是你。','……喝点什么？','……酒单在这。'];
 const bartenders=[
  {id:'night',name:'夜班调酒师'},
  {id:'rain',name:'值班调酒师'},
@@ -80,7 +81,7 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
    if(path==='/api/player/bar/coaster'&&req.method==='POST'){send(res,200,coasters.write(actor,await readBody(req)));return true;}
    if(path==='/api/player/bar/ranking'&&req.method==='GET'){send(res,200,{...leaderboard(),mine:drinking.status(actor.id)});return true;}
    if(path==='/api/player/bar/pour'&&req.method==='POST'){const receipt=pouring.change(actor,await readBody(req));send(res,200,{...state(actor.id),pourReceipt:receipt});broadcast();return true;}
-   if(path==='/api/player/bar/preferences'&&req.method==='POST'){const data=await readBody(req),previous=preferences.get(actor.id),order=currentOrder(actor.id);if(Object.hasOwn(data,'glassId')&&data.glassId!==previous.glassId&&order?.glassMl>0)throw Error('先喝完杯中的饮品，再换杯或收起杯子。');const result=preferences.save(actor.id,data);if(Object.hasOwn(data,"glassId")&&!result.glassId&&order){db.prepare("UPDATE bar_servings SET drink_from='bottle' WHERE order_id=?").run(order.id);drinking.invalidate(actor.id);}const lines=['空杯也行，给你放这儿。','先拿着。想喝什么，等会儿再说。','这只刚擦过。坐着就好。'];send(res,200,{barPreferences:result,myDrink:currentOrder(actor.id),...(Object.hasOwn(data,'glassId')&&result.glassId&&!order?{bartenderLine:lines[randomInt(lines.length)]}:{})});broadcast();return true;}
+   if(path==='/api/player/bar/preferences'&&req.method==='POST'){const data=await readBody(req),previous=preferences.get(actor.id),order=currentOrder(actor.id);if(Object.hasOwn(data,'glassId')&&data.glassId!==previous.glassId&&order?.glassMl>0)throw Error('先喝完杯中的饮品，再换杯或收起杯子。');const result=preferences.save(actor.id,data);if(Object.hasOwn(data,"glassId")&&!result.glassId&&order){db.prepare("UPDATE bar_servings SET drink_from='bottle' WHERE order_id=?").run(order.id);drinking.invalidate(actor.id);}send(res,200,{barPreferences:result,myDrink:currentOrder(actor.id),...(Object.hasOwn(data,'glassId')&&result.glassId&&!order?{bartenderLine:cupLines[randomInt(cupLines.length)]}:{})});broadcast();return true;}
    if(req.method==='POST'&&(path==='/api/player/bar/cheers'||cheersReply)){
     const data=await readBody(req),result=cheersReply?cheers.respond(actor,cheersReply[1],data):cheers.request(actor,data);send(res,200,result);broadcast();return true;
    }
@@ -102,8 +103,9 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
     send(res,201,{ok:true,id:Number(result.lastInsertRowid)});broadcast();return true;
    }
    if(path==='/api/player/bar/orders'&&req.method==='POST'){
-    const data=await readBody(req),receipt=hospitality.order(actor,data);extras.invalidate(actor.id);const regular=extras.usual(actor.id),lines=isContainment(actor.id)?['老样子。别的不用说明。','这杯照旧。你的口味，我认得。']:['你的老样子。','还是这杯。记住了。','这杯的做法，我已经熟了。'];
-    send(res,200,{...state(actor.id),receipt,...(data.drinkId==='mineral-water'?{bartenderLine:waterLines[randomInt(waterLines.length)]}:regular?.drinkId===data.drinkId?{bartenderLine:lines[randomInt(lines.length)]}:{})});broadcast();return true;
+    const data=await readBody(req),receipt=hospitality.order(actor,data);extras.invalidate(actor.id);const regular=extras.usual(actor.id),drink=barDrinks.find(item=>item.id===data.drinkId);
+    const regularLines=isContainment(actor.id)?['……',`……${drink?.name}，喝吧。`]:[`${drink?.name}？看来我猜的不错？好了，喝吧。`,`老样子？${drink?.name}。`];
+    send(res,200,{...state(actor.id),receipt,...(data.drinkId==='mineral-water'?{bartenderLine:waterLines[randomInt(waterLines.length)]}:regular?.drinkId===data.drinkId?{bartenderLine:regularLines[randomInt(regularLines.length)]}:{})});broadcast();return true;
    }
    send(res,405,{error:'酒吧不支持这个操作。'});return true;
   }catch(error){send(res,400,{error:error.message});broadcast();return true;}

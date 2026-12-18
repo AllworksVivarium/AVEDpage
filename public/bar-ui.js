@@ -26,18 +26,18 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
  const tell=text=>{feedback.textContent=text;feedback.hidden=!text;};
  // Device-local time; greetings and chatter never enter the shared chat stream.
  const greetings=[
-  {from:0,to:5,lines:['还没睡？进来坐吧。','这个点还醒着啊。喝点什么？','夜深了，给你留个位置。']},
-  {from:5,to:11,lines:['早上好。你来得挺早。','早，吧台刚擦好。','早上好。先喝点水也行。']},
-  {from:11,to:14,lines:['中午好，找个位置坐吧。','中午好。吃过饭了吗？','这个点过来，正好歇一会儿。']},
-  {from:14,to:18,lines:['下午好。想喝点什么？','下午好，进来坐坐。','这个下午过得怎么样？']},
-  {from:18,to:22,lines:['晚上好，欢迎来 Sloper。','晚上好。还是老样子？','来了？今晚想喝点什么？']},
-  {from:22,to:24,lines:['夜深了，坐一会儿吧。','这么晚来了啊。想喝点什么？','晚上好，慢慢坐，不着急。']}
+  {from:0,to:5,lines:['还不休息吗？……我？受人所托，忠人之事。','加班了吗？无论如何，辛苦了。看看要喝什么吧。','这个点还醒着啊。喝点什么？']},
+  {from:5,to:11,lines:['早上好，这个点，最好不要喝酒，看点其它的吧。','早，吃早餐了吗？注意健康饮食！','早上好。早饭吃了什么？']},
+  {from:11,to:14,lines:['中午好，找个位置坐吧，需要的话，可以小憩一会。','中午好，记得吃午饭，可以看一下今日午餐特供套餐。','中午好，今天上午怎么样？']},
+  {from:14,to:18,lines:['下午好，上班摸鱼不要被上头发现哦。尤其是我们部门的。','下午好。','下午好，欢迎来Sloper。','下午好，今天的工作都完成了吗？']},
+  {from:18,to:22,lines:['晚上好，欢迎来 Sloper。需要什么？','晚上好，今天如何？','记得吃晚饭，希望你不要慊我唠叨，健康的身体才能更好地生活。','晚上好，吃过晚饭了吗？','来了，今天想喝点什么？','不早了，坐一会儿早点休息吧。']},
+  {from:22,to:24,lines:['工作结束了吗，辛苦了。','酒精并不适合用于助眠，希望你酌情饮用。','深夜了，早点休息。','夜深了，想喝点什么？']}
  ];
- const smallTalk=['想好喝什么了吗？不急。','酒单就在手边，慢慢看。','要聊两句，还是自己坐会儿？','坐着就行，不用一直找话说。','今天这里还挺热闹。','杯子放稳，刚擦过台面。','水也有，免费的。','这杯颜色不错。','纸杯垫别扔，上面可能有字。','我刚擦完这只杯子，又忘了擦的是哪只。','酒柜里的瓶子，我偶尔也要找一会儿。','你慢慢坐，我收拾一下吧台。'];
+ const smallTalk=['闲来无事，可以看看纸杯垫。','今天这里还挺热闹的。','业绩？没有这种东西，不过不用担心我的薪酬。','（翻看值班表）','为什么经常看见我？因为上次赌约输得还挺惨的。','唉，就连我也无法忍受继续在这值班了。','有些时候，也会稍微羡慕一下在普通世界生活的“我”。','（擦杯子）','忘记补货了。','还是要少喝点酒。','喝矿泉水也很不错。','你看过纸杯垫上面的字了吗？'];
  let lastGreeting='',lastChatter='';
  function pickLine(lines,last){const pool=lines.filter(line=>line!==last);return pool[Math.floor(Math.random()*pool.length)]||lines[0];}
- function localGreeting(){const hour=new Date().getHours(),special=snapshot?.npc.containmentGreetings,usual=snapshot?.regularDrink;const lines=usual?['老样子？'+usual.name+'。','你常喝的那杯，我记着。',...(special||[])]:special?.length?special:greetings.find(slot=>hour>=slot.from&&hour<slot.to).lines;return lastGreeting=pickLine(lines,lastGreeting);}
- function localChatter(){const lines=[...smallTalk,...(snapshot?.npc.containmentGreetings||[])].filter(line=>line!=='今天这里还挺热闹。'||(snapshot?.onlineCount||0)>=4).filter(line=>line!=='这杯颜色不错。'||snapshot?.myDrink);return lastChatter=pickLine(lines,lastChatter);}
+ function localGreeting(){const hour=new Date().getHours(),special=snapshot?.npc.containmentGreetings||[],usual=snapshot?.regularDrink,base=usual?[`老样子？${usual.name}。`]:greetings.find(slot=>hour>=slot.from&&hour<slot.to).lines;return lastGreeting=pickLine([...base,...special],lastGreeting);}
+ function localChatter(){const currentDrink=drinks.find(drink=>drink.id===snapshot?.myDrink?.drinkId),hasAlcohol=Number(currentDrink?.serving?.strength)>0;const lines=[...smallTalk,...(snapshot?.npc.containmentGreetings||[])].filter(line=>line!=='今天这里还挺热闹的。'||(snapshot?.onlineCount||0)>=4).filter(line=>line!=='还是要少喝点酒。'||hasAlcohol);return lastChatter=pickLine(lines,lastChatter);}
  function greetWhenReady(visit){if(!open||version!==visit)return;if(document.querySelector('dialog[open]')){welcomeTimer=setTimeout(()=>greetWhenReady(visit),400);return;}bubble(localGreeting(),3500);}
  function positionBubble(){
   const box=$('[data-bar-bubble]'),portrait=$('.bar-npc');if(box.hidden||portrait.hidden)return;
@@ -133,7 +133,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
   try{
    const data=await api('/api/player/bar');if(!open||version!==visit)return;drinks=data.menu;renderMenu();receive(data,{initial:true});if(!muted)music.play().catch(()=>{muted=true;paintMusic();});
    source=new EventSource('/api/player/bar/events');source.addEventListener('bar',event=>{if(!open||version!==visit)return;try{receive(JSON.parse(event.data));}catch{}});source.onerror=()=>{if(version===visit){tell('连接中断，正在重试。');$('[data-bar-online]').textContent='— 人在座';api('/api/me',{retries:0}).catch(error=>{if(error.status===401&&version===visit){leave();window.AVEDFeedback.alert('接入已失效，请重新登录。');}});}};
-   if(data.npc.image&&(data.barPreferences?.toleranceId||data.npc.containmentGreetings?.length||data.regularDrink))welcomeTimer=setTimeout(()=>greetWhenReady(visit),250);
+   if(data.npc.image)welcomeTimer=setTimeout(()=>greetWhenReady(visit),250);
    chatterTimer=setInterval(()=>{if(open&&!document.hidden&&!menu.open&&snapshot?.npc.image)bubble(localChatter(),4500);},120000);
   }catch(error){if(version!==visit)return;tell(error.message);$('[data-bar-online]').textContent='— 人在座';}
  }

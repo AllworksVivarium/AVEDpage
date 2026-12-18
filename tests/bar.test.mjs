@@ -40,7 +40,7 @@ test('bar purchases use server prices, survive reentry, and never debit a retrie
 test('bar presence counts distinct connected accounts and broadcasts each real guest order',async t=>{
  const f=setup(t);f.db.prepare('INSERT OR REPLACE INTO bar_shifts(day,npc_id) VALUES(?,?)').run(barDay(Date.parse('2026-11-11T15:59:50Z')),'night');
  const first=await f.request(1,'/api/player/bar/events'),duplicate=await f.request(1,'/api/player/bar/events'),other=await f.request(2,'/api/player/bar/events');
- assert.deepEqual(first.state().npc.containmentGreetings,[]);assert.equal(other.state().npc.containmentGreetings.length,7);assert.ok(!other.state().npc.containmentGreetings.some(line=>/工牌|员工|下班/.test(line)));
+ assert.deepEqual(first.state().npc.containmentGreetings,[]);assert.equal(other.state().npc.containmentGreetings.length,4);assert.ok(!other.state().npc.containmentGreetings.some(line=>/工牌|员工|下班/.test(line)));
  assert.equal(first.state().onlineCount,2);assert.equal(duplicate.state().onlineCount,2);assert.equal(first.state().guests.find(x=>x.employeeId===2).isContainment,true);assert.equal(first.state().guests.find(x=>x.employeeId===1).isContainment,false);
  await f.request(2,'/api/player/bar/orders','POST',{drinkId:barDrinks[1].id,requestId:'other-order-00001'});
  assert.equal(first.state().guests.find(x=>x.employeeId===2).drink.drinkId,barDrinks[1].id);assert.equal(first.state().myDrink,null);assert.equal(other.state().myDrink.drinkId,barDrinks[1].id);
@@ -87,7 +87,7 @@ test('bartender containment greetings are sent only for the night shift',()=>{
  assert.deepEqual(bartenderForViewer(night,false).containmentGreetings,[]);
  assert.deepEqual(bartenderForViewer(late,true).containmentGreetings,[]);
  const greetings=bartenderForViewer(night,true).containmentGreetings;
- assert.equal(greetings.length,7);
+ assert.equal(greetings.length,4);
  assert.ok(greetings.includes('……哦。是你。'));
  assert.ok(!greetings.some(line=>/工牌|员工|下班/.test(line)));
 });
