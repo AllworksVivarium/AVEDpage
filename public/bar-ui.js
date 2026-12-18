@@ -39,7 +39,19 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
  function localGreeting(){const hour=new Date().getHours(),special=snapshot?.npc.containmentGreetings,usual=snapshot?.regularDrink;const lines=usual?['老样子？'+usual.name+'。','你常喝的那杯，我记着。',...(special||[])]:special?.length?special:greetings.find(slot=>hour>=slot.from&&hour<slot.to).lines;return lastGreeting=pickLine(lines,lastGreeting);}
  function localChatter(){const lines=[...smallTalk,...(snapshot?.npc.containmentGreetings||[])].filter(line=>line!=='今天这里还挺热闹。'||(snapshot?.onlineCount||0)>=4).filter(line=>line!=='这杯颜色不错。'||snapshot?.myDrink);return lastChatter=pickLine(lines,lastChatter);}
  function greetWhenReady(visit){if(!open||version!==visit)return;if(document.querySelector('dialog[open]')){welcomeTimer=setTimeout(()=>greetWhenReady(visit),400);return;}bubble(localGreeting(),3500);}
- function bubble(text,duration=3500){clearTimeout(bubbleTimer);const box=$('[data-bar-bubble]');box.textContent=text;box.hidden=false;bubbleTimer=setTimeout(()=>box.hidden=true,duration);}
+ function positionBubble(){
+  const box=$('[data-bar-bubble]'),portrait=$('.bar-npc');if(box.hidden||portrait.hidden)return;
+  const scene=$('.bar-scene').getBoundingClientRect(),figure=portrait.getBoundingClientRect(),edge=10,gap=10;
+  if(!scene.width||!figure.width)return;
+  const leftSpace=Math.max(0,figure.left-scene.left-edge-gap),rightSpace=Math.max(0,scene.right-figure.right-edge-gap);
+  const side=leftSpace>=rightSpace?'left':'right',space=Math.max(leftSpace,rightSpace);
+  const width=Math.min(Math.max(96,Math.min(210,scene.width*.28)),Math.max(76,space));
+  box.dataset.side=side;box.style.width=width+'px';
+  box.style.left=Math.max(edge,Math.min(scene.width-edge-width,(side==='left'?figure.left-scene.left-width-gap:figure.right-scene.left+gap)))+'px';
+  const top=figure.top-scene.top+Math.min(22,figure.height*.08);
+  box.style.top=Math.max(edge,Math.min(scene.height-box.offsetHeight-46,top))+'px';
+ }
+ function bubble(text,duration=3500){clearTimeout(bubbleTimer);const box=$('[data-bar-bubble]');box.textContent=text;box.hidden=false;positionBubble();bubbleTimer=setTimeout(()=>box.hidden=true,duration);}
  function paintMusic(){const button=$('[data-bar-music]'),available=!!snapshot?.music?.enabled&&!!snapshot.music.tracks?.length,playing=mayPlayMusic()&&!muted&&available;button.disabled=false;button.setAttribute('aria-label','酒吧声音设置');button.title='酒吧声音设置';button.textContent=playing?'♫':'♪';button.style.opacity='1';$('[data-bar-music-enabled]').checked=!muted;$('[data-bar-music-enabled]').disabled=!available;}
  function paintGlasses(){
   if(!snapshot)return;const capacity=innerWidth<600?3:innerWidth<1000?5:6,selfId=snapshot.selfId;
@@ -98,7 +110,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
   if(feedback.textContent==='连接中断，正在重试。')tell('');
   if(snapshot&&data.serverTime<snapshot.serverTime)return;
   const dayChanged=snapshot&&snapshot.day!==data.day;snapshot=data;notifications.receive(data,{initial});personal.receive(data,{initial});receivedAt=Date.now();extras.receive(data);paintMusic();root.dataset.bartender=data.npc.id;onBalance(data.balance);
-  $('[data-bar-online]').textContent=data.onlineCount+' 人在座';$('[data-bar-menu]').disabled=false;$('[data-bar-npc]').textContent=data.npc.image?data.npc.name:'营业中';const portrait=$('.bar-npc');portrait.hidden=!data.npc.image;if(data.npc.image)portrait.src=data.npc.image;$('[data-bar-balance]').textContent=money(data.balance);
+  $('[data-bar-online]').textContent=data.onlineCount+' 人在座';$('[data-bar-menu]').disabled=false;$('[data-bar-npc]').textContent=data.npc.image?data.npc.name:'营业中';const portrait=$('.bar-npc');portrait.hidden=!data.npc.image;if(data.npc.image)portrait.src=data.npc.image;positionBubble();$('[data-bar-balance]').textContent=money(data.balance);
   if(initial||!paginationStarted&&nextBefore===null){nextBefore=data.nextBefore;$('[data-bar-more]').hidden=!nextBefore;}
   if(dayChanged){layout='';}
   paintGlasses();paintMessages(data.items,{initial});paintCheers();animateCheers(data.cheers,{initial});play.receive(data,{initial});hospitality.receive();paintPayment();
@@ -178,6 +190,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
  // Losing tab visibility does not stop or restart the current recording.
  window.addEventListener('pageshow',syncMusic);
  for(const event of ['hashchange','popstate','aved-bar-change'])window.addEventListener(event,()=>{if(!mayPlayMusic())music.stop();});
- const sceneObserver=new ResizeObserver(()=>{if(open)paintGlasses();});sceneObserver.observe($('.bar-scene'));window.addEventListener('resize',()=>{if(open)paintGlasses();});window.addEventListener('pagehide',()=>leave({navigation:false}));
+ $('.bar-npc').addEventListener('load',positionBubble);
+ const sceneObserver=new ResizeObserver(()=>{if(open){paintGlasses();positionBubble();}});sceneObserver.observe($('.bar-scene'));window.addEventListener('resize',()=>{if(open){paintGlasses();positionBubble();}});window.addEventListener('pagehide',()=>leave({navigation:false}));
  return {enter,leave,isOpen:()=>open};
 };
