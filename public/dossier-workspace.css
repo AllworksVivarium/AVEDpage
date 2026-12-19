@@ -21,7 +21,8 @@
 .dossier-reader .dossier-entry header{padding-bottom:10px;margin-bottom:18px;border-bottom:1px solid var(--dossier-line)}
 .dossier-reader .dossier-entry header>small{display:flex;align-items:baseline;gap:0;letter-spacing:.06em}
 .dossier-reader .dossier-section-number{flex-shrink:0;min-width:2.5em;opacity:.8}
-.dossier-reader .dossier-entry :is(.dossier-document-copy,ul,ol,blockquote,.dossier-table-scroll,.dossier-interview){max-width:70ch}
+.dossier-reader .dossier-entry :is(.dossier-document-copy,ul,ol,blockquote,.dossier-table-scroll){max-width:70ch}
+.dossier-reader .dossier-interview{width:100%;max-width:96ch;min-width:0}
 .dossier-reader .dossier-entry h4{padding-top:6px}
 .dossier-reader .dossier-paper-footer{align-items:baseline;opacity:.8}
 .dossier-reader .dossier-folio{font-family:var(--type-code);margin-left:auto;letter-spacing:.12em}
@@ -62,8 +63,9 @@
 .dossier-content table{border-collapse:collapse;width:100%;min-width:260px;font-size:12px;line-height:1.8;text-align:left}
 .dossier-content :is(th,td){border:1px solid var(--dossier-line,var(--inner-border-soft,#777));padding:8px 12px;vertical-align:top;overflow-wrap:anywhere}
 .dossier-content th{font-weight:700;background:color-mix(in srgb,currentColor 5%,transparent)}
-.dossier-dialogue{display:grid;grid-template-columns:minmax(48px,96px) minmax(0,1fr);gap:18px;padding:10px 0;border-bottom:1px dotted var(--dossier-line,var(--inner-border-soft,#777));font-size:13px;line-height:1.9}
-.dossier-dialogue>b{font-size:11px;overflow-wrap:anywhere}.dossier-dialogue>p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.dossier-dialogue{display:grid;grid-template-columns:clamp(64px,9vw,104px) minmax(0,1fr);gap:clamp(10px,1.5vw,20px);padding:10px 0;border-bottom:1px dotted var(--dossier-line,var(--inner-border-soft,#777));min-width:0}
+.dossier-dialogue>b{font:600 11px/1.7 var(--type-ui,sans-serif);overflow-wrap:anywhere}
+.dossier-dialogue>p{margin:0;min-width:0;font:400 13px/1.85 var(--type-ui,sans-serif);white-space:pre-wrap;overflow-wrap:anywhere}
 .dossier-section-incident>.dossier-document-copy{border-left:1px solid var(--dossier-line,var(--inner-border-soft,#777));padding-left:16px}
 .dossier-uploaded-image{margin:0 0 16px;padding:0;min-width:0}
 .dossier-uploaded-image img{display:block;max-width:100%;width:auto;height:auto;max-height:520px;object-fit:contain;margin:auto}
