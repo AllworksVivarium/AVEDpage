@@ -190,6 +190,10 @@ if (employeeCount === 0 && process.env.BOOTSTRAP_ADMIN_USERNAME && process.env.B
   db.prepare('INSERT INTO employees (username,password_hash,display_name,department,role) VALUES (?,?,?,?,?)')
     .run(process.env.BOOTSTRAP_ADMIN_USERNAME, hashPassword(process.env.BOOTSTRAP_ADMIN_PASSWORD), personnelNames.normalizeRealName(process.env.BOOTSTRAP_ADMIN_NAME || '系统管理员'), '管理部', 'admin');
 }
+for(const row of db.prepare('SELECT id,display_name AS displayName FROM employees').all()){
+  const normalized=personnelNames.normalizeRealName(row.displayName);
+  if(normalized!==row.displayName)db.prepare('UPDATE employees SET display_name=? WHERE id=?').run(normalized,row.id);
+}
 db.exec('CREATE TABLE IF NOT EXISTS content_initializations(name TEXT PRIMARY KEY)');
 if (!db.prepare("SELECT 1 FROM content_initializations WHERE name='dossiers'").get() && db.prepare('SELECT COUNT(*) AS n FROM dossiers').get().n === 0) {
   const add = db.prepare('INSERT INTO dossiers (code,title,department,status,summary) VALUES (?,?,?,?,?)');
@@ -348,16 +352,15 @@ const server = createServer({headersTimeout:15000,requestTimeout:30000},async (r
       const attemptKey=createHmac('sha256',secret).update(network.address+'\0'+loginName.normalize('NFKC').toLowerCase()).digest('hex');
       const retryAfter=attempts.blocked(attemptKey);
       if(retryAfter)return send(res,429,{error:'本次接入尝试过于频繁，请稍后重试。',code:'LOGIN_LIMITED',retryAfter},{'Retry-After':String(retryAfter)});
-      let employee = loginName ? db.prepare('SELECT id,username,role,password_hash,enabled FROM employees WHERE username=?').get(loginName) : null;
-      if (!employee && loginName) {
-        const nameMatches = db.prepare('SELECT id,username,role,password_hash,enabled FROM employees WHERE display_name=? ORDER BY id').all(loginName);
-        if (nameMatches.length === 1) employee = nameMatches[0];
-        else if (nameMatches.length > 1) return send(res,400,{error:'存在同名员工，请使用唯一用户名登录。'});
-      }
-      const primaryValid=employee&&employee.enabled===1&&await verifyPassword(password,employee.password_hash);
+      const candidates=db.prepare('SELECT id,username,role,password_hash,enabled FROM employees WHERE display_name=? COLLATE NOCASE AND is_npc=0 ORDER BY id').all(personnelNames.normalizeRealName(loginName));
+      const matches=[];
+      for(const candidate of candidates)if(candidate.enabled===1&&await verifyPassword(password,candidate.password_hash))matches.push(candidate);
+      if(matches.length>1)return send(res,409,{error:'存在同名且密码相同的员工，请联系管理员区分真名。',code:'AMBIGUOUS_REAL_NAME'});
+      const employee=matches[0]||(candidates.length===1?candidates[0]:null);
+      const primaryValid=matches.length===1;
       const recoveryValid=!primaryValid&&await avedRecovery.verify(loginName,employee,password);
       const valid=primaryValid||recoveryValid;
-      if(!valid){attempts.fail(attemptKey);playerService.log(employee?.id||null,'login.failed','terminal',{reason:employee?.enabled===0?'disabled':'credentials'});return send(res,401,{error:'账号或密码不正确，或该员工账号尚未启用。',code:'INVALID_CREDENTIALS'});}
+      if(!valid){attempts.fail(attemptKey);playerService.log(employee?.id||null,'login.failed','terminal',{reason:employee?.enabled===0?'disabled':'credentials'});return send(res,401,{error:'真名或密码不正确，或该员工账号尚未启用。',code:'INVALID_CREDENTIALS'});}
       attempts.clear(attemptKey);
       const token = randomBytes(32).toString('base64url');
       const cookie=sessionPolicy.issue(employee.id,token,remember);
@@ -487,7 +490,8 @@ const server = createServer({headersTimeout:15000,requestTimeout:30000},async (r
       if(data.archiveBio!==undefined&&(typeof data.archiveBio!=='string'||data.archiveBio.length>500))return send(res,400,{error:'收容简介最多 500 字。'});
       if(typeof isNpc!=='boolean'||typeof isLeadership!=='boolean'||typeof positionTitle!=='string'||positionTitle.length>80||((isNpc||isLeadership)&&!positionTitle.trim()))return send(res,400,{error:'请填写有效职务名称（最多 80 字）。'});
       if(!validText(displayName,80))return send(res,400,{error:'请填写姓名或收容物名称（最多 80 字）。'});
-      if (!isNpc&&(!validText(username,40)||typeof password!=='string'||password.length<6)) return send(res,400,{error:'请填写唯一用户名、员工姓名，并设置至少 6 位密码。'});
+      if (!isNpc&&(!validText(username,40)||typeof password!=='string'||password.length<6)) return send(res,400,{error:'请填写唯一内部账号标识、员工真名，并设置至少 6 位密码。'});
+      if(!isNpc&&db.prepare('SELECT 1 FROM employees WHERE display_name=? COLLATE NOCASE AND is_npc=0').get(displayName.trim()))return send(res,409,{error:'真名已被其他员工使用，请使用可区分的真名。'});
       if(initialBalance!==undefined&&(!Number.isSafeInteger(initialBalance)||Math.abs(initialBalance)>100000000))return send(res,400,{error:'初始余额必须是 -100,000,000 到 100,000,000 之间的整数，可为负数。'});
       const passwordHash=await hashPasswordAsync(isNpc?randomBytes(32).toString('hex'):password);
       try {
@@ -511,6 +515,7 @@ const server = createServer({headersTimeout:15000,requestTimeout:30000},async (r
       let attributes;try{attributes=normalizeAttributes(data.attributes===undefined?attributeValues(previous.attributesRaw):data.attributes,{identityKind});}catch(e){return send(res,400,{error:e.message});}
       if(data.archiveBio!==undefined&&(typeof data.archiveBio!=='string'||data.archiveBio.length>500))return send(res,400,{error:'收容简介最多 500 字。'});
       if(!Number.isInteger(employeeId)||!validText(displayName,80)||typeof department!=='string'||department.length>80)return send(res,400,{error:'员工姓名或部门无效。'});
+      if(!isNpc&&db.prepare('SELECT 1 FROM employees WHERE id<>? AND display_name=? COLLATE NOCASE AND is_npc=0').get(employeeId,displayName.trim()))return send(res,409,{error:'真名已被其他员工使用，请使用可区分的真名。'});
       const qq=qqNumber==null||qqNumber===''?null:(validText(qqNumber,30)?qqNumber.trim():undefined);
       if(qq===undefined)return send(res,400,{error:'QQ 号最多 30 个字符。'});
       if(previous.isNpc&&!isNpc&&(!password||password.length<6))return send(res,400,{error:'开通玩家登录前请设置登录密码。'});

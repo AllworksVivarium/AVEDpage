@@ -2,7 +2,7 @@
 <html lang="zh-CN" data-time-display="absolute" data-admin-theme="black">
 <head>
   <style>@layer aved-admin-override;</style>
-  <link rel="stylesheet" href="/admin-ui.css?v=forum-categories-20261122">
+  <link rel="stylesheet" href="/admin-ui.css?v=realname-login-20261220">
   <link rel="stylesheet" href="/progress.css?v=steady-progress-20261122">
   <script src="/progress.js?v=steady-progress-20261122" defer></script>
   <link rel="stylesheet" href="/typography.css?v=integrated-ui-20261109">
@@ -44,7 +44,7 @@
     <section class="login-card hidden" id="loginCard">
       <div class="login-top"><button class="back" id="back">← 返回入口</button><span class="signal checking"><i></i> INTERNAL NETWORK</span></div><div class="mini-mark"><img src="/assets/company-emblem-plain.svg?v=plain-1" alt="万业携生公司标志" width="788" height="686"></div>
       <p class="eyebrow">ADMINISTRATOR LOGIN</p><h2>管理员登录</h2>
-      <form id="loginForm" method="post" action="/api/login" autocomplete="on"><label>用户名 / 员工姓名<input name="loginIdentifier" autocomplete="username" required placeholder="请输入用户名或员工姓名"></label>
+      <form id="loginForm" method="post" action="/api/login" autocomplete="on"><label>员工真名<input name="loginIdentifier" autocomplete="username" required placeholder="请输入员工真名"></label>
         <label>登录密码<input name="password" type="password" autocomplete="current-password" required placeholder="请输入密码"></label>
         <label><span><input name="remember" type="checkbox" checked>记住账号和密码</span></label><p class="error" id="error" role="alert"></p><button class="primary" type="submit">验证身份 <span>→</span></button></form>
 
@@ -98,7 +98,7 @@
 <script src="/personnel-name.js?v=english-initial-20261122" defer></script>
 <script src="/employee-import.js?v=english-initial-20261122" defer></script>
 <script src="/admin-employee-import.js?v=sealdice-export-20261122c" defer></script>
-<script src="/app.js?v=english-initial-20261122" defer></script>
+<script src="/app.js?v=realname-id-20261220" defer></script>
   <script src="/admin-extra.js?v=admin-usability-20261122b" defer></script>
 <script src="/admin-forum.js?v=forum-categories-20261122" defer></script>
   <script src="/admin-community.js?v=workspace-hierarchy-20261217" defer></script>

@@ -80,7 +80,7 @@ $("#loginForm").addEventListener("submit", async (event) => {
         remember:form.has("remember"),
       }),
     });
-    if(form.has("remember")&&window.PasswordCredential&&navigator.credentials){navigator.credentials.store(new PasswordCredential({id:authenticated.employee.username,password:form.get("password"),name:authenticated.employee.displayName})).catch(()=>{});}
+    if(form.has("remember")&&window.PasswordCredential&&navigator.credentials){navigator.credentials.store(new PasswordCredential({id:form.get("loginIdentifier"),password:form.get("password"),name:authenticated.employee.displayName})).catch(()=>{});}
     error.textContent = "";
     const verified=await AVEDHttp.confirmSession(authenticated.employee?.username);
     await loadPortal({verified,interactive:true});
@@ -175,7 +175,7 @@ async function renderAdmin() {
   const {items:employees}=await api('/api/admin/employees?roster=personnel');
 
   const employeeRows = employees.map((e) =>
-    '<tr data-roster-department="'+esc(rosterDepartment(e.department))+'"><td>' + esc(e.displayName) + "<small>" + esc(e.isNpc?personnelIdentityNames[e.identityKind]:e.username) +
+    '<tr data-roster-department="'+esc(rosterDepartment(e.department))+'"><td><strong class="employee-real-name">' + esc(window.AVEDPersonnelName.normalizeRealName(e.displayName)) + "</strong><small>" + esc(e.isNpc?personnelIdentityNames[e.identityKind]:e.username.replace(/^[a-z]/,letter=>letter.toUpperCase())) +
     "</small></td><td>" + esc(e.qqNumber || "未登记") +
     "</td><td>" + esc(rosterDepartment(e.department)==='公司直属'?'无部门归属':e.department || "未填写") + (e.positionTitle&&e.positionTitle!=='成员'?'<small>'+esc(e.positionTitle)+'</small>':'') + (e.containmentClassification?'<small>'+esc(e.containmentClassification)+'</small>':'') +
     "</td><td>¤ " + Number(e.balance).toLocaleString() +
@@ -191,7 +191,7 @@ async function renderAdmin() {
   $("#panel").innerHTML =
     '<div class="section-heading"><div><h3>管理工作台</h3><p>员工名册 通讯记录</p></div><span class="admin-count">员工 ' +
     employees.length +
-    '</span></div><section class="admin-section"><div class="section-heading"><div><h3>登记员工</h3><p>登录用户名；员工姓名单独显示</p></div></div><form class="admin-form employee-create" id="employeeCreate"><input name="username" required maxlength="40" placeholder="唯一登录用户名"><input name="password" type="password" required minlength="6" placeholder="初始密码（至少 6 位）"><input name="displayName" required maxlength="80" placeholder="员工姓名 / 收容物名称"><input name="qqNumber" maxlength="30" placeholder="QQ 号（可暂空）"><input name="department" maxlength="80" placeholder="部门（可暂空）"><input name="initialBalance" type="number" min="-100000000" max="100000000" step="1" placeholder="初始余额（可为负数）"><button class="small-action">保存员工资料</button></form></section><section class="admin-section"><div class="section-heading"><div><h3>员工名册</h3><p>' +
+    '</span></div><section class="admin-section"><div class="section-heading"><div><h3>登记员工</h3><p>玩家使用真名登录；内部账号标识只用于管理记录</p></div></div><form class="admin-form employee-create" id="employeeCreate"><input name="username" required maxlength="40" placeholder="唯一内部账号标识"><input name="password" type="password" required minlength="6" placeholder="初始密码（至少 6 位）"><input name="displayName" required maxlength="80" placeholder="员工真名 / 收容物名称"><input name="qqNumber" maxlength="30" placeholder="QQ 号（可暂空）"><input name="department" maxlength="80" placeholder="部门（可暂空）"><input name="initialBalance" type="number" min="-100000000" max="100000000" step="1" placeholder="初始余额（可为负数）"><button class="small-action">保存员工资料</button></form></section><section class="admin-section"><div class="section-heading"><div><h3>员工名册</h3><p>' +
     employees.length +
     ' 位员工 登记资料</p></div></div><div class="table-wrap employee-roster"><table><thead><tr><th>员工</th><th>QQ 号</th><th>归属</th><th>余额</th><th>编辑资料</th></tr></thead><tbody>' +
     employeeRows +

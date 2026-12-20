@@ -184,7 +184,7 @@
         localStorage.removeItem('aved_remembered_cred');
         localStorage.removeItem('aved_server_token');
         localStorage.removeItem('aved_daily_checkins');
-        document.getElementById('login-username').value=localStorage.getItem('aved_username')||'';
+        document.getElementById('login-username').value=localStorage.getItem('aved_realname')||'';
       } catch {}
 
       function syncSidebarState() {
@@ -309,7 +309,7 @@
         try {
           const saved=await navigator.credentials.get({password:true,mediation:'optional'});
           if(saved?.type==='password'){
-            document.getElementById('login-username').value=saved.id;
+            if(saved.name||saved.id==='AVED')document.getElementById('login-username').value=saved.name||saved.id;
             document.getElementById('login-password').value=saved.password;
           }
         } catch {}
@@ -341,10 +341,11 @@
           signalOverlay.classList.add('hidden');signalOverlay.classList.remove('flex');signalOverlay.setAttribute('aria-busy','false');
           delete signalOverlay.dataset.assetLoading;
           try {
-            if(remember)localStorage.setItem('aved_username',employee.account);else localStorage.removeItem('aved_username');
+            localStorage.removeItem('aved_username');
+            if(remember)localStorage.setItem('aved_realname',employee.name);else localStorage.removeItem('aved_realname');
           } catch {}
           if(remember&&window.PasswordCredential&&navigator.credentials){
-            const credential=new PasswordCredential({id:employee.account,password,name:employee.name});
+            const credential=new PasswordCredential({id:employee.name,password,name:employee.name});
             navigator.credentials.store(credential).catch(()=>{});
           }
           if(!remember)document.getElementById('login-password').value='';
@@ -1450,9 +1451,9 @@ ${emp.abilityNote&&!emp.personalMessage?`                <dl class="directory-de
           }else if(id.endsWith('chat-form')){
             const room=id.startsWith('skydive-')?'sky':'derby',input=form.querySelector('textarea,input:not([type]),input[type=text]');await api('/api/player/chat',{method:'POST',body:{room,body:input?.value||''}});form.reset();await refreshChat(room);
           }else if(id==='cloud-profile-form'){
-            const fd=new FormData(form),owner=currentUser.id,previousUsername=currentUser.account;let avatarUrl=playerProfile.avatarUrl;const file=fd.get('avatar');let avatarPreset=playerProfile.avatarPreset||'';if(fd.get('avatarMode')==='none'){avatarUrl='';avatarPreset='';}else if(fd.get('avatarMode')==='pixel'){avatarUrl='';avatarPreset=fd.get('avatarPreset')||'slate';}
+            const fd=new FormData(form),owner=currentUser.id;let avatarUrl=playerProfile.avatarUrl;const file=fd.get('avatar');let avatarPreset=playerProfile.avatarPreset||'';if(fd.get('avatarMode')==='none'){avatarUrl='';avatarPreset='';}else if(fd.get('avatarMode')==='pixel'){avatarUrl='';avatarPreset=fd.get('avatarPreset')||'slate';}
             if(file?.size){avatarPreset='';avatarUrl=await AVEDImageUpload.read(file,{kind:'avatar'});}
-            const d=await api('/api/profile',{method:'PUT',retries:0,body:{username:fd.get('username'),password:fd.get('password')||'',currentPassword:fd.get('currentPassword')||'',passwordConfirmation:fd.get('passwordConfirmation')||'',anonymousName:fd.get('anonymousName'),bio:fd.get('bio')??playerProfile.bio??'',avatarUrl,avatarPreset}});if(currentUser?.id!==owner)return;playerProfile=d.profile;if(d.account?.username){currentUser.account=d.account.username;byId('login-username').value=d.account.username;try{if(localStorage.getItem('aved_username')===previousUsername)localStorage.setItem('aved_username',d.account.username);}catch{}}currentUser.savedAlias=d.profile.anonymousName;aliasInputEl.value=d.profile.anonymousName;syncUserHeaderUI();refreshDirectory().catch(()=>{});renderProfile();showToast('个人资料已保存。','success',{stamp:'档案已修订'});
+            const d=await api('/api/profile',{method:'PUT',retries:0,body:{password:fd.get('password')||'',currentPassword:fd.get('currentPassword')||'',passwordConfirmation:fd.get('passwordConfirmation')||'',anonymousName:fd.get('anonymousName'),bio:fd.get('bio')??playerProfile.bio??'',avatarUrl,avatarPreset}});if(currentUser?.id!==owner)return;playerProfile=d.profile;currentUser.savedAlias=d.profile.anonymousName;aliasInputEl.value=d.profile.anonymousName;syncUserHeaderUI();refreshDirectory().catch(()=>{});renderProfile();showToast('个人资料已保存。','success',{stamp:'档案已修订'});
           }
         });
       },true);

@@ -1,17 +1,17 @@
 (()=>{
  'use strict';
  const catalog={
-  '医疗部':{code:'MED',en:'MEDICAL DIVISION',images:['medical'],desc:'承担公司职业健康管理、现场医疗支持及异常暴露后的医学观察。为外勤与收容作业提供医疗保障，组织伤后治疗、隔离评估和复岗检查，并维护相关健康记录。'},
-  '武装部':{code:'ARM',en:'ARMED DIVISION',images:['armed-dark','armed-light'],desc:'承担公司设施安保、外勤护卫与异常事件的现场处置。根据任务等级配置人员及装备，协助开展目标回收、区域封控和紧急转移，并与收容、医疗部门完成后续交接。'},
-  '科研部':{code:'RES',en:'RESEARCH DIVISION',images:['research'],desc:'负责异常样本分析、现象机理研究及应用技术评估。接收各部门提交的样本与观测记录，组织实验验证，为收容方案、风险分级和专用设备开发提供技术依据。'},
-  '收容部':{code:'CON',en:'CONTAINMENT DIVISION',images:[],desc:'负责公司收容设施的日常运行、对象管理与状态监测。落实各项收容规程，组织接收、转运及作业交接；发现指标偏离时，协调相关部门开展评估与处置，维护完整的运行记录。'},
-  '后勤部':{code:'LOG',en:'LOGISTICS DIVISION',images:['suit'],desc:'统筹公司采购、仓储、运输与设施维护，为各部门提供物资及运行支持。根据常规需求和专项任务安排配给、检修与调度，保障收容区域及办公设施的持续运转。'}
+  '医疗部':{code:'MED',en:'MEDICAL DIVISION',images:['medical'],desc:'医疗部负责为全体人员提供全面的医疗服务，承担伤病人员的救治，处理可能存在的精神污染，并为外勤任务提供必要的医疗保障。'},
+  '武装部':{code:'ARM',en:'ARMED DIVISION',images:['armed-dark','armed-light'],desc:'武装部负责管理公司内部的武器，维护各类武器装备的状态以满足外勤行动需求，并及时记录装备领用相关情况。'},
+  '科研部':{code:'RES',en:'RESEARCH DIVISION',images:['research'],desc:'科研部负责收容物及异常现象的理论研究，对相关异常特性进行实验与分析，为其她部门提供技术支持。'},
+  '收容部':{code:'CON',en:'CONTAINMENT DIVISION',images:[],desc:'收容部负责执行针对异常体的外勤任务，进行现场调查与初步评估收容，并对公司内收容物进行状态监测与风险管理。'},
+  '后勤部':{code:'LOG',en:'LOGISTICS DIVISION',images:['suit'],desc:'后勤部负责保障公司日常运行，对基础设施进行维护修缮，管理调配日常所需物资，并提供最为重要的餐饮服务。'}
  };
- const focus={'收容部':'设施巡检 对象接收与转运 状态观测 作业交接','武装部':'巡逻警戒 外勤护卫 区域封控 紧急转移','医疗部':'现场救治 暴露观察 伤后治疗 复岗检查','科研部':'样本分析 实验验证 风险评估 设备研发','后勤部':'采购配给 仓储运输 设施检修 任务调度'};
+ const focus={'收容部':'外勤调查 初步评估 现场收容 状态监测 风险管理','武装部':'武器管理 装备维护 外勤保障 领用登记','医疗部':'人员诊疗 伤病救治 精神污染处理 外勤医疗保障','科研部':'理论研究 异常实验 特性分析 技术支持','后勤部':'日常保障 设施修缮 物资调配 餐饮服务'};
 
  const order=['收容部','武装部','医疗部','科研部','后勤部'];
- const descriptionsEnglish={'收容部':'Oversees containment operations, entity management and monitoring, including intake, transfers, shift handovers and coordinated responses to abnormal readings.','武装部':'Provides facility security, field escorts and incident response, coordinating recovery, access control and emergency transfers with containment and medical teams.','医疗部':'Provides occupational health care, field medical support and post-exposure observation, including treatment, isolation assessments and return-to-duty examinations.','科研部':'Conducts anomaly analysis, experimental research and technical assessment to support containment planning, risk classification and specialist equipment development.','后勤部':'Coordinates procurement, storage, transport and facility maintenance, keeping departments supplied and company operations running.'};
- const summaries={'收容部':'收容设施运行、对象管理与状态监测。','武装部':'设施安保、外勤护卫与现场处置。','医疗部':'职业健康、医疗支持与异常暴露观察。','科研部':'异常分析、实验研究与技术评估。','后勤部':'物资配给、设施维护与运行保障。'};
+ const descriptionsEnglish={'收容部':'Conducts field investigations and preliminary assessment and containment of anomalous entities, then monitors contained entities and manages their risks.','武装部':'Manages company weapons, maintains equipment for field operations, and records equipment issuance.','医疗部':'Provides comprehensive medical care, treats injuries and illness, addresses possible mental contamination, and supports field missions.','科研部':'Studies contained entities and anomalous phenomena, analyzes their properties through experiments, and provides technical support to other departments.','后勤部':'Maintains daily operations and infrastructure, allocates supplies, and provides essential catering services.'};
+ const summaries={'收容部':'异常体外勤调查、初步收容与状态监测。','武装部':'武器装备管理、维护与领用登记。','医疗部':'人员医疗、精神污染处理与外勤保障。','科研部':'收容物及异常现象研究与技术支持。','后勤部':'日常运行、设施物资与餐饮服务。'};
  // The frame crops only the preview; opening an image always uses the original.
  const frames={'medical':[56.5,'#b4baba'],'armed-dark':[55.3,'#b6b7b9'],'armed-light':[54.8,'#b6b7b9'],'research':[50.1,'#b5b5b5'],'suit':[54.7,'#c0c0c2'],'coat':[54.5,'#c0c0c2']};
  let host,options,view='department',lastKey='',uniform=0,previousDepartment='',dialog,sort='default';

@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createServer} from 'node:net';
+import {spawn} from 'node:child_process';
+import {DatabaseSync} from 'node:sqlite';
+
+test('real names are the only login names and English initials are normalized',async t=>{
+ const folder=mkdtempSync(join(tmpdir(),'aved-realname-'));
+ const port=await new Promise(resolve=>{const socket=createServer();socket.listen(0,'127.0.0.1',()=>{const number=socket.address().port;socket.close(()=>resolve(number));});});
+ const password=randomBytes(16).toString('hex');
+ const child=spawn(process.execPath,['server.mjs'],{cwd:new URL('../',import.meta.url),env:{...process.env,DATA_DIR:folder,HOST:'127.0.0.1',PORT:String(port),NODE_ENV:'development',COOKIE_SECURE:'false',SESSION_SECRET:randomBytes(32).toString('hex'),BOOTSTRAP_ADMIN_USERNAME:'internal-admin',BOOTSTRAP_ADMIN_NAME:'Admin',BOOTSTRAP_ADMIN_PASSWORD:password},stdio:['ignore','ignore','pipe']});
+ let errors='';child.stderr.on('data',chunk=>errors+=chunk);
+ let db;t.after(async()=>{if(child.exitCode===null){const stopped=new Promise(resolve=>child.once('exit',resolve));child.kill();await stopped;}db?.close();rmSync(folder,{recursive:true,force:true});});
+ const base=`http://127.0.0.1:${port}`;
+ let ready=false;for(let i=0;i<150;i++){try{ready=(await fetch(base+'/api/health')).ok;if(ready)break;}catch{}await new Promise(resolve=>setTimeout(resolve,50));}assert.ok(ready,errors);
+ const request=async(path,body,cookie='')=>{const response=await fetch(base+path,{method:'POST',headers:{'Content-Type':'application/json',Origin:base,Cookie:cookie},body:JSON.stringify(body)});return {status:response.status,cookie:response.headers.get('set-cookie')?.split(';')[0],data:await response.json()};};
+ const login=(identifier,secret=password)=>request('/api/login',{identifier,password:secret});
+ assert.equal((await login('internal-admin')).status,401);
+ const admin=await login('admin');assert.equal(admin.status,200);
+ const created=await request('/api/admin/employees',{username:'internal-player',displayName:'tendoritsu',password},admin.cookie);assert.equal(created.status,201);
+ db=new DatabaseSync(join(folder,'wanyehui.db'));
+ assert.equal(db.prepare('SELECT display_name FROM employees WHERE username=?').get('internal-player').display_name,'Tendoritsu');
+ assert.equal((await login('internal-player')).status,401);
+ assert.equal((await login('tendoritsu')).status,200);
+ assert.equal((await login('Tendoritsu')).status,200);
+ const duplicate=await request('/api/admin/employees',{username:'second-player',displayName:'Tendoritsu',password},admin.cookie);
+ assert.equal(duplicate.status,409);
+});

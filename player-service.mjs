@@ -104,6 +104,14 @@ export function installPlayerService({rankingIdentity=row=>row,db,send,readBody,
     BEGIN SELECT RAISE(IGNORE); END;`);
   const award=()=>{}; // Ledger and settlement triggers award achievements atomically.
   for(const d of departmentsData)db.prepare('INSERT OR IGNORE INTO company_departments(code,name,description,motto) VALUES(?,?,?,?)').run(d.code,d.name,d.desc,d.motto);
+  const formerDescriptions=[
+    '负责全局异常实体收容单元设计、现实扭曲抑制力场维护及高危收容突破应急响应。',
+    '统辖外勤机动特遣队与重装防卫部队，负责突发超自然现场武力接管、站点防御与高危镇压。',
+    '负责各收容站点物资调拨、员工考勤薪资与低保发放、娱乐室金库核算及基础设施运维。',
+    '负责异常项目机理剖析、逆向工程开发、认知危害过滤算法研究及跨维度探测实验。',
+    '负责外勤伤员战地急救、精神污染净化、记忆消除药剂调配及全员定期心理理智评估。'
+  ];
+  for(let i=0;i<departmentsData.length;i++)db.prepare('UPDATE company_departments SET description=? WHERE code=? AND description=?').run(departmentsData[i].desc,departmentsData[i].code,formerDescriptions[i]);
   const oldMottos=['以绝对理性构筑牢笼，将不可名状封入几何。', '先于黎明封锁，隐于白雾歼灭。', '秩序始于配给，稳定源于细节。', '解析异常法则，重构现实边界。', '修补躯壳之伤，锚定理智之弦。'];for(let i=0;i<departmentsData.length;i++)db.prepare('UPDATE company_departments SET motto=? WHERE code=? AND motto=?').run(departmentsData[i].motto,departmentsData[i].code,oldMottos[i]);
   for(const s of stocksData)db.prepare('INSERT OR IGNORE INTO stock_prices(code,name,price,tick) VALUES(?,?,?,?)').run(s.code,s.name,s.price,Math.floor(Date.now()/60000));
   if(!db.prepare("SELECT 1 FROM content_initializations WHERE name='aved-007'").get()){

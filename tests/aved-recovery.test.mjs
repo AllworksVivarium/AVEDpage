@@ -13,8 +13,8 @@ test('recovery defaults closed and is bound to the exact enabled AVED administra
  const options={employeeId:1,passwordHash,verifyPassword:async()=>{calls++;return true;}};
  for(const overrides of [{employeeId:''},{employeeId:'x'},{employeeId:0},{passwordHash:''},{passwordHash:'malformed'}])assert.equal(await installAvedRecovery({...options,...overrides}).verify('AVED',account,'test-secret'),false);
  const app=installAvedRecovery(options);
- for(const [name,employee] of [['aved',account],['AVED',{...account,id:2}],['AVED',{...account,username:'other'}],['AVED',{...account,role:'employee'}],['AVED',{...account,enabled:0}],['AVED',null]])assert.equal(await app.verify(name,employee,'test-secret'),false);
- assert.equal(calls,0);assert.equal(await app.verify('AVED',account,'test-secret'),true);assert.equal(calls,1);
+ for(const employee of [{...account,id:2},{...account,username:'other'},{...account,role:'employee'},{...account,enabled:0},null])assert.equal(await app.verify('管理员',employee,'test-secret'),false);
+ assert.equal(calls,0);assert.equal(await app.verify('管理员',account,'test-secret'),true);assert.equal(calls,1);
 });
 
 test('AVED primary password remains valid and can change independently of its server-side recovery password',async t=>{
@@ -27,12 +27,13 @@ test('AVED primary password remains valid and can change independently of its se
  const base='http://127.0.0.1:'+port;let ready=false;
  for(let i=0;i<150;i++){try{ready=(await fetch(base+'/api/health')).ok;if(ready)break;}catch{}await new Promise(resolve=>setTimeout(resolve,50));}assert.ok(ready,errors);
  const request=async(path,body,cookie='')=>{const response=await fetch(base+path,{method:'POST',headers:{'Content-Type':'application/json',Origin:base,Cookie:cookie},body:JSON.stringify(body)});return {status:response.status,cookie:response.headers.get('set-cookie')?.split(';')[0],data:await response.json()};};
- const login=(password,identifier='AVED')=>request('/api/login',{identifier,password});
+ const login=(password,identifier='系统管理员')=>request('/api/login',{identifier,password});
  const first=await login(primary);assert.equal(first.status,200);assert.equal((await login(fallback)).status,200);assert.equal((await login('wrong')).status,401);
+ assert.equal((await login(primary,'AVED')).status,401);
  const created=await request('/api/admin/employees',{username:'other',displayName:'其他员工',password:primary},first.cookie);assert.equal(created.status,201);
  assert.equal((await login(fallback,'other')).status,401);
  const changed=randomBytes(16).toString('hex');
  const edit=await fetch(base+'/api/admin/employees/1',{method:'PUT',headers:{'Content-Type':'application/json',Origin:base,Cookie:first.cookie},body:JSON.stringify({displayName:'管理员',department:'公司直属',password:changed,avedRecoveryPassword:'attempted-change',AVED_RECOVERY_PASSWORD_HASH:'attempted-change'})});assert.equal(edit.status,200);
- assert.equal((await login(primary)).status,401);assert.equal((await login(changed)).status,200);assert.equal((await login(fallback)).status,200);assert.equal((await login('attempted-change')).status,401);
+ assert.equal((await login(primary,'管理员')).status,401);assert.equal((await login(changed,'管理员')).status,200);assert.equal((await login(fallback,'管理员')).status,200);assert.equal((await login('attempted-change','管理员')).status,401);
  const session=await fetch(base+'/api/me',{headers:{Cookie:first.cookie}});const body=JSON.stringify(await session.json());assert.equal(body.includes(recoveryHash),false);assert.equal(body.includes(fallback),false);
 });
