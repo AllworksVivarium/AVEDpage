@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {EventEmitter} from 'node:events';
-import {installBar,barDay,bartenderForViewer} from '../server-bar.mjs';
+import {installBar,barDay,barScheduleAt,bartenderForViewer} from '../server-bar.mjs';
 import {barDrinks} from '../server-bar-catalog.mjs';
 
 class Response extends EventEmitter{
@@ -38,8 +38,9 @@ test('bar purchases use server prices, survive reentry, and never debit a retrie
  assert.equal((await f.request(1,'/api/player/bar/orders','POST',{drinkId:drink.id,requestId:key})).data.myDrink,null);assert.equal(f.balanceFor(1),10000-drink.price);
 });
 test('bar presence counts distinct connected accounts and broadcasts each real guest order',async t=>{
- const f=setup(t);f.db.prepare('INSERT OR REPLACE INTO bar_shifts(day,npc_id) VALUES(?,?)').run(barDay(Date.parse('2026-11-11T15:59:50Z')),'night');
+ const f=setup(t);
  const first=await f.request(1,'/api/player/bar/events'),duplicate=await f.request(1,'/api/player/bar/events'),other=await f.request(2,'/api/player/bar/events');
+ assert.equal(first.state().npc.id,barScheduleAt(Date.parse('2026-11-11T15:59:50Z')).bartenderId);assert.equal(first.state().npc.shiftId,'night');
  assert.deepEqual(first.state().npc.containmentGreetings,[]);assert.equal(other.state().npc.containmentGreetings.length,4);assert.ok(!other.state().npc.containmentGreetings.some(line=>/工牌|员工|下班/.test(line)));
  assert.equal(first.state().onlineCount,2);assert.equal(duplicate.state().onlineCount,2);assert.equal(first.state().guests.find(x=>x.employeeId===2).isContainment,true);assert.equal(first.state().guests.find(x=>x.employeeId===1).isContainment,false);
  await f.request(2,'/api/player/bar/orders','POST',{drinkId:barDrinks[1].id,requestId:'other-order-00001'});
@@ -83,11 +84,47 @@ test('bar chat chooses server-owned real or anonymous names per message and pres
  });
 
 test('bartender containment greetings are sent only for the night shift',()=>{
- const night={id:'night',name:'夜班调酒师'},late={id:'late',name:'晚归调酒师'};
+ const night={id:'jiang-zhengyi',name:'蔣正一',shiftId:'night'},late={id:'jiang-zhengyi',name:'蔣正一',shiftId:'late'};
  assert.deepEqual(bartenderForViewer(night,false).containmentGreetings,[]);
  assert.deepEqual(bartenderForViewer(late,true).containmentGreetings,[]);
  const greetings=bartenderForViewer(night,true).containmentGreetings;
  assert.equal(greetings.length,4);
  assert.ok(greetings.includes('……哦。是你。'));
  assert.ok(!greetings.some(line=>/工牌|员工|下班/.test(line)));
+});
+
+test('Wal has her own portrait and lines while night-only containment lines stay private',async t=>{
+ const f=setup(t),day=barDay(Date.parse('2026-11-11T15:59:50Z'));
+ assert.equal((await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'waer'})).status,200);
+ assert.equal((await f.request(2,'/api/player/bar/bartender','POST',{bartenderId:'waer'})).status,200);
+ const ordinary=(await f.request(1)).data,contained=(await f.request(2)).data;
+ assert.deepEqual({id:ordinary.npc.id,name:ordinary.npc.name,image:ordinary.npc.image,shiftId:ordinary.npc.shiftId},{id:'waer',name:'瓦尔',image:'/assets/bar/bartender-waer.png',shiftId:'night'});
+ assert.deepEqual(ordinary.npc.containmentGreetings,[]);
+ assert.equal(contained.npc.containmentGreetings.length,4);
+ assert.ok(contained.npc.containmentGreetings.includes('欢迎欢迎～不过别惹麻烦哦。'));
+ assert.deepEqual(bartenderForViewer({...contained.npc,shiftId:'late'},true).containmentGreetings,[]);
+ f.db.prepare('INSERT INTO bar_coasters(employee_id,day,alias,identity_mode,body,updated_at) VALUES(?,?,?,?,?,?)').run(1,day,'甲','anonymous','一条杯垫留言',Date.parse('2026-11-11T15:59:50Z'));
+ const water=(await f.request(1,'/api/player/bar/orders','POST',{drinkId:'mineral-water',requestId:'waer-water-00001'})).data;
+ assert.ok(['每天多喝水！不错不错！','天呐，你居然在一堆美味中选择了一瓶矿泉水！究竟是内心的坚守还是见底的钱包使你做下如此选择？','只喝水吗？要不要我送你杯可乐？','每天～🎵多喝～一杯水🎵🌹健康🎤生活🎸every day💗记得～多尿尿～🎼🎹❤️‍🔥'].includes(water.bartenderLine));
+});
+
+test('six daily blocks rotate bartenders, and a third profile can take two blocks',()=>{
+ const at=hour=>barScheduleAt(Date.parse(`2026-11-11T${String(hour).padStart(2,'0')}:00:00+08:00`));
+ const blocks=[at(0),at(5),at(11),at(14),at(18),at(22)];
+ assert.deepEqual(blocks.map(x=>x.blockIndex),[0,1,2,3,4,5]);
+ assert.deepEqual(blocks.map(x=>x.shiftId),['night','morning','noon','afternoon','evening','night']);
+ for(let i=1;i<blocks.length;i++)assert.notEqual(blocks[i].bartenderId,blocks[i-1].bartenderId);
+ assert.notEqual(barScheduleAt(Date.parse('2026-11-12T00:00:00+08:00')).bartenderId,blocks[0].bartenderId);
+ const three=[0,5,11,14,18,22].map(hour=>barScheduleAt(Date.parse(`2026-11-11T${String(hour).padStart(2,'0')}:00:00+08:00`),['a','b','c']).bartenderId);
+ assert.deepEqual(Object.values(Object.groupBy(three,id=>id)).map(items=>items.length),[2,2,2]);
+});
+
+test('manual bartender choice belongs to one player and expires at the next block',async t=>{
+ const f=setup(t),time=Date.parse('2026-11-11T15:59:50Z'),scheduled=barScheduleAt(time).bartenderId,other=scheduled==='waer'?'jiang-zhengyi':'waer';
+ assert.equal((await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'invalid'})).status,400);
+ const changed=await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:other});assert.equal(changed.status,200);assert.equal(changed.data.npc.id,other);
+ assert.equal((await f.request(2)).data.npc.id,scheduled);
+ f.restart();assert.equal((await f.request(1)).data.npc.id,other);
+ f.setTime(Date.parse('2026-11-12T00:00:00+08:00'));
+ assert.equal((await f.request(1)).data.npc.id,barScheduleAt(Date.parse('2026-11-12T00:00:00+08:00')).bartenderId);
 });

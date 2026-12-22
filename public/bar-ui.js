@@ -3,7 +3,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
  const nav=document.createElement('button');nav.type='button';nav.className='nav-tab-btn w-full px-3 py-3 flex items-center gap-3 opacity-80 hover:opacity-100 text-left cursor-pointer transition';nav.dataset.nav='bar';nav.title='Sloper';nav.setAttribute('aria-label','Sloper');nav.innerHTML='<span class="sidebar-symbol" aria-hidden="true"></span><span class="sidebar-label truncate">Sloper</span>';
  document.querySelector('[data-nav=casino]').after(nav);
  const root=document.createElement('section');root.className='bar-room bar-night';root.hidden=true;root.setAttribute('aria-label','Sloper 酒吧');root.innerHTML=`<header class="bar-header"><button type="button" class="bar-exit" data-bar-exit>← 离开</button><div class="bar-brand"><b>Sloper</b><small>AFTER HOURS / AVED</small></div><span class="bar-online"><i></i><span data-bar-online>— 人在座</span></span><button type="button" data-bar-music aria-label="播放酒吧音乐" title="酒吧音乐">♫</button><section class="bar-sound-panel" data-bar-sound-panel aria-label="酒吧声音设置" hidden><label class="bar-sound-switch"><span>背景音乐</span><input type="checkbox" data-bar-music-enabled aria-label="背景音乐"></label><label class="bar-sound-level">音乐音量<input type="range" min="0" max="100" value="35" data-bar-volume aria-label="酒吧音乐音量"></label><div class="bar-sound-effects"><label class="bar-sound-switch"><span>进门铃声</span><input type="checkbox" data-bar-sfx="door" aria-label="进门铃声"></label><label class="bar-sound-switch"><span>消息提示声</span><input type="checkbox" data-bar-sfx="message" aria-label="消息提示声"></label><label class="bar-sound-switch"><span>他人的碰杯声</span><input type="checkbox" data-bar-sfx="others" aria-label="他人的碰杯声"></label><label class="bar-sound-level">提示音量<input type="range" min="0" max="100" data-bar-sfx-volume aria-label="酒吧提示音量"></label></div></section></header>
- <div class="bar-scene"><div class="bar-visuals"><div class="bar-stage"><img class="bar-background" src="/assets/bar/background.png" alt="像素酒吧的酒柜"><img class="bar-neon" src="/assets/bar/background.png" alt="" aria-hidden="true"><img class="bar-npc" hidden alt="今日值班调酒师"><img class="bar-counter" src="/assets/bar/counter.png" alt="" aria-hidden="true"></div><div class="bar-scene-caption">ON DUTY<span data-bar-npc>值班调酒师</span></div><div class="bar-bubble" data-bar-bubble hidden></div><div class="bar-glasses" data-bar-glasses></div></div><div class="bar-scene-bottom"><button type="button" data-bar-drink-button>喝一口</button><button type="button" data-bar-glassware>选杯</button><button type="button" class="bar-order-button" data-bar-menu>翻开酒单 ↗</button></div></div>
+ <div class="bar-scene"><div class="bar-visuals"><div class="bar-stage"><img class="bar-background" src="/assets/bar/background.png" alt="像素酒吧的酒柜"><img class="bar-neon" src="/assets/bar/background.png" alt="" aria-hidden="true"><img class="bar-npc" hidden alt="今日值班调酒师"><img class="bar-counter" src="/assets/bar/counter.png" alt="" aria-hidden="true"></div><div class="bar-scene-caption">ON DUTY<span data-bar-npc>值班调酒师</span><button type="button" data-bar-switch hidden aria-label="切换调酒师">切换 ↻</button></div><div class="bar-bubble" data-bar-bubble hidden></div><div class="bar-glasses" data-bar-glasses></div></div><div class="bar-scene-bottom"><button type="button" data-bar-drink-button>喝一口</button><button type="button" data-bar-glassware>选杯</button><button type="button" class="bar-order-button" data-bar-menu>翻开酒单 ↗</button></div></div>
  <section class="bar-chat" aria-label="酒吧公共聊天"><header class="bar-chat-header"><b>吧台闲聊</b><div class="bar-cheers-invite" data-bar-cheers hidden aria-live="polite"></div></header><div class="bar-log" data-bar-log role="log" aria-label="酒吧聊天记录" aria-live="polite"><button type="button" data-bar-more hidden>调阅更早的闲聊</button><div data-bar-messages><p class="bar-chat-empty">吧台已经擦好了。<br>第一句话，想说什么？</p></div></div><form class="bar-chat-form"><select name="identityMode" aria-label="聊天身份"><option value="anonymous">匿名</option><option value="real">实名</option></select><textarea name="message" rows="1" maxlength="300" aria-label="酒吧消息" placeholder="说点什么吧……"></textarea><button type="submit">发送</button><p class="bar-feedback" data-bar-feedback role="status" hidden></p></form></section>
  <dialog class="bar-menu-dialog" aria-label="酒吧酒单"><header><div><h2>想喝点什么？</h2><small>THE COUNTER / DRINK MENU</small></div><button type="button" data-bar-menu-close aria-label="关闭酒单">×</button></header><p class="bar-menu-intro">余额 <strong data-bar-balance>—</strong></p><div class="bar-menu-tools"><button type="button" data-bar-coaster>杯垫留言</button><button type="button" data-bar-ranking>饮酒榜</button><button type="button" data-bar-tolerance>酒量设定</button></div><section class="bar-menu-cups" aria-label="选杯" data-bar-cups-menu hidden></section><section class="bar-menu-grid" data-bar-menu-grid></section><section class="bar-order-confirm" data-bar-confirm hidden><p data-bar-order-text></p><div><button type="button" data-bar-order-cancel>再看看</button><button type="button" class="bar-buy" data-bar-buy>确认点单</button></div></section></dialog>`;
  document.body.append(root);
@@ -25,7 +25,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
  let cheersBusy=false,cheersAsking=false,cheersTimer=0,receivedAt=0;const seenCheers=new Set(),splashTimers=new Set();
  const tell=text=>{feedback.textContent=text;feedback.hidden=!text;};
  // Device-local time; greetings and chatter never enter the shared chat stream.
- const greetings=[
+ const jiangGreetings=[
   {from:0,to:5,lines:['还不休息吗？……我？受人所托，忠人之事。','加班了吗？无论如何，辛苦了。看看要喝什么吧。','这个点还醒着啊。喝点什么？']},
   {from:5,to:11,lines:['早上好，这个点，最好不要喝酒，看点其它的吧。','早，吃早餐了吗？注意健康饮食！','早上好。早饭吃了什么？']},
   {from:11,to:14,lines:['中午好，找个位置坐吧，需要的话，可以小憩一会。','中午好，记得吃午饭，可以看一下今日午餐特供套餐。','中午好，今天上午怎么样？']},
@@ -33,11 +33,41 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
   {from:18,to:22,lines:['晚上好，欢迎来 Sloper。需要什么？','晚上好，今天如何？','记得吃晚饭，希望你不要慊我唠叨，健康的身体才能更好地生活。','晚上好，吃过晚饭了吗？','来了，今天想喝点什么？','不早了，坐一会儿早点休息吧。']},
   {from:22,to:24,lines:['工作结束了吗，辛苦了。','酒精并不适合用于助眠，希望你酌情饮用。','深夜了，早点休息。','夜深了，想喝点什么？']}
  ];
- const smallTalk=['闲来无事，可以看看纸杯垫。','今天这里还挺热闹的。','业绩？没有这种东西，不过不用担心我的薪酬。','（翻看值班表）','为什么经常看见我？因为上次赌约输得还挺惨的。','唉，就连我也无法忍受继续在这值班了。','有些时候，也会稍微羡慕一下在普通世界生活的“我”。','（擦杯子）','忘记补货了。','还是要少喝点酒。','喝矿泉水也很不错。','你看过纸杯垫上面的字了吗？'];
+ const waerGreetings=[
+  {from:0,to:5,lines:['哈喽～这么晚来喝酒是有什么心事吗？抱歉，我只是想关心你：p','晚上好！想喝什么？我帮你加双倍糖浆！','快点一杯需要手切冰的，我给你展示一下我的技术～！']},
+  {from:5,to:11,lines:['*打哈欠*\n好困…你快说点什么有意思的事给我听…..我要…睡着了……..Zzz…………','呀吼～你看起来好困，昨天几点睡的？','早饭吃了什么？……嗯…该不会你没吃早饭就过来了！？？']},
+  {from:11,to:14,lines:['中午好——诶，你不午睡的吗？','听说今天的食堂有炸鸡翅，可惜是我轮午班……\n*凑近**小声*你能不能帮我去拿几个鸡翅？','*打哈欠*\n…大中午的过来喝酒吗？哈哈，那很有生活了。']},
+  {from:14,to:18,lines:['*嚼*    *手伸进塑料袋的哗啦声*\n啊，你来啦？下午好——','哎，你下午跑过来Sloper不会被部长发现旷工吗？','下午好，欢迎来Sloper！每次见到你就会心情变好，要多来找我聊天啊～','唉，嘴巴有点闲，你稍等下啊，别急。我先给自己来一杯卡西斯乌龙……*豪饮的声音*']},
+  {from:18,to:22,lines:['哎呀，欢迎光临Sloper。今晚想喝点什么？','晚上好～今天过得开心吗？','吃晚饭了吗？没吃的话我可以帮你下单能量果冻哦。','好想吃炸鸡翅炖牛腩五花肉草莓冰糖葫芦牛肉拉面羊肉汤金枪鱼寿司紫苏蝶鱼边炸玉米烤板筋扎洋葱圈炸鸡块……呃，不好意思，你刚刚下单了？我这就去……','嗨↘️呀↗️….为什么Sloper没有冰激凌服务…我好想吃冰激凌……*叹气*晚上好。','*惆怅*你终于来见我了。\n…不闹了！你想喝点什么？']},
+  {from:22,to:24,lines:['工作辛苦了——我先帮你倒杯冰水哦。','*拍掉手上的食物碎屑*\n好了，你想下单什么？','虽然是该睡觉的时间了，但我一眼看出你在此时不想睡觉！我猜的对不对？哦对，你想来点什么？','晚—上—好——能不能帮我问问小蒋啥时候来跟我换班啊？你要是收容部的就当我没说。\n唉，说吧，你想喝点什么？']}
+ ];
+ const dialogueProfiles={
+  'jiang-zhengyi':{
+   greetings:jiangGreetings,
+   usualGreeting:name=>`老样子？${name}。`,
+   smallTalk:['闲来无事，可以看看纸杯垫。','业绩？没有这种东西，不过不用担心我的薪酬。','（翻看值班表）','为什么经常看见我？因为上次赌约输得还挺惨的。','唉，就连我也无法忍受继续在这值班了。','有些时候，也会稍微羡慕一下在普通世界生活的“我”。','（擦杯子）','忘记补货了。','喝矿泉水也很不错。','你看过纸杯垫上面的字了吗？'],
+   conditionalTalk:[{when:'crowd',line:'今天这里还挺热闹的。'},{when:'alcohol',line:'还是要少喝点酒。'}]
+  },
+  waer:{
+   greetings:waerGreetings,
+   usualGreeting:name=>`还是${name}吗？哼哼，我就知道。`,
+   smallTalk:['你觉不觉得我们Sloper应该加一台卡拉OK机？到时候大家一起唱歌多开心啊。哎，绝对不是我想唱。','*骰子撞击声*\n….嗨呀——！什么手气！','*翻看值班表*\n哇…老蒋什么意思给我排这么多早班！！','你有没有点过歌？Nocturne for Dramoir那张歌单品味很好哦，调酒师倾情力荐！！','*哼歌声*\n你猜猜我刚刚哼的是什么歌！……哎，猜一下嘛，就是Sloper的点歌单里的！','你想摸摸我的脑袋吗？同事们都说摸完心情会变好哦～免费服务！\n诶，你问为什么？那当然是我看穿了你隐藏之下的脆弱和敏感！','*擦杯子*   *举杯在灯光下欣赏自己的杰作*','啊哈哈哈哈哈哈哈哈哈！！！蒋正义那个笨蛋忘记补货了！！明天必须嘲笑她！','喝矿泉水也很不错。','纸杯垫上面有时候有字哦！喝完之后可以看看，有时候会有很有意思的留言。'],
+   conditionalTalk:[
+    {when:'crowd',line:'今天人好多啊～哈喽哈喽every one！Welcome to Sloper!\n你们在聊什么呢？让我也听听呗；p'},
+    {when:'alcohol',line:'好喝吗？这杯是专属于你的瓦尔特调哦。'}
+   ]
+  }
+ };
  let lastGreeting='',lastChatter='';
- function pickLine(lines,last){const pool=lines.filter(line=>line!==last);return pool[Math.floor(Math.random()*pool.length)]||lines[0];}
- function localGreeting(){const hour=new Date().getHours(),special=snapshot?.npc.containmentGreetings||[],usual=snapshot?.regularDrink,base=usual?[`老样子？${usual.name}。`]:greetings.find(slot=>hour>=slot.from&&hour<slot.to).lines;return lastGreeting=pickLine([...base,...special],lastGreeting);}
- function localChatter(){const currentDrink=drinks.find(drink=>drink.id===snapshot?.myDrink?.drinkId),hasAlcohol=Number(currentDrink?.serving?.strength)>0;const lines=[...smallTalk,...(snapshot?.npc.containmentGreetings||[])].filter(line=>line!=='今天这里还挺热闹的。'||(snapshot?.onlineCount||0)>=4).filter(line=>line!=='还是要少喝点酒。'||hasAlcohol);return lastChatter=pickLine(lines,lastChatter);}
+ function pickLine(lines,last){if(!lines.length)return '';const pool=lines.filter(line=>line!==last);return pool[Math.floor(Math.random()*pool.length)]||lines[0];}
+ function localGreeting(){const dialogue=dialogueProfiles[snapshot?.npc.id];if(!dialogue)return '';const hour=new Date().getHours(),special=snapshot?.npc.containmentGreetings||[],usual=snapshot?.regularDrink,base=usual?[dialogue.usualGreeting(usual.name)]:dialogue.greetings.find(slot=>hour>=slot.from&&hour<slot.to)?.lines||[];return lastGreeting=pickLine([...base,...special],lastGreeting);}
+ function localChatter(){
+  const dialogue=dialogueProfiles[snapshot?.npc.id];if(!dialogue)return '';
+  const currentDrink=drinks.find(drink=>drink.id===snapshot?.myDrink?.drinkId);
+  const conditions={crowd:(snapshot?.onlineCount||0)>=4,alcohol:Number(currentDrink?.serving?.strength)>0};
+  const lines=[...dialogue.smallTalk,...dialogue.conditionalTalk.filter(item=>conditions[item.when]).map(item=>item.line),...(snapshot?.npc.containmentGreetings||[])];
+  return lastChatter=pickLine(lines,lastChatter);
+ }
  function greetWhenReady(visit){if(!open||version!==visit)return;if(document.querySelector('dialog[open]')){welcomeTimer=setTimeout(()=>greetWhenReady(visit),400);return;}bubble(localGreeting(),3500);}
  function positionBubble(){
   const box=$('[data-bar-bubble]'),portrait=$('.bar-npc');if(box.hidden||portrait.hidden)return;
@@ -45,13 +75,16 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
   if(!scene.width||!figure.width)return;
   const leftSpace=Math.max(0,figure.left-scene.left-edge-gap),rightSpace=Math.max(0,scene.right-figure.right-edge-gap);
   const side=leftSpace>=rightSpace?'left':'right',space=Math.max(leftSpace,rightSpace);
-  const width=Math.min(Math.max(96,Math.min(210,scene.width*.28)),Math.max(76,space));
+  const longLines=snapshot?.npc.id==='waer';
+  const width=Math.min(Math.max(96,Math.min(longLines?260:210,scene.width*(longLines ? 0.4 : 0.28))),Math.max(76,space));
   box.dataset.side=side;box.style.width=width+'px';
   box.style.left=Math.max(edge,Math.min(scene.width-edge-width,(side==='left'?figure.left-scene.left-width-gap:figure.right-scene.left+gap)))+'px';
+  box.style.fontSize='';
+  for(let size=parseFloat(getComputedStyle(box).fontSize);box.offsetHeight>scene.height-56&&size>10;){size--;box.style.fontSize=size+'px';}
   const top=figure.top-scene.top+Math.min(22,figure.height*.08);
   box.style.top=Math.max(edge,Math.min(scene.height-box.offsetHeight-46,top))+'px';
  }
- function bubble(text,duration=3500){clearTimeout(bubbleTimer);const box=$('[data-bar-bubble]');box.textContent=text;box.hidden=false;positionBubble();bubbleTimer=setTimeout(()=>box.hidden=true,duration);}
+ function bubble(text,duration=3500){if(!text)return;clearTimeout(bubbleTimer);const box=$('[data-bar-bubble]');box.textContent=text;box.hidden=false;positionBubble();bubbleTimer=setTimeout(()=>box.hidden=true,Math.max(duration,Math.min(12000,2500+Array.from(text).length*85)));}
  function paintMusic(){const button=$('[data-bar-music]'),available=!!snapshot?.music?.enabled&&!!snapshot.music.tracks?.length,playing=mayPlayMusic()&&!muted&&available;button.disabled=false;button.setAttribute('aria-label','酒吧声音设置');button.title='酒吧声音设置';button.textContent=playing?'♫':'♪';button.style.opacity='1';$('[data-bar-music-enabled]').checked=!muted;$('[data-bar-music-enabled]').disabled=!available;}
  function paintGlasses(){
   if(!snapshot)return;const capacity=innerWidth<600?3:innerWidth<1000?5:6,selfId=snapshot.selfId;
@@ -110,7 +143,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
   if(feedback.textContent==='连接中断，正在重试。')tell('');
   if(snapshot&&data.serverTime<snapshot.serverTime)return;
   const dayChanged=snapshot&&snapshot.day!==data.day;snapshot=data;notifications.receive(data,{initial});personal.receive(data,{initial});receivedAt=Date.now();extras.receive(data);paintMusic();root.dataset.bartender=data.npc.id;onBalance(data.balance);
-  $('[data-bar-online]').textContent=data.onlineCount+' 人在座';$('[data-bar-menu]').disabled=false;$('[data-bar-npc]').textContent=data.npc.image?data.npc.name:'营业中';const portrait=$('.bar-npc');portrait.hidden=!data.npc.image;if(data.npc.image)portrait.src=data.npc.image;positionBubble();$('[data-bar-balance]').textContent=money(data.balance);
+  $('[data-bar-online]').textContent=data.onlineCount+' 人在座';$('[data-bar-menu]').disabled=false;$('[data-bar-npc]').textContent=data.npc.image?data.npc.name:'营业中';$('[data-bar-switch]').hidden=(data.bartenderOptions?.length||0)<2;const portrait=$('.bar-npc');portrait.hidden=!data.npc.image;if(data.npc.image){portrait.src=data.npc.image;portrait.alt=data.npc.name+'的立绘';}positionBubble();$('[data-bar-balance]').textContent=money(data.balance);
   if(initial||!paginationStarted&&nextBefore===null){nextBefore=data.nextBefore;$('[data-bar-more]').hidden=!nextBefore;}
   if(dayChanged){layout='';}
   paintGlasses();paintMessages(data.items,{initial});paintCheers();animateCheers(data.cheers,{initial});play.receive(data,{initial});hospitality.receive();paintPayment();
@@ -143,6 +176,14 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
  }
  let asking=false;nav.onclick=async()=>{if(!getUser()||asking)return;asking=true;try{if(await window.AVEDFeedback.confirm('进去坐坐？',{title:'Sloper',tone:'info',confirmLabel:'进入酒吧',cancelLabel:'取消'}))enter();}finally{asking=false;}};
  $('[data-bar-exit]').onclick=()=>leave();
+ let switchingBartender=false;
+ $('[data-bar-switch]').onclick=async()=>{
+  if(switchingBartender||!snapshot)return;
+  const options=snapshot.bartenderOptions||[],index=options.findIndex(item=>item.id===snapshot.npc.id),next=options[(index+1)%options.length];if(!next||next.id===snapshot.npc.id)return;
+  const visit=version,button=$('[data-bar-switch]');switchingBartender=true;button.disabled=true;
+  try{const data=await api('/api/player/bar/bartender',{method:'POST',body:{bartenderId:next.id}});if(open&&visit===version){receive(data);bubble(localGreeting(),5000);}}
+  catch(error){if(open&&visit===version)tell(error.message);}finally{switchingBartender=false;button.disabled=false;}
+ };
  $('[data-bar-glasses]').onclick=async event=>{
   if(event.target.closest('[data-my-drink]')){play.openAction();return;}
   const button=event.target.closest('[data-cheers-target]');if(!button||!snapshot)return;

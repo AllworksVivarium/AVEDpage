@@ -10,17 +10,50 @@ import {installBarExtras} from './server-bar-extras.mjs';
 
 export const barDay=barBusinessDay;
 const DAY=86400000;
-const waterLines=['多喝水。很好。','嗯，很好。','只喝水也不错。','喝什么都很好。'];
-const cupLines=['慢慢看吧。','我的建议是喝点酒之外的。'];
-const containmentGreetings=['……我会多留意你的。','……哦。是你。','……喝点什么？','……酒单在这。'];
-const bartenders=[
- {id:'night',name:'夜班调酒师'},
- {id:'rain',name:'值班调酒师'},
- {id:'late',name:'晚归调酒师'}
+const bartenderProfiles={
+ 'jiang-zhengyi':{
+  id:'jiang-zhengyi',name:'蔣正一',image:'/assets/bar/bartender-jiang-zhengyi.png',
+  lines:{
+   water:['多喝水。很好。','嗯，很好。','只喝水也不错。','喝什么都很好。'],
+   cup:['慢慢看吧。','我的建议是喝点酒之外的。'],
+   regular:drink=>[`${drink}？看来我猜的不错？好了，喝吧。`,`老样子？${drink}。`],
+   containmentRegular:drink=>['……',`……${drink}，喝吧。`],
+   nightContainment:['……我会多留意你的。','……哦。是你。','……喝点什么？','……酒单在这。']
+  }
+ },
+ 'waer':{
+  id:'waer',name:'瓦尔',image:'/assets/bar/bartender-waer.png',
+  lines:{
+   water:['每天多喝水！不错不错！','天呐，你居然在一堆美味中选择了一瓶矿泉水！究竟是内心的坚守还是见底的钱包使你做下如此选择？','只喝水吗？要不要我送你杯可乐？','每天～🎵多喝～一杯水🎵🌹健康🎤生活🎸every day💗记得～多尿尿～🎼🎹❤️‍🔥'],
+   cup:['你慢慢看，我先去补点货…','还在犹豫吗？我来给你推荐几个！'],
+   regular:drink=>[`还是 ${drink}？早猜到了！`,`${drink}对吧？从你走进来我就知道你要什么了。喝吧～`],
+   containmentRegular:drink=>['喝开心了也不能耍酒疯哦～乖一点：）',`${drink}对吧？……怎么收容部那边管得越来越宽松了？我连一个收容物的专属套餐都记得了。`],
+   nightContainment:['哎呀，这不是那个几号嘛，今天过来玩啦？','欢迎欢迎～不过别惹麻烦哦。','祝你玩得开心哦…我会一直盯着你的。','人类位面的东西好喝吗？\n想有机会再来喝的话就乖乖的哦。']
+  }
+ }
+};
+const bartenderIds=Object.keys(bartenderProfiles);
+const shiftBlocks=[
+ {from:0,to:5,shiftId:'night'},
+ {from:5,to:11,shiftId:'morning'},
+ {from:11,to:14,shiftId:'noon'},
+ {from:14,to:18,shiftId:'afternoon'},
+ {from:18,to:22,shiftId:'evening'},
+ {from:22,to:24,shiftId:'night'}
 ];
+const shiftClock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'});
+export function barScheduleAt(time,roster=bartenderIds){
+ if(!roster.length)throw Error('调酒师排班不能为空。');
+ const parts=Object.fromEntries(shiftClock.formatToParts(new Date(time)).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
+ const hour=Number(parts.hour),blockIndex=shiftBlocks.findIndex(block=>hour>=block.from&&hour<block.to);
+ const dayOrdinal=Math.floor(Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day))/DAY);
+ return {blockKey:`${parts.year}-${parts.month}-${parts.day}:${blockIndex}`,blockIndex,shiftId:shiftBlocks[blockIndex].shiftId,bartenderId:roster[(dayOrdinal+blockIndex)%roster.length]};
+}
+const pickLine=lines=>lines?.length?lines[randomInt(lines.length)]:null;
 
 export function bartenderForViewer(npc,contained){
- return {...npc,containmentGreetings:contained&&npc.id==='night'?containmentGreetings:[]};
+ const lines=bartenderProfiles[npc.id]?.lines;
+ return {...npc,containmentGreetings:contained&&npc.shiftId==='night'?lines?.nightContainment||[]:[]};
 }
 
 export function installBar({db,send,readBody,requireEmployee,sessionEmployee,balanceFor,recordLedger,isContainment=()=>false,getMusic=()=>({enabled:true,previewFallback:true,tracks:[]}),clock=()=>Date.now(),heartbeatMs=15000}){
@@ -28,7 +61,7 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
  CREATE INDEX IF NOT EXISTS bar_orders_day ON bar_orders(day,employee_id,id DESC);
  CREATE TABLE IF NOT EXISTS bar_messages(id INTEGER PRIMARY KEY,employee_id INTEGER REFERENCES employees(id) ON DELETE SET NULL,alias TEXT NOT NULL,body TEXT NOT NULL,created_at TEXT NOT NULL);
  CREATE INDEX IF NOT EXISTS bar_messages_date ON bar_messages(created_at,id);
- CREATE TABLE IF NOT EXISTS bar_shifts(day TEXT PRIMARY KEY,npc_id TEXT NOT NULL);`);
+ CREATE TABLE IF NOT EXISTS bar_bartender_choices(employee_id INTEGER PRIMARY KEY REFERENCES employees(id) ON DELETE CASCADE,block_key TEXT NOT NULL,bartender_id TEXT NOT NULL);`);
  if(!db.prepare('PRAGMA table_info(bar_messages)').all().some(column=>column.name==='identity_mode'))db.exec("ALTER TABLE bar_messages ADD COLUMN identity_mode TEXT NOT NULL DEFAULT 'anonymous' CHECK(identity_mode IN ('anonymous','real'))");
  const preferences=installBarPreferences({db,clock});
  const streams=new Map(),lastChat=new Map();
@@ -46,13 +79,17 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
  function history(before=Number.MAX_SAFE_INTEGER){const rows=db.prepare('SELECT id,employee_id AS employeeId,alias,identity_mode AS identityMode,body,created_at AS createdAt FROM bar_messages WHERE id<? AND created_at>=? ORDER BY id DESC LIMIT 41').all(before,new Date(clock()-5*DAY).toISOString());return {items:rows.slice(0,40).reverse().map(withIdentity),nextBefore:rows.length>40?rows[39].id:null};}
  function shared(){
   const ids=[...new Set([...streams.values()].map(x=>x.id))],day=barDay(clock());
-  let shift=db.prepare('SELECT npc_id FROM bar_shifts WHERE day=?').get(day);if(!shift){db.prepare('INSERT OR IGNORE INTO bar_shifts(day,npc_id) VALUES(?,?)').run(day,bartenders[randomInt(bartenders.length)].id);shift=db.prepare('SELECT npc_id FROM bar_shifts WHERE day=?').get(day);}
   const guests=ids.slice(0,100).map(id=>withIdentity({employeeId:id,alias:name(id),glassId:preferences.get(id).glassId,drink:currentOrder(id,day)})),round=hospitality.activeRound(),music=getMusic();
-  return {day,serverTime:clock(),onlineCount:ids.length,guests,hostedRound:round?withIdentity(round):null,cheers:cheers.shared(),recentSips:drinking.recent(),leaderboard:leaderboard(),npc:{...(bartenders.find(x=>x.id===shift.npc_id)||bartenders[0]),image:'/assets/bar/bartender-source-clean.png'},music,jukebox:extras.queue(music),...history()};
+  return {day,serverTime:clock(),onlineCount:ids.length,guests,hostedRound:round?withIdentity(round):null,cheers:cheers.shared(),recentSips:drinking.recent(),leaderboard:leaderboard(),music,jukebox:extras.queue(music),...history()};
+ }
+ function bartenderFor(id){
+  const duty=barScheduleAt(clock()),choice=db.prepare('SELECT block_key AS blockKey,bartender_id AS bartenderId FROM bar_bartender_choices WHERE employee_id=?').get(id);
+  const bartender=bartenderProfiles[choice?.blockKey===duty.blockKey&&bartenderIds.includes(choice.bartenderId)?choice.bartenderId:duty.bartenderId];
+  return bartenderForViewer({id:bartender.id,name:bartender.name,image:bartender.image,shiftId:duty.shiftId},isContainment(id));
  }
  const nameFlags=invite=>({...invite,senderIsContainment:isContainment(invite.senderId),recipientIsContainment:isContainment(invite.recipientId)});
  const hospitalityState=id=>{const personal=hospitality.personal(id);return {...personal,gifts:personal.gifts.map(gift=>{const marked=nameFlags(gift),{senderId,recipientId,...safe}=marked;return {...safe,direction:recipientId===id?'incoming':'outgoing'};}),lastRound:personal.lastRound?withIdentity(personal.lastRound):null};};
- const state=(id,common=shared())=>{const storedDrinks=extras.personal(id);return {...common,npc:bartenderForViewer(common.npc,isContainment(id)),selfId:id,selfIsContainment:isContainment(id),myDrink:currentOrder(id,common.day),balance:balanceFor(id),hospitality:hospitalityState(id),storedDrinks,regularDrink:extras.usual(id),cheersInvites:cheers.personal(id).map(nameFlags),barPreferences:preferences.get(id),drinking:drinking.status(id)};};
+ const state=(id,common=shared())=>{const storedDrinks=extras.personal(id);return {...common,npc:bartenderFor(id),bartenderOptions:bartenderIds.map(key=>({id:key,name:bartenderProfiles[key].name})),selfId:id,selfIsContainment:isContainment(id),myDrink:currentOrder(id,common.day),balance:balanceFor(id),hospitality:hospitalityState(id),storedDrinks,regularDrink:extras.usual(id),cheersInvites:cheers.personal(id).map(nameFlags),barPreferences:preferences.get(id),drinking:drinking.status(id)};};
  const online=id=>[...streams.values()].some(client=>client.id===id);
  function detach(response){const client=streams.get(response);if(!client)return false;streams.delete(response);if(!online(client.id))drinking.seen(client.id,{force:true});return true;}
  function emit(response,data){if(response.destroyed||response.writableLength>262144){detach(response);response.destroy();return;}response.write('event: bar\ndata: '+JSON.stringify(data)+'\n\n');}
@@ -64,9 +101,10 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
   const cheersReply=path.match(/^\/api\/player\/bar\/cheers\/([a-f0-9-]{36})$/);
   const hospitalityReply=path.match(/^\/api\/player\/bar\/(gifts|rounds)\/([1-9]\d{0,14})$/);
   const storedReply=path.match(/^\/api\/player\/bar\/kept-drinks\/([1-9]\d{0,14})$/);
-  if(!['/api/player/bar/notifications','/api/player/bar','/api/player/bar/events','/api/player/bar/orders','/api/player/bar/messages','/api/player/bar/cheers','/api/player/bar/preferences','/api/player/bar/pour','/api/player/bar/sip','/api/player/bar/coaster','/api/player/bar/ranking','/api/player/bar/gifts','/api/player/bar/rounds','/api/player/bar/contacts','/api/player/bar/kept-drinks','/api/player/bar/jukebox'].includes(path)&&!cheersReply&&!hospitalityReply&&!storedReply){send(res,404,{error:'未找到酒吧接口。'});return true;}
+  if(!['/api/player/bar/notifications','/api/player/bar','/api/player/bar/events','/api/player/bar/orders','/api/player/bar/messages','/api/player/bar/cheers','/api/player/bar/preferences','/api/player/bar/bartender','/api/player/bar/pour','/api/player/bar/sip','/api/player/bar/coaster','/api/player/bar/ranking','/api/player/bar/gifts','/api/player/bar/rounds','/api/player/bar/contacts','/api/player/bar/kept-drinks','/api/player/bar/jukebox'].includes(path)&&!cheersReply&&!hospitalityReply&&!storedReply){send(res,404,{error:'未找到酒吧接口。'});return true;}
   const actor=requireEmployee(req,res);if(!actor)return true;
   try{
+   if(path==='/api/player/bar/bartender'&&req.method==='POST'){const data=await readBody(req);if(!bartenderIds.includes(data?.bartenderId))throw Error('请选择有效的调酒师。');db.prepare('INSERT INTO bar_bartender_choices(employee_id,block_key,bartender_id) VALUES(?,?,?) ON CONFLICT(employee_id) DO UPDATE SET block_key=excluded.block_key,bartender_id=excluded.bartender_id').run(actor.id,barScheduleAt(clock()).blockKey,data.bartenderId);send(res,200,state(actor.id));broadcast();return true;}
    if(path==='/api/player/bar/notifications'&&req.method==='GET'){const items=db.prepare("SELECT id,recipient_mode AS recipientMode FROM bar_stored_drinks WHERE recipient_id=? AND sender_id<>? AND status='pending' AND expires_at>? ORDER BY id DESC").all(actor.id,actor.id,clock());send(res,200,{items});return true;}
    if(path==='/api/player/bar/contacts'&&req.method==='GET'){send(res,200,{items:extras.contacts(actor,url.searchParams.get('mode')||'anonymous',url.searchParams.get('q')||'')});return true;}
    if(req.method==='POST'&&(storedReply||path==='/api/player/bar/kept-drinks'||path==='/api/player/bar/jukebox')){const data=await readBody(req);if(storedReply)extras.receive(actor,Number(storedReply[1]),data);else if(path.endsWith('/jukebox'))extras.requestSong(actor,data);else extras.leave(actor,data);send(res,200,state(actor.id));broadcast();return true;}
@@ -81,7 +119,7 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
    if(path==='/api/player/bar/coaster'&&req.method==='POST'){send(res,200,coasters.write(actor,await readBody(req)));return true;}
    if(path==='/api/player/bar/ranking'&&req.method==='GET'){send(res,200,{...leaderboard(),mine:drinking.status(actor.id)});return true;}
    if(path==='/api/player/bar/pour'&&req.method==='POST'){const receipt=pouring.change(actor,await readBody(req));send(res,200,{...state(actor.id),pourReceipt:receipt});broadcast();return true;}
-   if(path==='/api/player/bar/preferences'&&req.method==='POST'){const data=await readBody(req),previous=preferences.get(actor.id),order=currentOrder(actor.id);if(Object.hasOwn(data,'glassId')&&data.glassId!==previous.glassId&&order?.glassMl>0)throw Error('先喝完杯中的饮品，再换杯或收起杯子。');const result=preferences.save(actor.id,data);if(Object.hasOwn(data,"glassId")&&!result.glassId&&order){db.prepare("UPDATE bar_servings SET drink_from='bottle' WHERE order_id=?").run(order.id);drinking.invalidate(actor.id);}send(res,200,{barPreferences:result,myDrink:currentOrder(actor.id),...(Object.hasOwn(data,'glassId')&&result.glassId&&!order?{bartenderLine:cupLines[randomInt(cupLines.length)]}:{})});broadcast();return true;}
+   if(path==='/api/player/bar/preferences'&&req.method==='POST'){const data=await readBody(req),previous=preferences.get(actor.id),order=currentOrder(actor.id);if(Object.hasOwn(data,'glassId')&&data.glassId!==previous.glassId&&order?.glassMl>0)throw Error('先喝完杯中的饮品，再换杯或收起杯子。');const result=preferences.save(actor.id,data);if(Object.hasOwn(data,"glassId")&&!result.glassId&&order){db.prepare("UPDATE bar_servings SET drink_from='bottle' WHERE order_id=?").run(order.id);drinking.invalidate(actor.id);}const npc=bartenderFor(actor.id),line=Object.hasOwn(data,'glassId')&&result.glassId&&!order?pickLine(bartenderProfiles[npc.id]?.lines.cup):null;send(res,200,{barPreferences:result,myDrink:currentOrder(actor.id),...(line?{bartenderLine:line}:{})});broadcast();return true;}
    if(req.method==='POST'&&(path==='/api/player/bar/cheers'||cheersReply)){
     const data=await readBody(req),result=cheersReply?cheers.respond(actor,cheersReply[1],data):cheers.request(actor,data);send(res,200,result);broadcast();return true;
    }
@@ -103,9 +141,9 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
     send(res,201,{ok:true,id:Number(result.lastInsertRowid)});broadcast();return true;
    }
    if(path==='/api/player/bar/orders'&&req.method==='POST'){
-    const data=await readBody(req),receipt=hospitality.order(actor,data);extras.invalidate(actor.id);const regular=extras.usual(actor.id),drink=barDrinks.find(item=>item.id===data.drinkId);
-    const regularLines=isContainment(actor.id)?['……',`……${drink?.name}，喝吧。`]:[`${drink?.name}？看来我猜的不错？好了，喝吧。`,`老样子？${drink?.name}。`];
-    send(res,200,{...state(actor.id),receipt,...(data.drinkId==='mineral-water'?{bartenderLine:waterLines[randomInt(waterLines.length)]}:regular?.drinkId===data.drinkId?{bartenderLine:regularLines[randomInt(regularLines.length)]}:{})});broadcast();return true;
+    const data=await readBody(req),receipt=hospitality.order(actor,data);extras.invalidate(actor.id);const regular=extras.usual(actor.id),drink=barDrinks.find(item=>item.id===data.drinkId),view=state(actor.id),lines=bartenderProfiles[view.npc.id]?.lines;
+    const spoken=data.drinkId==='mineral-water'?pickLine(lines?.water):regular?.drinkId===data.drinkId?pickLine(isContainment(actor.id)?lines?.containmentRegular?.(drink.name):lines?.regular?.(drink.name)):null;
+    send(res,200,{...view,receipt,...(spoken?{bartenderLine:spoken}:{})});broadcast();return true;
    }
    send(res,405,{error:'酒吧不支持这个操作。'});return true;
   }catch(error){send(res,400,{error:error.message});broadcast();return true;}

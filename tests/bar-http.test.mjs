@@ -10,8 +10,8 @@ test('two authenticated bar clients receive real presence, poured amounts, drink
  let ready=false;for(let i=0;i<150;i++){try{if((await fetch(base+'/api/health')).ok){ready=true;break;}}catch{}if(child.exitCode!==null)break;await new Promise(resolve=>setTimeout(resolve,100));}assert.ok(ready,errors);
  async function login(identifier){const response=await fetch(base+'/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({identifier,password})});assert.equal(response.status,200);return response.headers.get('set-cookie').split(';')[0];}
  async function request(cookie,path,body){const response=await fetch(base+path,{method:body?'POST':'GET',headers:{cookie,origin:base,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return {status:response.status,data:await response.json()};}
- const admin=await login('bar-test-admin');for(const username of ['bar-one','bar-two'])assert.equal((await request(admin,'/api/admin/employees',{username,password,displayName:username,initialBalance:10000})).status,201);
- const first=await login('bar-one'),second=await login('bar-two');
+ const admin=await login('系统管理员');for(const username of ['bar-one','bar-two'])assert.equal((await request(admin,'/api/admin/employees',{username,password,displayName:username,initialBalance:10000})).status,201);
+ const first=await login('Bar-one'),second=await login('Bar-two');
  assert.equal((await fetch(base+'/api/player/bar')).status,401);
  const musicAdmin=(await request(admin,'/api/admin/bar-music'));assert.equal(musicAdmin.status,200);assert.ok(Array.isArray(musicAdmin.data.items));
  assert.equal((await request(first,'/api/admin/bar-music')).status,403);
