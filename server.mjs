@@ -336,6 +336,12 @@ const server = createServer({headersTimeout:15000,requestTimeout:30000},async (r
       return;
     }
     if(url.pathname.startsWith('/api/')&&['POST','PUT','PATCH','DELETE'].includes(req.method)&&!adminMutation(req,res))return;
+    if(url.pathname==='/api/client-diagnostic'&&req.method==='POST') {
+      if(!requireEmployee(req,res))return;
+      const report=await readBody(req,2048);
+      if(report?.event==='restore-session')console.error('Client restore diagnostic:',JSON.stringify({code:String(report.code||'').slice(0,80),message:String(report.message||'').slice(0,240),stack:String(report.stack||'').slice(0,900)}));
+      return send(res,200,{ok:true});
+    }
     if(url.pathname.startsWith('/api/admin/')){const actor=sessionEmployee(req);if(actor)res.on('finish',()=>{if(res.statusCode<400&&!(req.method==='DELETE'&&/^\/api\/admin\/employees\/\d+$/.test(url.pathname)))playerService.log(actor.id,req.method,url.pathname);});}
     if(await playerDesign.handle(req,res,url))return;
     if ((url.pathname==='/api/session'&&req.method==='GET')||(url.pathname==='/api/session/activity'&&req.method==='POST')) {

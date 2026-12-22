@@ -1616,7 +1616,8 @@ ${emp.abilityNote&&!emp.personalMessage?`                <dl class="directory-de
             adsUI?.reset();currentUser=null;achievementAlerts?.ensure();innerAppView.classList.add('hidden');landingView.classList.remove('hidden');
             document.body.classList.remove('theme-inner');document.body.classList.add('theme-landing');
           },
-          unavailable:()=>{
+          unavailable:error=>{
+            fetch('/api/client-diagnostic',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({event:'restore-session',code:error?.code||'',message:error?.message||'',stack:error?.stack||''})}).catch(()=>{});
             delete signalOverlay.dataset.assetLoading;
             signalOverlay.classList.remove('hidden');signalOverlay.classList.add('flex');
             adsUI?.reset();currentUser=null;signalPhase('公司内网连接暂未建立',12,'');
