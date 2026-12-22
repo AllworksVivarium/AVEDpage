@@ -171,7 +171,7 @@ window.AVEDPersonalUI=function({api,esc,byId,getUser,getProfile,getAchievements,
    if(b.hasAttribute('data-hud-zero')){confirm(`将账户余额归零至 0 ¤。正余额会清空，负债由公司爱心基金承担。`,async()=>{const d=await api('/api/player/balance/zero',{method:'POST'});if(active()){onBalance(d.balance);close(byId('hud-account'));showToast('账户余额已归零。');}},'确认清零');return;}
    if(b.hasAttribute('data-hud-confirm')){const task=confirmAction;if(!task||b.disabled)return;b.disabled=true;Promise.resolve().then(task).then(()=>{if(active())close(byId('hud-confirm'));}).catch(e=>showToast(e.message)).finally(()=>{b.disabled=false;});}
   };
-  const avatarForm=byId('cloud-profile-form'),mode=avatarForm.elements.avatarMode;window.AVEDAccountSettings.mount({form:avatarForm,getUser});mode.onchange=()=>{root.querySelector('.avatar-preset-options').hidden=mode.value!=='pixel';};
+  const avatarForm=byId('cloud-profile-form'),mode=avatarForm.elements.avatarMode;window.AVEDAccountSettings.mount({form:avatarForm});mode.onchange=()=>{root.querySelector('.avatar-preset-options').hidden=mode.value!=='pixel';};
   const file=byId('cloud-profile-form').elements.avatar;let avatarSelection=0;
   file.onchange=async()=>{
    const selection=++avatarSelection,chosen=file.files[0],img=root.querySelector('[data-avatar-preview]');
