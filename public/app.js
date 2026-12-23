@@ -175,7 +175,7 @@ async function renderAdmin() {
   const {items:employees}=await api('/api/admin/employees?roster=personnel');
 
   const employeeRows = employees.map((e) =>
-    '<tr data-roster-department="'+esc(rosterDepartment(e.department))+'"><td><strong class="employee-real-name">' + esc(window.AVEDPersonnelName.normalizeRealName(e.displayName)) + "</strong><small>" + esc(e.isNpc?personnelIdentityNames[e.identityKind]:e.username.replace(/^[a-z]/,letter=>letter.toUpperCase())) +
+    '<tr data-roster-department="'+esc(rosterDepartment(e.department))+'"><td><strong class="employee-real-name">' + esc(window.AVEDPersonnelName.normalizeRealName(e.displayName)) + "</strong><small>" + esc(e.intranetId || '未设置内网 ID') +
     "</small></td><td>" + esc(e.qqNumber || "未登记") +
     "</td><td>" + esc(rosterDepartment(e.department)==='公司直属'?'无部门归属':e.department || "未填写") + (e.positionTitle&&e.positionTitle!=='成员'?'<small>'+esc(e.positionTitle)+'</small>':'') + (e.containmentClassification?'<small>'+esc(e.containmentClassification)+'</small>':'') +
     "</td><td>¤ " + Number(e.balance).toLocaleString() +

@@ -27,6 +27,8 @@ html.bar-room-root-open{overflow:hidden!important}
 .bar-portrait-spark{position:absolute;z-index:7;width:12px;height:12px;border-radius:50%;pointer-events:none;background:#fff8d8;box-shadow:0 0 0 4px #f4d99a80,0 0 18px 8px #f5d998a8;transform:translate(-50%,-50%);animation:bar-touch-core 600ms ease-out both}
 .bar-portrait-spark::before{content:"";position:absolute;inset:-9px;border:2px solid #ffedb9;border-radius:50%;box-shadow:0 0 8px #ffe4a8;animation:bar-touch-ring 600ms ease-out both}
 .bar-portrait-spark::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;background:#fff1c7;clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);transform:translate(-50%,-50%);animation:bar-touch-star 600ms ease-out both}
+.bar-touch-charge{position:absolute;z-index:8;pointer-events:none;white-space:nowrap;color:#f3c45b;font:700 15px/1 var(--type-ui,"Noto Sans SC",sans-serif);text-shadow:1px 2px #27180c,0 0 10px #f5c357;transform:translate(-50%,-50%);animation:bar-touch-charge 1.2s ease-out both}
+@keyframes bar-touch-charge{from{opacity:0;translate:0 6px}15%{opacity:1}to{opacity:0;translate:0 -38px}}
 @keyframes bar-touch-core{0%{opacity:0;scale:.5}15%{opacity:1;scale:1}100%{opacity:0;scale:1.6}}
 @keyframes bar-touch-ring{0%{opacity:1;scale:.35}100%{opacity:0;scale:2.3}}
 @keyframes bar-touch-star{0%{opacity:0;rotate:-30deg;scale:.4}25%{opacity:1;scale:1}100%{opacity:0;rotate:25deg;scale:1.5}}
@@ -76,6 +78,7 @@ body.effects-off .bar-stage .bar-npc.bar-npc-touched,body.effects-off .bar-portr
 .bar-pixel-splash{position:absolute;display:block;pointer-events:none;z-index:2;image-rendering:pixelated}
 .bar-glass figcaption{position:absolute;top:calc(100% + 6px);text-align:center;max-width:86px;width:max-content;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;background:#171817c9;padding:2px 5px;color:#b9b6aa;border-bottom:1px solid #827762}
 .bar-glass.own figcaption{color:#e7c98c;border-bottom-color:#d7b675}
+.bar-glass.own.is-enlarged .bar-cup-position{scale:1.18;transform-origin:50% 100%}
 .bar-room .bar-glass-action{display:grid;align-items:end;justify-items:center;padding:0;min-height:44px;min-width:44px;border:0;background:transparent;overflow:visible;touch-action:manipulation}
 .bar-room .bar-glass-action:hover{background:transparent;filter:brightness(1.15)}
 .bar-room .bar-glass-action:disabled{opacity:1;cursor:default}

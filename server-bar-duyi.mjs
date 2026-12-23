@@ -1,10 +1,12 @@
 import {randomInt} from 'node:crypto';
 
 const pick=items=>items.length?items[randomInt(items.length)]:null;
+const barHour=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',hour:'2-digit',hourCycle:'h23'});
 const waterFirst=['很好。我也是在酒吧从不喝酒的类型。','多喝热水。','多喝冷水。','多喝开水。','多喝冰水。','多喝水。','这杯免费。','喝水也算来过酒吧了。','请允许我为您隆重介绍今晚专属于您的特调——风味纯粹、后劲为零的：水。','隆重登场。成分：水。产地：Sloper。','大师之作。请勿摇晃，直接咽下。','已为您郑重取出。祝您今晚成功解渴。','本店销量最稳定、投诉率最低的传奇单品。','不需要摇晃，不需要装饰，甚至不需要我调酒。'];
 const waterSecond=['水。','看来今天是补水日。','很高兴您热爱喝水。','同样的配方，同样的分寸。很高兴本店的招牌水准始终如一。','请吧，酒吧里最健康的人。','第二瓶。'];
 const waterThird=['水。喝。','还想喝吗？','好的，第三瓶。'];
 const waterLater=count=>[`第${count}瓶。`,`嗯。第${count}瓶。`,'您的水，一如既往。','您可以站到我这里来。这里有水龙头。','请允许我再次……算了，这是水。'];
+export const duyiWaterLines={first:waterFirst,second:waterSecond,third:waterThird,later:waterLater};
 
 export const duyiLines={
  containmentGreetings:['哦，是你。一位一如既往“普通”的客人。','是你啊。','我已经收到你要来访的信息了。','想破坏的话请便，请选择我不在值班的班次。这样大家都会轻松一点。','Sloper原则上只欢迎普通员工，遗憾的是我没有原则。','*叹气*为什么不是蔣正一值班……','等我下班了，你想把万业携生掀了都行。','你想知道Sloper的监控死角吗？在那里做什么都没人能追责，有一位匿名顾客很乐意告诉你哦。当然，不是我。'],
@@ -25,6 +27,15 @@ export const duyiLines={
  five:['你很渴吗？','Sloper什么时候开的竞速喝酒项目？','这个速度，我的冰有点白放了。','……你是在刷某种我没有见过的指标吗？'],
  ten:['*看了看空杯，又看了看你*','*沉默着把所有鸡尾酒都调了一遍*','你赢了。无论你在和什么比赛，你都赢了。','*默默把你的杯子换成了更大的*'],
  repeatDrink:name=>[`您的${name}。`],
+ repeatNone:['你在和某个不存在的人拼酒吗？'],
+ repeatRival:name=>[`你在和${name}拼酒吗？`,`${name}知道这场比赛已经开始了吗？`],
+ head:['我脸上有酒单？','别碰。'],
+ headRepeat:['我头上没有按钮。','……唉。'],
+ headFour:['我要上报工伤。'],
+ headSix:['我说了，别碰。'],
+ arms:['……','袖子弄皱了。','……请和调酒师保持适当的社交距离。'],
+ armsFour:['有什么事直接说。'],
+ armsSix:['再碰下去，我就要开始收费了。'],
  song:['真是豪掷千金啊。','有品。'],
  album:['很多人认为这首专辑的很多歌都像鬼叫，但我认为它自有一番风味，您觉得呢？','您听不下去可以点播别的歌曲的。这张专辑就是为此而生的。']
 };
@@ -54,11 +65,11 @@ export function installDuyiDialogue({db,clock,balanceFor,recordLedger}){
   if(prior?.drinkId===drink.id)pool.push(...duyiLines.same);
   if(!recent&&randomInt(3)===0)pool.push(...duyiLines.newDrink);
   if(drink.menuGroup?.id==='soft'||drink.menuGroup?.id==='jelly'){
-   if(drink.menuGroup?.id==='soft')pool.push(...duyiLines.soft);
+   pool.push(...duyiLines.soft);
    if(['meitei-28','meitei-29'].includes(drink.id)||drink.menuGroup?.id==='jelly')pool.push(...duyiLines.work);
    if(drink.id==='meitei-30'){
     pool.push(...duyiLines.milk);
-    const hour=new Date(clock()).getHours();if(hour>=22||hour<4)pool.push(...duyiLines.milkNight);
+    const hour=Number(barHour.format(clock()));if(hour>=22||hour<4)pool.push(...duyiLines.milkNight);
    }
   }
   return {text:pick(pool),containment:false};
@@ -68,12 +79,12 @@ export function installDuyiDialogue({db,clock,balanceFor,recordLedger}){
   if(!inserted.changes)return null;
   const rows=db.prepare('SELECT drink_id AS drinkId FROM bar_duyi_finished WHERE employee_id=? AND finished_at>=? ORDER BY finished_at DESC,order_id DESC LIMIT 50').all(employeeId,clock()-300000);
   const count=rows.length,hasOther=rows.some(row=>row.drinkId!=='mineral-water');
-  if(count===10&&hasOther)return {text:pick(duyiLines.ten),enlargeCup:true};
+  if(count===10&&hasOther){const text=pick(duyiLines.ten);return {text,enlargeCup:text==='*默默把你的杯子换成了更大的*'};}
   if(count>10&&hasOther){
    const rivals=otherGuests.filter(guest=>topDrinkers.some(top=>top.employeeId===guest.employeeId));
    const pool=[...duyiLines.repeatDrink(drinkName)];
-   if(!otherGuests.length)pool.push('你在和某个不存在的人拼酒吗？');
-   for(const rival of rivals)pool.push(`你在和${rival.alias}拼酒吗？`,`${rival.alias}知道这场比赛已经开始了吗？`);
+   if(!otherGuests.length)pool.push(...duyiLines.repeatNone);
+   for(const rival of rivals)pool.push(...duyiLines.repeatRival(rival.alias));
    return {text:pick(pool)};
   }
   if(count===5&&hasOther)return {text:pick(duyiLines.five)};
@@ -82,17 +93,19 @@ export function installDuyiDialogue({db,clock,balanceFor,recordLedger}){
   return randomInt(3)===0?{text:pick(duyiLines.finished)}:null;
  }
  function touch({employeeId,part,requestId}){
-  if(!['head','arms'].includes(part)||typeof requestId!=='string'||!/^[a-f0-9-]{36}$/.test(requestId))throw Error('触碰操作无效。');
+  if(!['head','arms','body'].includes(part)||typeof requestId!=='string'||!/^[a-f0-9-]{36}$/.test(requestId))throw Error('触碰操作无效。');
   const now=clock(),entry=touches.get(employeeId)||{at:now,events:[],charging:false,requests:new Map()};
   if(entry.requests.has(requestId))return entry.requests.get(requestId);
   if(now-entry.at>30*60*1000){entry.events=[];entry.charging=false;entry.requests.clear();}
-  entry.at=now;entry.events=entry.events.filter(item=>now-item.at<10000);entry.events.push({part,at:now});
+  entry.at=now;entry.events=entry.events.filter(item=>now-item.at<10000);if(part!=='body')entry.events.push({part,at:now});
   const repeated=entry.events.filter(item=>item.part===part).length;
-  const head=part==='head';let line;
-  const firstWarning=repeated>5&&!entry.charging;
-  if(repeated>5){line=head?'我说了，别碰。':'再碰下去，我就要开始收费了。';entry.charging=true;}
-  else if(repeated>3)line=head?'我要上报工伤。':'有什么事直接说。';
-  else line=pick(head?['我脸上有酒单？','别碰。',...(repeated>1?['我头上没有按钮。','……唉。']:[])]:['……','袖子弄皱了。','……请和调酒师保持适当的社交距离。']);
+  const head=part==='head';let line=null,firstWarning=false;
+  if(part!=='body'){
+   firstWarning=repeated>5&&!entry.charging;
+   if(repeated>5){line=pick(head?duyiLines.headSix:duyiLines.armsSix);entry.charging=true;}
+   else if(repeated>3)line=pick(head?duyiLines.headFour:duyiLines.armsFour);
+   else line=pick(head?[...duyiLines.head,...(repeated>1?duyiLines.headRepeat:[])]:duyiLines.arms);
+  }
   let charge=0;
   // The warning is free. Every subsequent touch costs 100 until the visit ends.
   if(entry.charging&&!firstWarning){if(balanceFor(employeeId)<100)throw Error('A币不足，无法继续触碰。');recordLedger(employeeId,-100,'Sloper 调酒师触碰费用');charge=100;}
