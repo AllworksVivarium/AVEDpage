@@ -44,9 +44,10 @@ test('jukebox queue cap, insufficient funds and transaction failures cannot crea
  const f=fixture(t);f.music.tracks=[{id:7,title:'测试',durationSeconds:60}];const body={trackId:7,requestId:key};f.service.requestSong(actor(1),body);f.service.requestSong(actor(1),{...body,requestId:key+'2'});assert.throws(()=>f.service.requestSong(actor(1),{...body,requestId:key+'3'}),/两首/);assert.equal(f.balanceFor(1),40000);
  f.db.exec("CREATE TRIGGER fail_juke BEFORE INSERT ON bar_jukebox_requests BEGIN SELECT RAISE(ABORT,'fixture'); END");assert.throws(()=>f.service.requestSong(actor(2),body),/fixture/);assert.equal(f.balanceFor(2),100000);f.advance(120000);assert.equal(f.service.queue().queue.length,0);
 });
-test('regular drink is inferred from three paid personal orders on two days, excluding gifts, rounds and water',t=>{
- const f=fixture(t),insert=f.db.prepare('INSERT INTO bar_orders(employee_id,day,drink_id,price,request_key,payer_id,gift_id,round_id) VALUES(?,?,?,?,?,?,?,?)');
- for(let i=0;i<3;i++)insert.run(1,'2026-11-17',drink.id,drink.price,'regular-'+i,1,null,null);assert.equal(f.service.usual(1),null);
- insert.run(1,'2026-11-18',drink.id,drink.price,'regular-4',1,null,null);f.service.invalidate(1);assert.equal(f.service.usual(1).drinkId,drink.id);
- for(let i=0;i<8;i++)insert.run(2,i%2?'2026-11-18':'2026-11-17',drink.id,drink.price,'gift-'+i,1,i+1,null);assert.equal(f.service.usual(2),null);assert.equal(f.service.usual(3),null);
+test('regular drink is the most frequent personally paid drink in the last five days with more than three orders',t=>{
+ const f=fixture(t),insert=f.db.prepare('INSERT INTO bar_orders(employee_id,day,drink_id,price,request_key,created_at,payer_id,gift_id,round_id) VALUES(?,?,?,?,?,?,?,?,?)');
+ for(let i=0;i<3;i++)insert.run(1,'2026-11-18',drink.id,drink.price,'regular-'+i,new Date(f.now-i*60000).toISOString(),1,null,null);assert.equal(f.service.usual(1),null);
+ insert.run(1,'2026-11-18',drink.id,drink.price,'regular-4',new Date(f.now).toISOString(),1,null,null);f.service.invalidate(1);assert.equal(f.service.usual(1).drinkId,drink.id);
+ for(let i=0;i<8;i++)insert.run(2,'2026-11-18',drink.id,drink.price,'gift-'+i,new Date(f.now).toISOString(),1,i+1,null);assert.equal(f.service.usual(2),null);
+ f.advance(5*86400000+60000);f.service.invalidate(1);assert.equal(f.service.usual(1),null);
 });

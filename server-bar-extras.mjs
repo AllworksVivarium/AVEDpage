@@ -108,7 +108,7 @@ export function installBarExtras({db,clock,balanceFor,recordLedger,name,isContai
  const usualCache=new Map();
  function usual(id){
   const cached=usualCache.get(id);if(cached&&clock()-cached.at<60000)return cached.value;
-  const row=db.prepare(`SELECT drink_id AS drinkId,COUNT(*) AS orders,COUNT(DISTINCT day) AS days FROM bar_orders WHERE employee_id=? AND price>0 AND gift_id IS NULL AND round_id IS NULL AND COALESCE(payer_id,employee_id)=employee_id GROUP BY drink_id HAVING COUNT(*)>=3 AND COUNT(DISTINCT day)>=2 ORDER BY orders DESC,MAX(id) DESC LIMIT 1`).get(id);
+  const row=db.prepare(`SELECT drink_id AS drinkId,COUNT(*) AS orders FROM bar_orders WHERE employee_id=? AND created_at>=? AND price>0 AND gift_id IS NULL AND round_id IS NULL AND COALESCE(payer_id,employee_id)=employee_id GROUP BY drink_id HAVING COUNT(*)>3 ORDER BY orders DESC,MAX(id) DESC LIMIT 1`).get(id,new Date(clock()-5*86400000).toISOString());
   const drink=row&&barDrinks.find(d=>d.id===row.drinkId),value=drink?{...row,name:drink.name}:null;
   if(usualCache.size>=1000)usualCache.delete(usualCache.keys().next().value);usualCache.set(id,{at:clock(),value});return value;
  }

@@ -21,7 +21,22 @@ html.bar-room-root-open{overflow:hidden!important}
 .bar-stage{position:absolute;height:100%;aspect-ratio:2990/1685;left:50%;transform:translateX(-62%);pointer-events:none}
 .bar-stage>img{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;object-fit:fill}
 .bar-stage .bar-counter{z-index:3;clip-path:polygon(35.9866% 79.5846%,100% 79.5846%,100% 99.9407%,42.0067% 99.9407%,42.0067% 92.1662%,41.7391% 92.1662%,41.7391% 91.6914%,41.4716% 91.6914%,41.4716% 89.9703%,35.9866% 89.9703%)}
-.bar-stage .bar-npc{inset:auto;left:56%;bottom:19%;width:auto;height:64%;z-index:2;image-rendering:auto;filter:drop-shadow(2px 2px #0003)}
+.bar-stage .bar-npc{inset:auto;left:var(--bar-portrait-left,56%);top:var(--bar-portrait-top,5%);width:auto;height:var(--bar-portrait-height,81%);z-index:2;image-rendering:auto;filter:drop-shadow(2px 2px #0003);transform-origin:50% 100%}
+.bar-stage .bar-npc.bar-npc-touched{animation:bar-portrait-touch 400ms ease-out both}
+@keyframes bar-portrait-touch{0%{transform:scale(1)}22%{transform:scale(.97)}57%{transform:scale(1.008)}100%{transform:scale(1)}}
+.bar-portrait-spark{position:absolute;z-index:7;width:12px;height:12px;border-radius:50%;pointer-events:none;background:#fff8d8;box-shadow:0 0 0 4px #f4d99a80,0 0 18px 8px #f5d998a8;transform:translate(-50%,-50%);animation:bar-touch-core 600ms ease-out both}
+.bar-portrait-spark::before{content:"";position:absolute;inset:-9px;border:2px solid #ffedb9;border-radius:50%;box-shadow:0 0 8px #ffe4a8;animation:bar-touch-ring 600ms ease-out both}
+.bar-portrait-spark::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;background:#fff1c7;clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);transform:translate(-50%,-50%);animation:bar-touch-star 600ms ease-out both}
+@keyframes bar-touch-core{0%{opacity:0;scale:.5}15%{opacity:1;scale:1}100%{opacity:0;scale:1.6}}
+@keyframes bar-touch-ring{0%{opacity:1;scale:.35}100%{opacity:0;scale:2.3}}
+@keyframes bar-touch-star{0%{opacity:0;rotate:-30deg;scale:.4}25%{opacity:1;scale:1}100%{opacity:0;rotate:25deg;scale:1.5}}
+@media(prefers-reduced-motion:reduce){.bar-stage .bar-npc.bar-npc-touched,.bar-portrait-spark,.bar-portrait-spark::before,.bar-portrait-spark::after{animation:none}}
+body.effects-off .bar-stage .bar-npc.bar-npc-touched,body.effects-off .bar-portrait-spark,body.effects-off .bar-portrait-spark::before,body.effects-off .bar-portrait-spark::after{animation:none}
+.bar-room[data-bartender=waer]{--bar-portrait-left:57%;--bar-portrait-top:3%;--bar-portrait-height:83%}
+.bar-room[data-bartender=afulei]{--bar-portrait-left:56%;--bar-portrait-top:7%;--bar-portrait-height:77%}
+@media(max-width:699px){.bar-room{--bar-portrait-top:4%;--bar-portrait-height:84%}.bar-room[data-bartender=waer]{--bar-portrait-top:2%;--bar-portrait-height:87%}.bar-room[data-bartender=afulei]{--bar-portrait-top:6%;--bar-portrait-height:86%}}
+.bar-room .bar-portrait-zone,.bar-room .bar-portrait-zone:hover{position:absolute;z-index:4;border:0;background:transparent;box-shadow:none;padding:0;min-height:0;cursor:pointer;touch-action:manipulation}
+.bar-portrait-zone:focus-visible{outline:2px solid #ded8c4;outline-offset:2px}
 .bar-scene:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 60px #0005;pointer-events:none;z-index:4}
 .bar-scene-caption{position:absolute;top:12px;left:12px;z-index:5;font:9px monospace;letter-spacing:.12em;color:#ddd9c8;text-shadow:1px 1px #000;line-height:1.7}
 .bar-scene-caption span{display:block;font-size:10px;letter-spacing:.03em}
@@ -29,6 +44,8 @@ html.bar-room-root-open{overflow:hidden!important}
 .bar-bubble{position:absolute;z-index:6;box-sizing:border-box;max-width:none;padding:10px 12px;background:#ded8c4;color:#30332d;border:2px solid #343a31;box-shadow:3px 3px #0005;font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:none}
 .bar-bubble:after{content:"";position:absolute;top:18px;right:-8px;width:12px;height:12px;background:#ded8c4;border-right:2px solid #343a31;border-bottom:2px solid #343a31;transform:rotate(-45deg)}
 .bar-bubble[data-side=right]:after{right:auto;left:-8px;border-right:0;border-left:2px solid #343a31;transform:rotate(45deg)}
+.bar-room .bar-bubble[data-containment=true]{color:#a91f31;border-color:#9a2230;background:#f0d9d1}
+.bar-room .bar-bubble[data-containment=true]:after{background:#f0d9d1;border-color:#9a2230}
 .bar-glasses{position:absolute;inset:0;z-index:5;pointer-events:none}
 .bar-glass{position:absolute;top:var(--bar-counter-y);left:var(--glass-left);transform:translate(-50%,-100%);width:66px;display:flex;flex-direction:column;align-items:center;pointer-events:auto;margin:0}
 .bar-drink-sprite{position:relative;display:block;overflow:hidden;flex:none;transform-origin:bottom center}.bar-glass img{position:absolute;max-width:none;object-fit:fill;image-rendering:pixelated;filter:grayscale(1) brightness(.85);opacity:.82;transform-origin:bottom center}

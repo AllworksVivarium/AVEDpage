@@ -30,7 +30,7 @@
       }
       window.AVEDWebSound={volume:()=>audioSfxVolume,enabled:()=>audioSfxOn,output:sfxOutput,
         setVolume(value){if(!Number.isFinite(Number(value)))return;audioSfxVolume=Math.min(1,Math.max(0,Number(value)));try{localStorage.setItem('aved_sfx_volume_v1',String(audioSfxVolume));}catch{}refreshSfxOutputs();},
-        preview:()=>playSfx('click')};
+        preview:()=>playSfx('click'),play:playSfx};
       function ensureAudioCtx() {
         if (!audioCtx) {
           const AudioContextClass = window.AudioContext || window.webkitAudioContext;

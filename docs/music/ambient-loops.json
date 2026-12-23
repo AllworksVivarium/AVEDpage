@@ -1,0 +1,76 @@
+{
+  "sourceArchive": "lofi-ambient-loops-sampler-6_CC-BY.zip",
+  "albums": [
+    {
+      "id": "ambient-loops",
+      "title": "Ambient Loops",
+      "artist": "OneHex / RetroSFX Lab",
+      "albumArtist": "OneHex / RetroSFX Lab",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourceUrl": "https://retrosfxlab.itch.io/lofi-ambient-loops-sampler",
+      "tracks": [
+        {
+          "title": "Coffee Shop Morning",
+          "file": "03_coffee_shop_morning_84bpm_F.ogg",
+          "trackNumber": 1,
+          "durationSeconds": 46,
+          "byteSize": 1005441,
+          "sha256": "b416e824d48aa05875e1b651309073467f43ae18eafbccebb24a414574fd3a00",
+          "originalFile": "lofi-ambient-loops-sampler/ogg/03_coffee_shop_morning_84bpm_F.ogg",
+          "exactDurationSeconds": 45.714
+        },
+        {
+          "title": "Homework Hour",
+          "file": "12_homework_hour_90bpm_D.ogg",
+          "trackNumber": 2,
+          "durationSeconds": 43,
+          "byteSize": 960712,
+          "sha256": "72e6507d27c82f72445ad718d60c4c7cc1f18e5fbbd426cbcfeb0e6a049cdb1b",
+          "originalFile": "lofi-ambient-loops-sampler/ogg/12_homework_hour_90bpm_D.ogg",
+          "exactDurationSeconds": 42.667
+        },
+        {
+          "title": "Glass Garden",
+          "file": "20_glass_garden_C.ogg",
+          "trackNumber": 3,
+          "durationSeconds": 48,
+          "byteSize": 933810,
+          "sha256": "c7df8be631b9b9387688e42c278885b1cd811f17e411dbaedcf176f7ce26d8db",
+          "originalFile": "lofi-ambient-loops-sampler/ogg/20_glass_garden_C.ogg",
+          "exactDurationSeconds": 48.0
+        },
+        {
+          "title": "Light Rain",
+          "file": "25_light_rain.ogg",
+          "trackNumber": 4,
+          "durationSeconds": 40,
+          "byteSize": 952899,
+          "sha256": "b30e9aa8cfd5a83fe9d481906f9839ba734a867aa212482fb1743ff5d44e5402",
+          "originalFile": "lofi-ambient-loops-sampler/ogg/25_light_rain.ogg",
+          "exactDurationSeconds": 40.0
+        },
+        {
+          "title": "Campfire",
+          "file": "31_campfire.ogg",
+          "trackNumber": 5,
+          "durationSeconds": 40,
+          "byteSize": 1248208,
+          "sha256": "889f8a36a89e2691578be8b92f82b81fc83e6df75a52c3d6cce6faf429b2d778",
+          "originalFile": "lofi-ambient-loops-sampler/ogg/31_campfire.ogg",
+          "exactDurationSeconds": 40.0
+        },
+        {
+          "title": "Retro Racer",
+          "file": "37_retro_racer_118bpm_Em.ogg",
+          "trackNumber": 6,
+          "durationSeconds": 33,
+          "byteSize": 674051,
+          "sha256": "a9d039e7eb38fa7a119906544f17c797e98c5ab89fc7135dc1f4c117ea49fbce",
+          "originalFile": "lofi-ambient-loops-sampler/ogg/37_retro_racer_118bpm_Em.ogg",
+          "exactDurationSeconds": 32.542
+        }
+      ]
+    }
+  ]
+}

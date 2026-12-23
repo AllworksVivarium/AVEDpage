@@ -37,6 +37,7 @@ React Bits 的 Gradient ASCII 页面为字符背景的效果参考。
 | Purrple Cat | City Nights、Multiverse | [曲目与来源清单](music/purrple-cat-albums.json)、[CC BY 4.0 原文](licenses/purrple-cat-music-CC-BY-4.0.txt) |
 | Tomality | Neon Reverie（原素材包 Free Game Music Sampler Vol. 1） | [项目来源与许可记录](licenses/tomality-free-sampler-20261119.txt)、[曲目清单](music/additional-free-albums.json) |
 | Voltz Supreme | Analog Ambience | [项目来源与许可记录](licenses/voltz-supreme-analog-ambience-20261119.txt)、[曲目清单](music/additional-free-albums.json) |
+| OneHex / RetroSFX Lab | Ambient Loops，6 段循环音频 | [曲目与 SHA-256](music/ambient-loops.json)、[原包许可](licenses/ambient-loops-CC-BY-4.0.txt)；CC BY 4.0，署名及来源链接须保留 |
 | 用户提供合辑 / Various Artists | Nocturne for Dramoir，11 首 | [曲目、演奏者、时长和 SHA-256](music/nocturne-for-dramoir.json)；用户提供的“音乐文件.zip” |
 
 Nocturne for Dramoir 使用每首录音已有的演奏者信息，专辑作者统一为 Various Artists。原始 ID3 专辑名称另存于清单。导入内容为 11 个完整原始 MP3。

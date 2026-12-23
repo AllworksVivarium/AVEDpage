@@ -83,26 +83,35 @@ test('bar chat chooses server-owned real or anonymous names per message and pres
  f.restart();assert.equal((await f.request(1)).data.items.find(x=>x.body==='匿名收容物').isContainment,true);
  });
 
-test('bartender containment greetings are sent only for the night shift',()=>{
+test('bartender containment greetings are private and available across shifts',()=>{
  const night={id:'jiang-zhengyi',name:'蔣正一',shiftId:'night'},late={id:'jiang-zhengyi',name:'蔣正一',shiftId:'late'};
  assert.deepEqual(bartenderForViewer(night,false).containmentGreetings,[]);
- assert.deepEqual(bartenderForViewer(late,true).containmentGreetings,[]);
  const greetings=bartenderForViewer(night,true).containmentGreetings;
  assert.equal(greetings.length,4);
+ assert.deepEqual(bartenderForViewer(late,true).containmentGreetings,greetings);
  assert.ok(greetings.includes('……哦。是你。'));
  assert.ok(!greetings.some(line=>/工牌|员工|下班/.test(line)));
 });
 
-test('Wal has her own portrait and lines while night-only containment lines stay private',async t=>{
+test('only containment-specific purchase lines are marked red',async t=>{
+ const f=setup(t),seed=f.db.prepare('INSERT INTO bar_orders(employee_id,day,drink_id,price,request_key,created_at) VALUES(?,?,?,?,?,?)');
+ for(const id of [1,2])for(let i=0;i<4;i++)seed.run(id,'2026-11-10','lemon-fizz',50,`usual-${id}-${i}`,'2026-11-10T16:00:00.000Z');
+ const ordinary=(await f.request(1,'/api/player/bar/orders','POST',{drinkId:'lemon-fizz',requestId:'ordinary-usual-order'})).data;
+ const contained=(await f.request(2,'/api/player/bar/orders','POST',{drinkId:'lemon-fizz',requestId:'contained-usual-order'})).data;
+ assert.ok(ordinary.bartenderLine);assert.equal(ordinary.bartenderLineContainment,undefined);
+ assert.ok(contained.bartenderLine);assert.equal(contained.bartenderLineContainment,true);
+});
+
+test('Wal has her own portrait and containment lines stay private',async t=>{
  const f=setup(t),day=barDay(Date.parse('2026-11-11T15:59:50Z'));
  assert.equal((await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'waer'})).status,200);
  assert.equal((await f.request(2,'/api/player/bar/bartender','POST',{bartenderId:'waer'})).status,200);
  const ordinary=(await f.request(1)).data,contained=(await f.request(2)).data;
- assert.deepEqual({id:ordinary.npc.id,name:ordinary.npc.name,image:ordinary.npc.image,shiftId:ordinary.npc.shiftId},{id:'waer',name:'瓦尔',image:'/assets/bar/bartender-waer.png',shiftId:'night'});
+ assert.deepEqual({id:ordinary.npc.id,name:ordinary.npc.name,image:ordinary.npc.image,shiftId:ordinary.npc.shiftId},{id:'waer',name:'德兰·瓦尔',image:'/assets/bar/bartender-waer.png',shiftId:'night'});
  assert.deepEqual(ordinary.npc.containmentGreetings,[]);
  assert.equal(contained.npc.containmentGreetings.length,4);
  assert.ok(contained.npc.containmentGreetings.includes('欢迎欢迎～不过别惹麻烦哦。'));
- assert.deepEqual(bartenderForViewer({...contained.npc,shiftId:'late'},true).containmentGreetings,[]);
+ assert.deepEqual(bartenderForViewer({...contained.npc,shiftId:'late'},true).containmentGreetings,contained.npc.containmentGreetings);
  f.db.prepare('INSERT INTO bar_coasters(employee_id,day,alias,identity_mode,body,updated_at) VALUES(?,?,?,?,?,?)').run(1,day,'甲','anonymous','一条杯垫留言',Date.parse('2026-11-11T15:59:50Z'));
  const water=(await f.request(1,'/api/player/bar/orders','POST',{drinkId:'mineral-water',requestId:'waer-water-00001'})).data;
  assert.ok(['每天多喝水！不错不错！','天呐，你居然在一堆美味中选择了一瓶矿泉水！究竟是内心的坚守还是见底的钱包使你做下如此选择？','只喝水吗？要不要我送你杯可乐？','每天～🎵多喝～一杯水🎵🌹健康🎤生活🎸every day💗记得～多尿尿～🎼🎹❤️‍🔥'].includes(water.bartenderLine));
@@ -127,4 +136,55 @@ test('manual bartender choice belongs to one player and expires at the next bloc
  f.restart();assert.equal((await f.request(1)).data.npc.id,other);
  f.setTime(Date.parse('2026-11-12T00:00:00+08:00'));
  assert.equal((await f.request(1)).data.npc.id,barScheduleAt(Date.parse('2026-11-12T00:00:00+08:00')).bartenderId);
+});
+
+test('Afulei portrait can be previewed without entering the automatic shift rotation',async t=>{
+ const f=setup(t),scheduled=barScheduleAt(Date.parse('2026-11-11T15:59:50Z')).bartenderId;
+ const preview=await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'afulei'});
+ assert.equal(preview.status,200);
+ assert.equal(preview.data.npc.name,'阿芙蕾');
+ assert.equal(preview.data.npc.image,'/assets/bar/bartender-afulei.png');
+ assert.deepEqual(preview.data.bartenderOptions.map(item=>item.id),['jiang-zhengyi','waer','afulei']);
+ assert.deepEqual(preview.data.futureBartenders.map(item=>item.name),['碧翠鲁特','独一','观觉']);
+ assert.notEqual(scheduled,'afulei');
+ assert.equal((await f.request(2)).data.npc.id,scheduled);
+});
+
+test('Afulei has private containment greetings and her own water and finished-drink lines',async t=>{
+ const f=setup(t);
+ await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'afulei'});
+ await f.request(2,'/api/player/bar/bartender','POST',{bartenderId:'afulei'});
+ assert.deepEqual((await f.request(1)).data.npc.containmentGreetings,[]);
+ const night=(await f.request(2)).data.npc.containmentGreetings;
+ assert.equal(night.length,4);
+ assert.ok(night.includes('原来你可以喝酒喔？'));
+ const cup=(await f.request(1,'/api/player/bar/preferences','POST',{glassId:'highball'})).data;
+ assert.ok(['今天没有想喝的吗？','做好狂饮的准备了吗——当然，不想喝也没关系。'].includes(cup.bartenderLine));
+ assert.equal((await f.request(1,'/api/player/bar/preferences','POST',{glassId:'highball'})).data.bartenderLine,undefined);
+ const water=(await f.request(1,'/api/player/bar/orders','POST',{drinkId:'mineral-water',requestId:'afulei-water-0001'})).data;
+ assert.ok(['纳尼？','纳尼？！','(°ロ°)!','当然，矿泉水也是明智的选择，健康最重要。','在公司也可以喝水喝到尿变白。','那我也来一杯含水浓度高达%99的凉白开吧！'].includes(water.bartenderLine));
+ const retry=(await f.request(1,'/api/player/bar/orders','POST',{drinkId:'mineral-water',requestId:'afulei-water-0001'})).data;
+ assert.equal(retry.bartenderLine,undefined);
+ const waterId=water.myDrink.id;
+ for(let i=0;i<4;i++)await f.request(1,'/api/player/bar/sip','POST',{orderId:waterId,requestId:'afulei-water-sip-000'+i});
+ const alcohol=(await f.request(1,'/api/player/bar/orders','POST',{drinkId:'lemon-fizz',requestId:'afulei-alcohol-0001'})).data;
+ assert.equal(alcohol.bartenderLine,undefined);
+ let finished;
+ for(let i=0;i<4;i++)finished=(await f.request(1,'/api/player/bar/sip','POST',{orderId:alcohol.myDrink.id,requestId:'afulei-alcohol-sip-000'+i})).data;
+ assert.equal(finished.myDrink.remainingMl,0);
+ assert.ok(['再来一杯吗？','酒量可以哦，不过还是比不上我。','现在喝上头了第二天怎么办！','还想喝吗？'].includes(finished.bartenderLine));
+});
+
+test('Waer speaks once when a self-paid current drink is fully consumed and unfinished profiles stay out of rotation',async t=>{
+ const f=setup(t),selected=await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'waer'});
+ assert.equal(selected.data.npc.name,'德兰·瓦尔');
+ assert.deepEqual(selected.data.futureBartenders.map(item=>[item.name,item.ready]),[['碧翠鲁特',false],['独一',false],['观觉',false]]);
+ assert.equal((await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'duyi'})).status,400);
+ const ordered=await f.request(1,'/api/player/bar/orders','POST',{drinkId:'mineral-water',requestId:'waer-finish-order-0001'}),id=ordered.data.myDrink.id;
+ let last;
+ for(let i=0;i<4;i++)last=await f.request(1,'/api/player/bar/sip','POST',{orderId:id,requestId:'waer-finish-sip-000'+i});
+ assert.equal(last.data.myDrink.remainingMl,0);
+ assert.ok(['还要再来一杯吗？','下单三杯送一杯！———骗你的，没有这种好事。:D'].includes(last.data.bartenderLine));
+ const retry=await f.request(1,'/api/player/bar/sip','POST',{orderId:id,requestId:'waer-finish-sip-0003'});
+ assert.equal(retry.data.bartenderLine,undefined);
 });
