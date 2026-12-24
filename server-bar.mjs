@@ -84,7 +84,7 @@ const bartenderProfiles={
   }
  },
  'bicuillute':{id:'bicuillute',name:'碧翠鲁特',image:null,lines:{}},
- 'duyi':{id:'duyi',name:'独一',image:null,lines:duyiLines},
+ 'duyi':{id:'duyi',name:'独一',image:'/assets/bar/bartender-duyi.png',lines:duyiLines},
  'guanjue':{id:'guanjue',name:'观觉',image:null,lines:{}}
 };
 const bartenderIds=['jiang-zhengyi','waer'];
