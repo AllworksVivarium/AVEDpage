@@ -30,7 +30,6 @@ export const duyiLines={
  rankFirst:['榜首换人了。恭喜。我原本以为这种毫无意义的战斗还会再持续一阵子。','恭喜登顶。用这么多酒精堆出来的第一名，含金量虽然约等于零，但胜在足够直观，非常符合人类对“毫无意义的成就感”的朴素追求。','哦，榜单第一。您真是 Sloper 不可多得的忠实客户，如果Sloper能够评选VIC客户，我一定第一个投您一票。'],
  waterExtra:['真是了不起的克制力。在琳琅满目的酒单面前，您毫不犹豫地选择了最不需要我动用任何职业技能的那一项，谢谢您体谅我的工作量。真心的。'],
  ten:['*看了看空杯，又看了看你*','*沉默着把所有鸡尾酒都调了一遍*','你赢了。无论你在和什么比赛，你都赢了。','*默默把你的杯子换成了更大的*'],
- repeatDrink:name=>[`您的${name}。`],
  repeatNone:['你在和某个不存在的人拼酒吗？'],
  repeatRival:name=>[`你在和${name}拼酒吗？`,`${name}知道这场比赛已经开始了吗？`],
  head:['我脸上有酒单？','别碰。'],
@@ -58,6 +57,7 @@ export function installDuyiDialogue({db,clock,recordLedger}){
  function order({employeeId,orderId,drink,regular,containment,realName,rapid=false}){
   const prior=db.prepare('SELECT drink_id AS drinkId FROM bar_orders WHERE employee_id=? AND id<? ORDER BY id DESC LIMIT 1').get(employeeId,orderId);
   const recent=db.prepare('SELECT 1 FROM bar_orders WHERE employee_id=? AND drink_id=? AND id<? AND created_at>=? LIMIT 1').get(employeeId,drink.id,orderId,new Date(clock()-3*86400000).toISOString());
+  const firstVisit=db.prepare('SELECT MIN(created_at) AS at FROM bar_orders WHERE employee_id=? AND id<?').get(employeeId,orderId)?.at;
   const usual=regular?.drinkId===drink.id;
   if(drink.id==='mineral-water'){
    const earlier=db.prepare('SELECT drink_id AS drinkId,id FROM bar_orders WHERE employee_id=? AND id<? ORDER BY id DESC LIMIT 200').all(employeeId,orderId);
@@ -74,7 +74,7 @@ export function installDuyiDialogue({db,clock,recordLedger}){
   if(Number(drink.serving?.strength)>0)pool.push(...duyiLines.purchaseAlcohol);
   if(drink.menuGroup?.id==='cocktails')pool.push(...duyiLines.purchaseCocktail(drink.name));
   if(prior?.drinkId===drink.id)pool.push(...duyiLines.same);
-  if(!recent&&randomInt(3)===0)pool.push(...duyiLines.newDrink);
+  if(firstVisit&&Date.parse(firstVisit)<=clock()-2*86400000&&!recent&&randomInt(3)===0)pool.push(...duyiLines.newDrink);
   if(drink.menuGroup?.id==='soft'||drink.menuGroup?.id==='jelly'){
    pool.push(...duyiLines.soft);
    if(['meitei-28','meitei-29'].includes(drink.id)||drink.menuGroup?.id==='jelly')pool.push(...duyiLines.work);
@@ -93,7 +93,7 @@ export function installDuyiDialogue({db,clock,recordLedger}){
   if(count===10&&hasOther){const text=pick(duyiLines.ten);return {text,enlargeCup:text==='*默默把你的杯子换成了更大的*'};}
   if(count>10&&hasOther){
    const rivals=otherGuests.filter(guest=>topDrinkers.some(top=>top.employeeId===guest.employeeId));
-   const pool=[...duyiLines.repeatDrink(drinkName)];
+   const pool=[...duyiLines.finished];
    if(!otherGuests.length)pool.push(...duyiLines.repeatNone);
    for(const rival of rivals)pool.push(...duyiLines.repeatRival(rival.alias));
    return {text:pick(pool)};

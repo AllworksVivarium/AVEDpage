@@ -18,7 +18,8 @@ const bartenderProfiles={
    water:['多喝水。很好。','嗯，很好。','只喝水也不错。','喝什么都很好。'],
    repeatWater:['嗯，很好。多喝水总是没错的。','又是一瓶？你今天的水分摄入大概已经达标了。','……我开始怀疑你是不是来这里批发货源的。','矿泉水要多少有多少，不过别喝太快了。','看着你一直喝水，我竟然觉得值班也没那么难熬了。','很好，保持这个习惯。如果所有人都能像你一样省心就好了。','……你干脆拿一箱带走吧。','看来你确实很渴。慢点喝。'],
    same:drink=>[`又是${drink}。你确实挺专一的。`,'连着两杯一样的。如果是水，我没意见；如果是酒，我建议你适可而止。','（默默拿出一样的杯子）你的点单还真是省心。','知道了，老样子。慢点喝。'],
-   rapidOrder:['……等一下，你刚才那杯呢？','杯子还没捂热呢，又来一杯？','就算你点的是水，也不带这么灌的。'],
+   rapidOrder:['杯子还没捂热呢，又来一杯？','就算你点的是水，也不带这么灌的。'],
+   rapidOrder20:['……等一下，你刚才那杯呢？'],
    threeFinished:['你已经连续喝了三杯了。适可而止。再这么喝下去，我要开始限制你的点单权限了。','你这是把 Sloper 当成水龙头了吗？','（把你的杯子往回拽了半寸）……歇五分钟，行吗？','如果你是因为心情不好才这么喝，你可以去找个人聊聊，而不是折腾你的胃。我记得医疗部门有提供心理咨询服务。','（叹气）我真的不想在这里写什么“顾客饮用过量导致身体不适”的事故报告。','你要是再点第四杯，我就给你端一杯温开水，什么都不加。'],
    soft:drink=>['糖分稍微有点高，不过总比酒精强多了。喝吧。',`${drink}。是个比酒精健康的选择。`],
    energy:['能量饮料？不错，补充点维生素和膳食纤维。'],
@@ -45,7 +46,8 @@ const bartenderProfiles={
    repeatWater:['哇哦……又是矿泉水！你今天的水分摄入直接满分啦！','*唱起来* 每天～🎵多喝～水💧健康生活✨不掉队🎶再来一～瓶～🎙️','你该不会是想把 Sloper 的矿泉水库存全部搬空吧？某人又要头疼补货了哈哈哈！'],
    soft:['吨吨吨～汽水就要冰的才爽嘛！','不喝酒的话，果汁确实最棒了！*竖起大拇指*'],
    milk:['牛奶？诶，你待会儿是不是要回去睡大觉了？真羡慕……*眼巴巴*','喝牛奶时间～要帮你加热一下吗？'],
-   rapidOrder:['诶诶诶？！等一下，刚才那杯呢？这是什么空间魔法吗？','哇！这是我见过的最快的干杯速度！*鼓掌*','刚放下杯子又来一杯？*小声* 你今天发奖金了吗？'],
+   rapidOrder:['诶诶诶？！等一下，刚才那杯呢？这是什么空间魔法吗？','哇！这是我见过的最快的干杯速度～也就是说，一口没喝也算干杯呢。*鼓掌*'],
+   rapidOrder20:['刚放下杯子又来一杯？'],
    threeFinished:['停停停！三杯啦！你当这是水龙头在接水吗？','哇哦——*震惊* 你的胃是无底洞吗？还是说你已经渴得快要晕过去了？','慢点喝慢点喝！你要是喝太多了，我可没有胃药给你……只有能量果冻！:P'],
    rankFirst:['哇哦！！第一名换人啦！恭喜恭喜！*啪啪啪鼓掌*','*敲杯子* 各位看过来！新的Sloper榜一诞生啦！……虽然没有奖金，但我可以免费让你摸一次头！'],
    song:['哇！你点这首啊——品味不错嘛～👏🎧🎵 *跟着打拍子*','～🎵～♪要我现场给你表演一段伴舞吗？开玩笑的:P','嘿嘿，Sloper 的音响质量超好的对吧？比食堂那个老是滋啦滋啦响的电流音广播强太多了～'],
@@ -73,7 +75,8 @@ const bartenderProfiles={
    milk:['部长也应该多喝点牛奶，毕竟昨天健身挺消耗体力的。'],
    coffee:['喝咖啡？你是打算跟我一起通宵吗？','咖啡因摄入过量会心悸的，虽然我昨晚也喝了五杯。'],
    cup:['今天没有想喝的吗？','做好狂饮的准备了吗——当然，不想喝也没关系。'],
-   finished:['再来一杯吗？','酒量可以哦，不过还是比不上我。','现在喝上头了第二天怎么办！','还想喝吗？','不给我好评的全都杀了。'],
+   finished:['再来一杯吗？','还想喝吗？','不给我好评的全都杀了。'],
+   finishedAlcohol:['酒量可以哦，不过还是比不上我。','现在喝上头了第二天怎么办！'],
    containmentFinished:['喝完了？味道怎么样，还想再来一杯吗？','还需要的话就再点。反正我今天有的是时间。','你会喝醉吗？'],
    containmentPurchase:drink=>['每次看你点这个，我都有点好奇它对你来说是什么味道。',`${drink}。你好像挺喜欢这个的。`],
    songAnalog:['想死的话可以直接把音量开到最大。'],
@@ -84,7 +87,7 @@ const bartenderProfiles={
   }
  },
  'bicuillute':{id:'bicuillute',name:'碧翠鲁特',image:null,lines:{}},
- 'duyi':{id:'duyi',name:'独一',image:'/assets/bar/bartender-duyi.png',lines:duyiLines},
+ 'duyi':{id:'duyi',name:'独一',image:'/assets/bar/bartender-duyi.png?v=20261224-final',lines:duyiLines},
  'guanjue':{id:'guanjue',name:'观觉',image:null,lines:{}}
 };
 const bartenderIds=['jiang-zhengyi','waer'];
@@ -189,7 +192,7 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
     const before=currentOrder(actor.id),npc=bartenderFor(actor.id),priorBoard=['waer','duyi'].includes(npc.id)?drinking.leaderboard().items:null,result=drinking.sip(actor,await readBody(req)),after=currentOrder(actor.id),finished=before?.remainingMl>0&&after?.remainingMl===0&&before.id===after.id,lines=bartenderProfiles[npc.id]?.lines;
     const strength=barDrinks.find(drink=>drink.id===before?.drinkId)?.serving?.strength||0,selfPaid=finished&&db.prepare('SELECT COALESCE(payer_id,employee_id) AS payerId FROM bar_orders WHERE id=?').get(before.id)?.payerId===actor.id;
     let spoken=selfPaid&&npc.id==='duyi'?duyi.finished({employeeId:actor.id,orderId:before.id,drinkId:before.drinkId,drinkName:barDrinks.find(drink=>drink.id===before.drinkId)?.name||'饮品',otherGuests:shared().guests.filter(guest=>guest.employeeId!==actor.id),topDrinkers:leaderboard().items.slice(0,3)}):selfPaid?{text:pickLine(strength>0?lines?.finishedAlcohol||lines?.finished:lines?.finished)}:null,containmentLine=false;
-    if(finished&&npc.id==='afulei'&&isContainment(actor.id)){const line=pickLine([...lines.finished,...lines.containmentFinished]);spoken={text:line};containmentLine=lines.containmentFinished.includes(line);}
+    if(finished&&npc.id==='afulei'){const contained=isContainment(actor.id),line=pickLine([...lines.finished,...(strength>0?lines.finishedAlcohol:[]),...(contained?lines.containmentFinished:[])]);spoken={text:line};containmentLine=contained&&lines.containmentFinished.includes(line);}
     if(finished&&npc.id==='waer'){
      containmentLine=isContainment(actor.id);
      const inserted=db.prepare('INSERT OR IGNORE INTO bar_waer_finished(order_id,employee_id,finished_at) VALUES(?,?,?)').run(before.id,actor.id,clock());
@@ -252,21 +255,23 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
      if(recentOrders>8){spoken=pickLine(lines.rapidOrderOverEight);afuleiContainment=false;}
     }
     if(!previous&&view.npc.id==='waer'&&drink){
-     const contained=isContainment(actor.id),usual=regular?.drinkId===drink.id,prior=db.prepare('SELECT drink_id AS drinkId FROM bar_orders WHERE employee_id=? AND id<? ORDER BY id DESC LIMIT 1').get(actor.id,orderId),rapid=beforeOrder?.remainingMl>0&&beforeOrder.sipsTaken===0&&clock()-Date.parse(beforeOrder.createdAt)<=300000;
+     const contained=isContainment(actor.id),usual=regular?.drinkId===drink.id,prior=db.prepare('SELECT drink_id AS drinkId FROM bar_orders WHERE employee_id=? AND id<? ORDER BY id DESC LIMIT 1').get(actor.id,orderId),elapsed=beforeOrder?clock()-Date.parse(beforeOrder.createdAt):Infinity,rapid=beforeOrder?.remainingMl>0&&beforeOrder.sipsTaken===0&&elapsed<=300000;
      const pool=drink.id==='mineral-water'?[...lines.water,...(prior?.drinkId===drink.id?lines.repeatWater:[])]:usual?[...(contained?lines.containmentRegular:lines.regular)(drink.name)]:[];
      if(contained&&usual)pool.push(...lines.containmentRegularNamed(drink.name,db.prepare('SELECT display_name FROM employees WHERE id=?').get(actor.id)?.display_name||'客人'));
      if(contained)pool.push(...lines.containmentPurchase);
      if(drink.id==='meitei-30')pool.push(...lines.milk);
      else if(drink.menuGroup?.id==='soft'&&/汽水|果汁|苏打水/.test(drink.name))pool.push(...lines.soft);
      if(rapid)pool.push(...lines.rapidOrder);
+     if(elapsed>=0&&elapsed<=20000)pool.push(...lines.rapidOrder20);
      spoken=pickLine(pool);
      containmentLine=contained&&!!spoken&&(lines.containmentPurchase.includes(spoken)||(usual&&[...lines.containmentRegular(drink.name),...lines.containmentRegularNamed(drink.name,db.prepare('SELECT display_name FROM employees WHERE id=?').get(actor.id)?.display_name||'客人')].includes(spoken)));
     }
     if(!previous&&view.npc.id==='jiang-zhengyi'&&drink){
-     const contained=isContainment(actor.id),prior=db.prepare('SELECT drink_id AS drinkId,created_at AS createdAt FROM bar_orders WHERE employee_id=? AND id<? ORDER BY id DESC LIMIT 1').get(actor.id,orderId),same=prior?.drinkId===drink.id,rapid=prior&&clock()-Date.parse(prior.createdAt)<=300000;
+     const contained=isContainment(actor.id),prior=db.prepare('SELECT drink_id AS drinkId,created_at AS createdAt FROM bar_orders WHERE employee_id=? AND id<? ORDER BY id DESC LIMIT 1').get(actor.id,orderId),same=prior?.drinkId===drink.id,elapsed=prior?clock()-Date.parse(prior.createdAt):Infinity,rapid=elapsed>=0&&elapsed<=300000;
      const pool=drink.id==='mineral-water'?[...lines.water,...(same?lines.repeatWater:[])]:regular?.drinkId===drink.id?[...(contained?lines.containmentRegular:lines.regular)(drink.name)]:[];
      if(same)pool.push(...lines.same(drink.name));
      if(rapid)pool.push(...lines.rapidOrder);
+     if(elapsed>=0&&elapsed<=20000)pool.push(...lines.rapidOrder20);
      if(drink.id==='meitei-31'||drink.name.includes('能量饮料')){pool.push(...lines.soft(drink.name));if(drink.name.includes('能量饮料'))pool.push(...lines.energy);}
      if(drink.id==='meitei-30')pool.push(...lines.milk);
      if(['meitei-28','meitei-29'].includes(drink.id))pool.push(...lines.coffee);

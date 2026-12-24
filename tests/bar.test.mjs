@@ -175,7 +175,7 @@ test('Afulei portrait can be previewed without entering the automatic shift rota
  assert.notEqual(scheduled,'afulei');
  assert.equal((await f.request(2)).data.npc.id,scheduled);
  const duyi=await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'duyi'});
- assert.equal(duyi.data.npc.image,'/assets/bar/bartender-duyi.png');
+ assert.equal(duyi.data.npc.image,'/assets/bar/bartender-duyi.png?v=20261224-final');
 });
 
 test('Afulei has private containment greetings and her own water and finished-drink lines',async t=>{
