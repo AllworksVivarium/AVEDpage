@@ -22,6 +22,9 @@ export function installBarDrinking({db,clock,preferences,name}){
  const servingColumns=db.prepare('PRAGMA table_info(bar_servings)').all().map(column=>column.name);
  if(!servingColumns.includes('glass_ml'))db.exec('ALTER TABLE bar_servings ADD COLUMN glass_ml INTEGER NOT NULL DEFAULT 0 CHECK(glass_ml>=0)');
  if(!servingColumns.includes('drink_from'))db.exec("ALTER TABLE bar_servings ADD COLUMN drink_from TEXT NOT NULL DEFAULT 'bottle' CHECK(drink_from IN ('bottle','glass'))");
+ // Existing unopened small bottles should follow the new three-sip recipe too.
+ const updateUntouchedSmallBottle=db.prepare("UPDATE bar_servings SET sip_count=3 WHERE sips_taken=0 AND order_id IN (SELECT id FROM bar_orders WHERE drink_id=?)");
+ for(const drink of barDrinks.filter(drink=>drink.menuGroup?.id==='small'))updateUntouchedSmallBottle.run(drink.id);
  // Fixed-cup drinks keep their total remaining volume in their original glass.
  const restoreOriginal=db.prepare("UPDATE bar_servings SET glass_ml=0,drink_from='bottle' WHERE (glass_ml<>0 OR drink_from<>'bottle') AND order_id IN (SELECT id FROM bar_orders WHERE drink_id=?)");
  for(const drink of barDrinks.filter(drink=>!drink.pourable))restoreOriginal.run(drink.id);

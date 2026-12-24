@@ -40,6 +40,26 @@ test('both pixel glasses have transparent centers; the beer mug handle has an op
  }
 });
 
+test('small-bottle liqueurs take three sips and keep their labels above the falling liquid',()=>{
+ const window={};vm.runInNewContext(readFileSync(new URL('../public/bar-drink-art.js',import.meta.url),'utf8'),{window});
+ const art=window.AVEDBarDrinkArt,m={width:60,height:90,fullWidth:60,fullHeight:90,x:0,y:0};
+ const small=barDrinks.filter(drink=>drink.menuGroup?.id==='small');
+ assert.equal(small.length,7);
+ for(const drink of small){
+  assert.equal(servingRecipe(drink.id).sips,3);
+  const serving={id:1,volumeMl:500,remainingMl:500,bottleMl:500,glassMl:0,drinkFrom:'bottle'};
+  const full=art.render(drink,serving,m,String,1,drink.name);
+  const half=art.render(drink,{...serving,remainingMl:250,bottleMl:250},m,String,1,drink.name);
+  const empty=art.render(drink,{...serving,remainingMl:0,bottleMl:0},m,String,1,drink.name);
+  const level=html=>Number(html.match(/bar-drink-liquid" style="clip-path:inset\(([\d.]+)%/)[1]);
+  assert.ok(full.includes('bar-drink-liquid'));
+  assert.ok(half.includes('-details'));
+  assert.ok(level(half)>level(full));
+  assert.equal(level(empty),100);
+ }
+ assert.equal(servingRecipe('meitei-18').sips,4,'bottled beer is a separate category');
+});
+
 test('beer foam follows the remaining liquid and is absent from water, fizz and empty mugs',()=>{
  const window={};vm.runInNewContext(readFileSync(new URL('../public/bar-drink-art.js',import.meta.url),'utf8'),{window});
  const m={width:80,height:80,fullWidth:80,fullHeight:80,x:0,y:0};

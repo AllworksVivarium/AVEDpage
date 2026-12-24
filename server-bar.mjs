@@ -7,7 +7,7 @@ import {installBarDrinking,barBusinessDay} from './server-bar-drinking.mjs';
 import {installBarCoasters} from './server-bar-coasters.mjs';
 import {installBarHospitality} from './server-bar-hospitality.mjs';
 import {installBarExtras} from './server-bar-extras.mjs';
-import {installDuyiDialogue,duyiLines} from './server-bar-duyi.mjs';
+import {installDuyiDialogue,duyiLines,duyiBottleSipLine} from './server-bar-duyi.mjs';
 
 export const barDay=barBusinessDay;
 const DAY=86400000;
@@ -203,6 +203,10 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
      containmentLine=isContainment(actor.id);
      spoken={text:pickLine(count===3?lines.threeFinished:containmentLine?lines.containmentFinished:lines.finished)};
     }
+    if(npc.id==='duyi'&&before?.id===after?.id&&after.sipsTaken>before.sipsTaken){
+     const bottleLine=duyiBottleSipLine(barDrinks.find(drink=>drink.id===before.drinkId),before.drinkFrom);
+     if(bottleLine){spoken={text:bottleLine};containmentLine=false;}
+    }
     if(['waer','duyi'].includes(npc.id)&&priorBoard?.some(item=>item.employeeId!==actor.id)&&priorBoard[0]?.employeeId!==actor.id&&drinking.leaderboard().items[0]?.employeeId===actor.id){spoken={text:pickLine(lines.rankFirst)};containmentLine=false;}
     send(res,200,{...state(actor.id),receipt:result.receipt,...(spoken?.text?{bartenderLine:spoken.text,bartenderEnlargeCup:!!spoken.enlargeCup,...(containmentLine?{bartenderLineContainment:true}:{})}:{})});broadcast();return true;
    }
@@ -232,7 +236,9 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
     send(res,201,{ok:true,id:Number(result.lastInsertRowid)});broadcast();return true;
    }
    if(path==='/api/player/bar/orders'&&req.method==='POST'){
-    const data=await readBody(req),regular=extras.usual(actor.id),beforeOrder=currentOrder(actor.id),previous=typeof data.requestId==='string'?db.prepare('SELECT id FROM bar_orders WHERE employee_id=? AND request_key=?').get(actor.id,data.requestId):null,receipt=hospitality.order(actor,data);extras.invalidate(actor.id);const drink=barDrinks.find(item=>item.id===data.drinkId),view=state(actor.id),lines=bartenderProfiles[view.npc.id]?.lines;
+    const data=await readBody(req),regular=extras.usual(actor.id),beforeOrder=currentOrder(actor.id),previous=typeof data.requestId==='string'?db.prepare('SELECT id FROM bar_orders WHERE employee_id=? AND request_key=?').get(actor.id,data.requestId):null,receipt=hospitality.order(actor,data);extras.invalidate(actor.id);const drink=barDrinks.find(item=>item.id===data.drinkId);
+    if(!previous&&drink?.menuGroup?.id==='cocktails'&&preferences.get(actor.id).glassId)preferences.save(actor.id,{glassId:null});
+    const view=state(actor.id),lines=bartenderProfiles[view.npc.id]?.lines;
     let containmentLine=!previous&&data.drinkId!=='mineral-water'&&regular?.drinkId===data.drinkId&&isContainment(actor.id);
     const orderId=view.myDrink?.id,duyiSpoken=!previous&&view.npc.id==='duyi'&&orderId&&drink?duyi.order({employeeId:actor.id,orderId,drink,regular,containment:isContainment(actor.id),realName:db.prepare('SELECT display_name FROM employees WHERE id=?').get(actor.id)?.display_name||'客人',rapid:beforeOrder?.remainingMl>0&&beforeOrder.sipsTaken===0&&clock()-Date.parse(beforeOrder.createdAt)<=300000}):null;
     let spoken=duyiSpoken?.text||(previous?null:data.drinkId==='mineral-water'?pickLine(lines?.water):regular?.drinkId===data.drinkId?pickLine(containmentLine?lines?.containmentRegular?.(drink.name):lines?.regular?.(drink.name)):null),afuleiContainment=false;

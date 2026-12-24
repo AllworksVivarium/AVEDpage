@@ -574,7 +574,7 @@
     "pourable": true,
     "serving": {
       "volume": 500,
-      "sips": 4,
+      "sips": 3,
       "strength": 40
     },
     "liquidColor": "#e4dac3",
@@ -634,7 +634,7 @@
     "pourable": true,
     "serving": {
       "volume": 500,
-      "sips": 4,
+      "sips": 3,
       "strength": 40
     },
     "liquidColor": "#b8a0bd",
@@ -756,7 +756,7 @@
     "pourable": true,
     "serving": {
       "volume": 500,
-      "sips": 4,
+      "sips": 3,
       "strength": 40
     },
     "liquidColor": "#d49490",
@@ -1059,7 +1059,7 @@
     "pourable": true,
     "serving": {
       "volume": 500,
-      "sips": 4,
+      "sips": 3,
       "strength": 40
     },
     "liquidColor": "#b6d68d",
@@ -1422,7 +1422,7 @@
     "pourable": true,
     "serving": {
       "volume": 500,
-      "sips": 4,
+      "sips": 3,
       "strength": 40
     },
     "liquidColor": "#b8a0bd",
@@ -1787,7 +1787,7 @@
     "pourable": true,
     "serving": {
       "volume": 500,
-      "sips": 4,
+      "sips": 3,
       "strength": 40
     },
     "liquidColor": "#8dd2cc",
@@ -1817,7 +1817,7 @@
     "pourable": true,
     "serving": {
       "volume": 500,
-      "sips": 4,
+      "sips": 3,
       "strength": 40
     },
     "liquidColor": "#efce8b",

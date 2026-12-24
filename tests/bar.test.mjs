@@ -4,6 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {EventEmitter} from 'node:events';
 import {installBar,barDay,barScheduleAt,bartenderForViewer} from '../server-bar.mjs';
 import {barDrinks} from '../server-bar-catalog.mjs';
+import {duyiWaterLines,duyiLines,duyiBottleSipLine} from '../server-bar-duyi.mjs';
 
 class Response extends EventEmitter{
  constructor(){super();this.output='';this.writableLength=0;this.destroyed=false;}
@@ -36,6 +37,16 @@ test('bar purchases use server prices, survive reentry, and never debit a retrie
  f.setTime(Date.parse('2026-11-11T16:00:01Z'));assert.equal(barDay(Date.parse('2026-11-11T16:00:01Z')),'2026-11-11');assert.equal((await f.request(1)).data.myDrink.drinkId,drink.id);
  f.setTime(Date.parse('2026-11-11T20:00:01Z'));assert.equal(barDay(Date.parse('2026-11-11T20:00:01Z')),'2026-11-12');assert.equal((await f.request(1)).data.myDrink,null);
  assert.equal((await f.request(1,'/api/player/bar/orders','POST',{drinkId:drink.id,requestId:key})).data.myDrink,null);assert.equal(f.balanceFor(1),10000-drink.price);
+});
+test('a confirmed cocktail order puts away the selected spare glass',async t=>{
+ const f=setup(t),key='cocktail-stow-glass-001';
+ assert.equal((await f.request(1,'/api/player/bar/preferences','POST',{glassId:'beer-mug'})).data.barPreferences.glassId,'beer-mug');
+ const order=await f.request(1,'/api/player/bar/orders','POST',{drinkId:'helm3t-blue-lagoon',requestId:key});
+ assert.equal(order.status,200);
+ assert.equal(order.data.barPreferences.glassId,null);
+ assert.equal((await f.request(1)).data.barPreferences.glassId,null);
+ assert.equal((await f.request(1,'/api/player/bar/preferences','POST',{glassId:'highball'})).data.barPreferences.glassId,'highball');
+ assert.equal((await f.request(1,'/api/player/bar/orders','POST',{drinkId:'helm3t-blue-lagoon',requestId:key})).data.barPreferences.glassId,'highball','an idempotent retry must not clear a newly selected glass');
 });
 test('Afulei uses rapid-order lines from the ninth purchase in five minutes',async t=>{
  const f=setup(t);
@@ -210,10 +221,46 @@ test('Waer speaks once when a self-paid current drink is fully consumed and unfi
 test('Duyi touch charges rise by successful click count and duplicate requests never debit twice',async t=>{
  const f=setup(t);f.db.prepare('UPDATE employees SET balance=0 WHERE id=1').run();
  assert.equal((await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'duyi'})).status,200);
- const touch=i=>f.request(1,'/api/player/bar/touch','POST',{part:'head',requestId:`00000000-0000-0000-0000-${String(i).padStart(12,'0')}`});
- for(let i=1;i<=8;i++){const response=await touch(i);assert.equal(response.status,200);assert.equal(response.data.touchCharge,0);if(i>=6)assert.equal(response.data.bartenderLine,'再摸下去，我就要开始扣费了。');}
- for(let i=9;i<=49;i++){const response=await touch(i);assert.equal(response.status,200);assert.equal(response.data.touchCharge,i<=23?100:i<=48?1000:10000);assert.ok(response.data.bartenderLine);assert.equal(response.data.balance,f.balanceFor(1));}
- const balance=f.balanceFor(1),retry=await touch(49);
+ const touch=(i,part='head')=>f.request(1,'/api/player/bar/touch','POST',{part,requestId:`00000000-0000-0000-0000-${String(i).padStart(12,'0')}`});
+ for(let i=1;i<=12;i++){const response=await touch(i,i===10?'arms':i===11?'body':'head');assert.equal(response.status,200);assert.equal(response.data.touchCharge,0);if(i===5)assert.equal(response.data.bartenderLine,'我要上报工伤。');if(i===9)assert.equal(response.data.bartenderLine,'我说了，别碰。');if(i>=10)assert.equal(response.data.bartenderLine,'再摸下去，我要开始扣费了。');}
+ for(let i=13;i<=53;i++){const response=await touch(i);assert.equal(response.status,200);assert.equal(response.data.touchCharge,i<=27?100:i<=52?1000:10000);assert.ok(response.data.bartenderLine);assert.equal(response.data.balance,f.balanceFor(1));}
+ const balance=f.balanceFor(1),retry=await touch(53);
  assert.equal(retry.data.touchCharge,10000);assert.equal(f.balanceFor(1),balance);assert.equal(balance,-36500);
  assert.equal(f.db.prepare("SELECT COUNT(*) AS n FROM balance_ledger WHERE reason='Sloper 调酒师触碰费用'").get().n,41);
+});
+test('Duyi continuous water orders reach the later water-only pool even while the previous bottle is untouched',async t=>{
+ const f=setup(t);
+ await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'duyi'});
+ let last;
+ for(let i=1;i<=11;i++){
+  last=await f.request(1,'/api/player/bar/orders','POST',{drinkId:'mineral-water',requestId:`duyi-water-count-${String(i).padStart(4,'0')}`});
+  assert.equal(last.status,200);
+ }
+ assert.ok([...duyiWaterLines.afterTenth(11),...duyiWaterLines.count(11)].includes(last.data.bartenderLine));
+});
+
+test('Duyi bottle lines require a direct sip from bottled beer or bottled liquor',async t=>{
+ const bottled=barDrinks.find(drink=>drink.menuGroup?.id==='bottled');
+ const spirits=barDrinks.find(drink=>drink.menuGroup?.id==='spirits');
+ const always=()=>0,never=()=>1;
+ assert.equal(duyiBottleSipLine(bottled,'bottle',always),duyiLines.bottledBeer[0]);
+ assert.equal(duyiBottleSipLine(spirits,'bottle',always),duyiLines.bottledBeer[0]);
+ assert.equal(duyiBottleSipLine(bottled,'glass',always),null);
+ assert.equal(duyiBottleSipLine(spirits,'glass',always),null);
+ assert.equal(duyiBottleSipLine(barDrinks.find(drink=>drink.id==='mineral-water'),'bottle',always),null);
+ assert.equal(duyiBottleSipLine(bottled,'bottle',never),null);
+
+ const f=setup(t);
+ await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'duyi'});
+ const order=(await f.request(1,'/api/player/bar/orders','POST',{drinkId:bottled.id,requestId:'duyi-bottle-order-0001'})).data;
+ assert.ok(!duyiLines.bottledBeer.includes(order.bartenderLine),'ordering alone must not trigger the bottle-sip pool');
+ const direct=(await f.request(1,'/api/player/bar/sip','POST',{orderId:order.myDrink.id,requestId:'duyi-bottle-sip-0001'})).data;
+ assert.ok(!direct.bartenderLine||duyiLines.bottledBeer.includes(direct.bartenderLine));
+ const retry=(await f.request(1,'/api/player/bar/sip','POST',{orderId:order.myDrink.id,requestId:'duyi-bottle-sip-0001'})).data;
+ assert.equal(retry.bartenderLine,undefined);
+ await f.request(1,'/api/player/bar/preferences','POST',{glassId:'highball'});
+ const poured=await f.request(1,'/api/player/bar/pour','POST',{orderId:order.myDrink.id,requestId:'duyi-bottle-pour-0001'});
+ assert.equal(poured.data.myDrink.drinkFrom,'glass');
+ const glassSip=(await f.request(1,'/api/player/bar/sip','POST',{orderId:order.myDrink.id,requestId:'duyi-glass-sip-0001'})).data;
+ assert.equal(glassSip.bartenderLine,undefined);
 });

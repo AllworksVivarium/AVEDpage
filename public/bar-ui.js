@@ -9,7 +9,27 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
  document.body.append(root);
  const portraitZones=['body','head','arms'].map(part=>{const button=document.createElement('button');button.type='button';button.className='bar-portrait-zone';button.dataset.portraitPart=part;button.setAttribute('aria-label',part==='head'?'摸摸德兰·瓦尔的头':part==='arms'?'碰一下德兰·瓦尔的胳膊':'碰一下德兰·瓦尔');root.querySelector('.bar-scene').append(button);button.hidden=true;return button;});
  const $=selector=>root.querySelector(selector),menu=$('.bar-menu-dialog'),log=$('[data-bar-log]'),messages=$('[data-bar-messages]'),feedback=$('[data-bar-feedback]');
- let open=false,version=0,source=null,snapshot=null,drinks=[],activeGroup=null,returnHash='#/profile',welcomeTimer=0,bubbleTimer=0,chatterTimer=0,pendingChatter=false,olderBusy=false,nextBefore=null,paginationStarted=false,selection=null,buying=false,pendingOrder=null,chatBusy=false,layout='',duyiBigCup=false,welcomeShown=false,lastAlbumTrack=null,currentMusicTrack=null;
+ let open=false,version=0,source=null,snapshot=null,drinks=[],activeGroup=null,returnHash='#/profile',welcomeTimer=0,giftTimer=0,bubbleTimer=0,chatterTimer=0,pendingChatter=false,jiangNoticeAt=null,olderBusy=false,nextBefore=null,paginationStarted=false,selection=null,buying=false,pendingOrder=null,chatBusy=false,layout='',duyiBigCup=false,welcomeShown=false,welcomeFinished=false,lastAlbumTrack=null,currentMusicTrack=null;
+ const announcedKeptIds=new Set(),pendingKeptLines=[];
+ const jiangNoticeLines=[
+  time=>`你于 ${time} 在 Sloper 反复触摸值班调酒师。\n\n请与工作人员保持适当距离。`,
+  time=>`关于你于 ${time} 在 Sloper 多次触碰蒋正一一事，\n\n现予以批评通告。`,
+  time=>`你于 ${time} 在 Sloper 的行为已被记录。\n\n调酒师不是点单按钮，请停止反复触碰。`,
+  time=>`蒋正一报告你于 ${time} 在值班期间反复触碰她。\n\n请尊重工作人员的个人空间。`,
+  time=>`你于 ${time} 在 Sloper 收到口头提醒后仍继续触碰调酒师。\n\n现正式提醒：请勿再犯。`,
+  time=>`Sloper 于 ${time} 收到一份关于你的值班记录：\n\n反复触碰调酒师，且无视其劝阻。`,
+  time=>`你于 ${time} 在 Sloper 表现出对调酒师的过度关注。\n\n有关行为已记录在案。`,
+  time=>`蒋正一请我们转告你：${time} 的那次互动已经足够了。\n\n下次请用语言点单。`
+ ];
+ function showJiangNotice(at){
+  const dialog=document.createElement('dialog');dialog.className='bar-discipline-notice';dialog.setAttribute('aria-label','收容部批评通告');
+  const name=document.createElement('p'),body=document.createElement('p'),footer=document.createElement('p'),button=document.createElement('button');
+  name.className='bar-discipline-name';name.textContent=getUser()?.name||'员工';
+  body.className='bar-discipline-body';body.textContent=jiangNoticeLines[Math.floor(Math.random()*jiangNoticeLines.length)](at.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false}));
+  footer.className='bar-discipline-signature';footer.textContent='收容部';button.type='button';button.textContent='知悉';
+  dialog.innerHTML='<section class="bar-discipline-heading"><span>AVED / INTERNAL NOTICE</span><strong>批评通告</strong><small>PERSONNEL CONDUCT</small></section>';
+  dialog.append(name,body,footer,button);document.body.append(dialog);button.onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();button.focus();
+ }
  const familyBar=document.createElement('div');familyBar.className='bar-family-heading';familyBar.hidden=true;familyBar.innerHTML='<button type="button" data-bar-group-back>← 返回酒单</button><strong data-bar-group-name></strong>';menu.querySelector('[data-bar-cups-menu]').before(familyBar);
  familyBar.querySelector('button').onclick=()=>{if(!buying)showGroup(null);};
  const stored=(key,fallback)=>{try{return localStorage.getItem(key)??fallback;}catch{return fallback;}};let muted=stored('aved_bar_music_muted',stored('aved_sfx_v1','on')==='off'?'true':'false')==='true';const mayPlayMusic=()=>open&&!root.hidden&&location.hash==='#/bar';const music=AVEDBarAudio({canPlay:mayPlayMusic,getPreviewHost:()=>root.querySelector('[data-juke-local-preview]'),onTrack:track=>root.dispatchEvent(new CustomEvent('aved-bar-track-change',{detail:track})),onPreviewTrack:track=>root.dispatchEvent(new CustomEvent('aved-bar-preview-change',{detail:track})),onError:()=>{muted=true;paintMusic();tell('音乐暂时无法播放。');}});let volume=Math.max(0,Math.min(100,Number(stored('aved_bar_volume','35'))||0));music.volume(volume);$('[data-bar-volume]').value=volume;$('[data-bar-volume]').oninput=e=>{volume=Number(e.target.value);music.volume(volume);try{localStorage.setItem('aved_bar_volume',String(volume));}catch{}};
@@ -55,7 +75,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
   {from:5,to:8,lines:['早上坏。','*呵欠*……','为什么早上要来酒吧？','起得真早。希望不是一直没睡。','早餐业务尚未开展。主要是没有开展的打算。','我们总得有一个人睡过觉吧。','Sloper的门确实开着。我只是没想到真有人这个点进来。','看来今天上午的工作也没有放过你。','天亮了。真遗憾。']},
   {from:8,to:11,lines:['请坐。','欢迎。*叹气*……总之欢迎。','*勉强*欢迎来到Sloper。','今天是休假，还是计划休假，还是决定休假？']},
   {from:11,to:14,lines:['走错门了？这里不是食堂。','我的建议是慎重考虑液体午餐。','如果你在找午饭，这里的配菜主要是冰。']},
-  {from:14,to:18,lines:['看来今天下午的工作也没有放过你。','下午坏。','总之，下午好。','欢迎来到Sloper。','如果你是来逃班的，请往里坐，监控死角在最右边。','欢迎。下午茶时间，本吧提供不含茶叶也不含点心的服务。']},
+  {from:14,to:18,lines:['看来今天下午的工作也没有放过你。','下午坏。','总之，下午好。','欢迎来到Sloper。','如果你是来逃班的，请往里坐，监控死角在最右边。','欢迎。下午茶时间，我谨代表Sloper提供不含茶叶也不含点心的服务。']},
   {from:18,to:22,lines:['欢迎。','欢迎来到Sloper。','欢迎来到Sloper。我在等待下班。','下午坏。']},
   {from:22,to:24,lines:['晚上好。刚才这句话要收服务费。','请进。','有些人下班，有些人开始上班。比如我。','*自言自语*晚高峰快到了吗？最好不是。']}
  ];
@@ -76,7 +96,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
    smallTalk:['你觉不觉得我们Sloper应该加一台卡拉OK机？到时候大家一起唱歌多开心啊。哎，绝对不是我想唱。','*骰子撞击声*\n….嗨呀——！什么手气！','*翻看值班表*\n哇…小蒋什么意思给我排这么多早班！！','你有没有点过歌？Nocturne for Dramoir那张歌单品味很好哦，调酒师倾情力荐！！','*哼歌声*\n你猜猜我刚刚哼的是什么歌！……哎，猜一下嘛，就是Sloper的点歌单里的！','你想摸摸我的脑袋吗？同事们都说摸完心情会变好哦～免费服务！\n…诶，你问为什么？那当然是因为我看穿了你隐藏在坚强外表之下的柔软与脆弱！','*擦杯子*   *举杯在灯光下欣赏自己的杰作*','——啊哈哈哈哈哈哈哈哈哈！！！蒋正义那个笨蛋忘记补货了！！明天必须嘲笑她！','～🎵～～☝️～‼️～🎶⤴️——🎙️🤌🤌！！😎🎧🎶🎵🔂','纸杯垫上面有时候有字哦！喝完之后可以看看，有时候会有很有意思的留言。','跟你说哦，和碧翠鲁特一起吃饭真的超——级舒心！哪怕我把食堂的新菜全部评价一遍，她也会笑眯眯地听我说完。','*趴在吧台上叹气* 唉，昨天我想找独一聊天，结果我说了十分钟，她就回了一个“嗯”……','我跟你说，每次碧翠鲁特留给我的交接班便签都写得超清楚！比如哪瓶糖浆快见底了需要补货啦、什么饮品口味需要调整啦……不像某个人，交接单上只有冷冰冰的四个字：“无事。”','*小声* 我好像看到阿芙蕾了……我先溜了。','*翻零食袋哗啦响* 你吃不吃？这是刚从后勤部……咳，我是说从正规渠道弄来的脆片！超香的！'],
    albumTalk:['悄悄告诉你，Sloper 歌单里的大多数歌曲，都是独一加进去的……包括现在这首。'],
    head:['*把头低下来*  摸吧。','摸一次请支付一包芝士玉米片——','; )心情有变好一些吗？'],
-   arms:['喂！酒水要撒出来了！真是的……','胳膊痒痒的…','别给我工作时捣乱…！💢'],
+   arms:['喂！酒水要撒出来了！真是的……','胳膊痒痒的…','别在我工作时捣乱…！💢'],
    conditionalTalk:[
     {when:'crowd',line:'今天人好多啊～哈喽哈喽every one！Welcome to Sloper!\n你们在聊什么呢？让我也听听呗；p'},
     {when:'alcohol',line:'好喝吗？这杯是专属于你的瓦尔特调哦。'},
@@ -90,8 +110,8 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
    usualGreetings:name=>[`${name}？`,`${name}？我先问一下，显得流程完整。`,'需要酒单吗？'],
    pollutionGreetings:['嗯，你的眼睛看起来有点花。','你的屏幕似乎有点脏。','真是别致的出场特效。'],
    nightContainmentGreetings:['看起来只是个不肯睡觉的客人呢。','晚上好。今晚能平静结束，对你我都有好处。'],
-   smallTalk:['我在工作。看起来不像，是这份工作的优点。','*擦杯子*万业携生欠我工资。','万业携生说员工福利很好。比如，我可以免费站在这里发呆。','很多人好奇像我这样不喝酒的人怎么当调酒师。很简单，靠记住配方，和一点点演技。','调酒师不喝酒是个很大的优点。您不觉得吗？','不喝酒的好处是，无论今晚发生什么，明天早上我都记得一清二楚。没有威胁的意思，我是不会干出记录客人的醉态和胡话那种事情来的。','反正我不喝酒。所以我能很清醒地看着你们喝醉。','*擦杯子* 请别误会，很多时候我并不是在讽刺谁。我只是由衷地佩服万业携生的员工在根本无力改变任何现状的情况下，依然能保持如此饱满的责任感和焦虑感。','您难道不觉得我总是在德兰·瓦尔那段毫无信息密度的长篇大论里礼貌地保持沉默，难道不算一种难得的体贴吗？','万业携生的复活技术确实很成熟，在复活后您除了记得自己曾经死亡过一次以外，对“死亡”几乎不会有任何具体的实感。不过我的复活机制显然不需要走公司的医疗舱，它和我的死亡一样，定时且稳定。','啤酒兑啤酒这种配方，大概也只有阿芙蕾能面不改色地端给客人了。','如果你想找一个会笑眯眯听你把工作日抱怨倒完的人，请找碧翠鲁特吧。我这里只提供毫无感情的附和。'],
-   conditionalTalk:[{when:'selfContainment',red:true,line:'每次看蔣正一对着收容物露出一副恨不得当场换班的表情，我都觉得 Sloper 的排班制度还是挺有人情味的。这是我为数不多喜欢的地方。'}],
+   smallTalk:['我在工作。看起来不像，是这份工作的优点。','*擦杯子*万业携生欠我工资。','万业携生说员工福利很好。比如，我可以免费站在这里发呆。','很多人好奇像我这样不喝酒的人怎么当调酒师。很简单，靠记住配方，和一点点演技。','调酒师不喝酒是个很大的优点。您不觉得吗？','不喝酒的好处是，无论今晚发生什么，明天早上我都记得一清二楚。没有威胁的意思，我是不会干出记录客人的醉态和胡话那种事情来的。','反正我不喝酒。所以我能很清醒地看着你们喝醉。','*擦杯子* 请别误会，很多时候我并不是在讽刺谁。我只是由衷地佩服万业携生的员工在根本无力改变任何现状的情况下，依然能保持如此饱满的责任感和焦虑感。','我总是在德兰·瓦尔那段毫无信息密度的长篇大论里礼貌地保持沉默。您难道不觉得这算一种难得的体贴吗？','万业携生的复活技术确实很成熟，在复活后您除了记得自己曾经死亡过一次以外，对“死亡”几乎不会有任何具体的实感。不过我的复活机制显然不需要走公司的医疗舱，它和我的死亡一样，定时且稳定。','啤酒兑啤酒这种配方，大概也只有阿芙蕾能面不改色地端给客人了。','如果你想找一个会笑眯眯听你把工作日抱怨倒完的人，请找碧翠鲁特吧。我这里只提供毫无感情的附和。','万业携生把我们从各自的位面聚在一起，关进同一个笼子里，到底是出于某种伟大、崇高而遥远的理想，还是单纯因为她们自己也没别的事可干？'],
+   conditionalTalk:[{when:'selfContainment',red:true,line:'每次看蔣正一对着收容物露出一副恨不得当场换班的表情，我都觉得 Sloper 的排班制度还是挺有人情味的。这是我为数不多喜欢的地方。'},{when:'selfContainment',red:true,line:'每天被关在收容室里，感觉怎么样？  至少没人会隔三岔五跑进去让你不得不充满礼貌地反复询问“今天想喝点什么”。'},{when:'selfContainment',red:true,line:'有没有想过毁了收容部？如果有的话，记得提前告诉我一下具体日期，我好提前请个假，顺便找个视野好一点的观景台搬把椅子坐着看。'},{when:'selfContainment',red:true,line:'你们收容物之间私底下会有联系吗？比如在一起讨论“先拆后勤部还是先拆武器部”之类的建设性话题。'},{when:'selfContainment',red:true,line:'人类发明酒精，我猜是为了逃避清醒时不得不面对的现实。你来这儿点饮料，又是为了什么？'},{when:'rank5000',line:'哇哦。在我面前的真是难得一遇的行走的酒桶啊。'},{when:'rank10000',line:'你知道自己喝了多少酒精吗？顺带一提，我这里帮呼叫医疗部需要加收2%的服务费。'}],
    coasterTalk:['可以看看杯垫，上面偶尔会有一些“小惊喜”。','你看过杯垫了吗？','本店的杯垫留言完全免费。'],
    albumTalk:['很多人认为这首专辑的很多歌都像鬼叫，但我认为它自有一番风味，您觉得呢？','您听不下去可以点播别的歌曲的。这张专辑就是为此而生的。']
   },
@@ -115,18 +135,57 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
    ]
   }
  };
+ const keptDrinkLines={
+  'jiang-zhengyi':{
+   direct:['*看了一眼留酒单* {留酒人}给你留了杯酒。','吧台上还寄着一杯写着你名字的酒，是{留酒人}留的。'],
+   public:['有人给你留了杯东西。','这里有杯留给你的酒。','吧台上正好有一杯别人留给“下一位客人”的酒。既然你先推门进来，按规矩就归你了。','前一位客人多买了一杯，说留给下一个进门的人。碰巧是你，拿好吧。']
+  },
+  afulei:{
+   direct:['哦，{留酒人}指名给你留了杯酒。看来你在公司里混得还不错。','{留酒人}专门给你寄了杯东西在吧台上。为什么不顺便请我喝一杯？'],
+   public:['运气不错嘛，前脚刚有人留了杯“给下一位”，后脚你就进来了。这杯归你了。','吧台上有杯无主之酒，留给下一个进门的倒楣蛋——我是说幸运儿。喝不喝随你。']
+  },
+  waer:{
+   direct:['哇哦！{留酒人}专门指定留给你的哦～*推过去* 有人挂念的感觉是不是超——级棒！:D'],
+   anonymous:['嘘——有位神秘人专门指名给你留了杯酒！*眨眨眼* 猜猜是谁？','你的名字下面挂着一杯匿名留酒哦～*探头*'],
+   public:['恭喜中奖！前面有人留了杯酒给“下一位进门的人”，刚好撞到你进门啦～请慢用！','哇，你好幸运！吧台上有杯免费的“下一位盲盒”，归你啦！别客气，快喝快喝～']
+  },
+  duyi:{
+   direct:['你有一杯指定留酒。'],
+   real:['{留酒人}专门指定留给你的。'],
+   public:['吧台上正好有一杯留给“下一位”的酒。','前一位客人钱多得没处花，留了杯酒给下一个推门进来的人。恭喜，你是这个随机事件的唯一受益者。']
+  }
+ };
  let lastGreeting='',lastChatter='';
  function pickLine(lines,last){if(!lines.length)return '';const pool=lines.filter(line=>line!==last);return pool[Math.floor(Math.random()*pool.length)]||lines[0];}
  function pickSpeech(ordinary,special,last,{exclusive=false}={}){const containment=!!special.length&&(exclusive||!ordinary.length||Math.random()<2/3),text=pickLine(containment?special:ordinary,last);return {text,containment};}
+ function keptDrinkSpeech(item){
+  const lines=keptDrinkLines[snapshot?.npc.id];if(!lines)return '';
+  const pool=item.recipientMode==='public'?lines.public:[...lines.direct,...(item.recipientMode==='real'?lines.real||[]:[]),...(item.senderMode==='anonymous'?lines.anonymous||[]:[])];
+  return pickLine(pool,'').replaceAll('{留酒人}',item.senderName||'有人');
+ }
+ function showPendingKeptDrink(){
+  if(!welcomeFinished||!open||document.hidden||document.querySelector('dialog[open]')||!snapshot?.npc||!$('[data-bar-bubble]').hidden)return false;
+  while(pendingKeptLines.length){const next=pendingKeptLines.shift();if(!snapshot.storedDrinks?.items?.some(item=>item.id===next.id&&item.direction==='incoming'&&item.status==='pending'))continue;bubble(next.line,4500);return true;}
+  return false;
+ }
+ function checkKeptDrinks(includePublic=false){
+  if(!welcomeFinished||!snapshot)return;
+  const unseen=(snapshot.storedDrinks?.items||[]).filter(item=>item.direction==='incoming'&&item.status==='pending'&&!announcedKeptIds.has(item.id));
+  for(const item of unseen)announcedKeptIds.add(item.id);
+  const chosen=unseen.find(item=>item.recipientMode!=='public')||(includePublic?unseen.find(item=>item.recipientMode==='public'):null);
+  if(!chosen)return;const line=keptDrinkSpeech(chosen);if(!line)return;
+  pendingKeptLines.push({id:chosen.id,line});showPendingKeptDrink();
+ }
  function localGreeting(){const dialogue=dialogueProfiles[snapshot?.npc.id];if(!dialogue)return '';const hour=new Date().getHours(),usual=snapshot?.regularDrink,timeLines=dialogue.greetings.find(slot=>hour>=slot.from&&hour<slot.to)?.lines||[];if(!snapshot.selfIsContainment&&window.AVEDContamination?.enabled?.()&&dialogue.pollutionGreetings?.length){const text=pickLine(dialogue.pollutionGreetings,lastGreeting);lastGreeting=text;return {text,containment:true};}let special=snapshot?.npc.containmentGreetings||[];if(special.length&&snapshot.npc.shiftId==='night'&&dialogue.nightContainmentGreetings)special=[...special,...dialogue.nightContainmentGreetings];if(special.length&&usual&&dialogue.containmentUsualGreetings)special=[...special,...dialogue.containmentUsualGreetings(usual.name)];const ordinary=[...timeLines,...(usual?dialogue.usualGreetings?.(usual.name)||[dialogue.usualGreeting(usual.name)]:[])],speech=pickSpeech(ordinary,special,lastGreeting,{exclusive:snapshot.npc.id==='jiang-zhengyi'});lastGreeting=speech.text;return speech;}
  function localChatter(){
   const dialogue=dialogueProfiles[snapshot?.npc.id];if(!dialogue)return '';
   const currentDrink=drinks.find(drink=>drink.id===snapshot?.myDrink?.drinkId);
-  const conditions={crowd:(snapshot?.onlineCount||0)>=4,alcohol:(snapshot?.myDrink?.remainingMl||0)>0&&Number(currentDrink?.serving?.strength)>0,holding:!!snapshot?.myDrink&&snapshot.myDrink.remainingMl>0&&snapshot.myDrink.sipsTaken===0&&Date.now()-Date.parse(snapshot.myDrink.createdAt)>=120000,containmentPresent:!!snapshot?.guests?.some(guest=>guest.isContainment),employeeWithContainmentPresent:!snapshot?.selfIsContainment&&!!snapshot?.guests?.some(guest=>guest.isContainment),selfContainment:!!snapshot?.selfIsContainment};
+  const rankedMl=Number(snapshot?.leaderboard?.items?.find(item=>item.employeeId===snapshot?.selfId)?.totalMl)||0;
+  const conditions={crowd:(snapshot?.onlineCount||0)>=4,alcohol:(snapshot?.myDrink?.remainingMl||0)>0&&Number(currentDrink?.serving?.strength)>0,holding:!!snapshot?.myDrink&&snapshot.myDrink.remainingMl>0&&snapshot.myDrink.sipsTaken===0&&Date.now()-Date.parse(snapshot.myDrink.createdAt)>=120000,containmentPresent:!!snapshot?.guests?.some(guest=>guest.isContainment),employeeWithContainmentPresent:!snapshot?.selfIsContainment&&!!snapshot?.guests?.some(guest=>guest.isContainment),selfContainment:!!snapshot?.selfIsContainment,rank5000:rankedMl>5000,rank10000:rankedMl>10000};
   const conditional=dialogue.conditionalTalk.filter(item=>conditions[item.when]),ordinary=[...dialogue.smallTalk,...conditional.filter(item=>!item.red).map(item=>item.line),...(snapshot?.npc.id==='duyi'&&snapshot.hasCoasterMessages?dialogue.coasterTalk:[]),...(dialogue.albumTalk&&currentMusicTrack?.album==='Analog Ambience'?dialogue.albumTalk:[])],baseSpecial=snapshot?.npc.id==='afulei'&&conditions.containmentPresent?dialogue.containmentTalk:['jiang-zhengyi','afulei','duyi'].includes(snapshot?.npc.id)?[]:snapshot?.npc.containmentGreetings||[],special=[...baseSpecial,...conditional.filter(item=>item.red).map(item=>item.line)],speech=pickSpeech(ordinary,special,lastChatter);
   lastChatter=speech.text;return speech;
  }
- function greetWhenReady(visit){if(!open||version!==visit)return;if(document.querySelector('dialog[open]')||(snapshot?.npc.image&&!$('.bar-npc').complete)){welcomeTimer=setTimeout(()=>greetWhenReady(visit),400);return;}bubble(localGreeting(),3500);welcomeShown=true;}
+ function greetWhenReady(visit){if(!open||version!==visit)return;if(document.querySelector('dialog[open]')||(snapshot?.npc.image&&!$('.bar-npc').complete)){welcomeTimer=setTimeout(()=>greetWhenReady(visit),400);return;}const greetingDuration=bubble(localGreeting(),3500);welcomeShown=true;giftTimer=setTimeout(()=>{if(!open||version!==visit)return;welcomeFinished=true;checkKeptDrinks(true);},greetingDuration||0);}
  function positionPortraitZones(){const portrait=$('.bar-npc'),scene=$('.bar-scene').getBoundingClientRect(),figure=portrait.getBoundingClientRect(),active=open&&!portrait.hidden&&figure.width>0;for(const zone of portraitZones){zone.hidden=!active;if(!active)continue;const part=zone.dataset.portraitPart;zone.setAttribute('aria-label',part==='head'?`摸摸${snapshot.npc.name}的头`:part==='arms'?`碰一下${snapshot.npc.name}的胳膊`:`碰一下${snapshot.npc.name}`);const bounds=part==='head'?[.26,.02,.5,.36]:part==='arms'?[.06,.5,.86,.32]:[0,0,1,.78];zone.style.left=figure.left-scene.left+figure.width*bounds[0]+'px';zone.style.top=figure.top-scene.top+figure.height*bounds[1]+'px';zone.style.width=figure.width*bounds[2]+'px';zone.style.height=figure.height*bounds[3]+'px';}}
  function positionBubble(){
   const box=$('[data-bar-bubble]'),portrait=$('.bar-npc');if(box.hidden)return;if(portrait.hidden){const scene=$('.bar-scene').getBoundingClientRect();box.dataset.side='left';box.style.width=Math.min(260,Math.max(140,scene.width*.52))+'px';box.style.left=Math.max(10,scene.width*.5-box.offsetWidth*.5)+'px';box.style.top='16px';box.style.fontSize='';for(let size=parseFloat(getComputedStyle(box).fontSize);box.offsetHeight>scene.height-62&&size>10;){size--;box.style.fontSize=size+'px';}return;}
@@ -143,8 +202,11 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
   const top=figure.top-scene.top+Math.min(22,figure.height*.08);
   box.style.top=Math.max(edge,Math.min(scene.height-box.offsetHeight-46,top))+'px';
  }
- function bubble(line,duration=3500){const {text,containment}=typeof line==='string'?{text:line,containment:false}:line||{};if(!text)return;clearTimeout(bubbleTimer);const box=$('[data-bar-bubble]');box.dataset.containment=containment?'true':'false';box.replaceChildren(...text.split(/(\*[^*]+\*)/g).filter(Boolean).map(part=>{if(part.startsWith('*')&&part.endsWith('*')){const em=document.createElement('em');em.textContent=part.slice(1,-1);return em;}return document.createTextNode(part);}));box.hidden=false;positionBubble();bubbleTimer=setTimeout(()=>{box.hidden=true;showPendingChatter();},Math.max(duration*2,Math.min(24000,5000+Array.from(text).length*170)));}
- function showPendingChatter(){if(!pendingChatter||!open||document.hidden||menu.open||!snapshot?.npc||!$('[data-bar-bubble]').hidden)return;pendingChatter=false;bubble(localChatter(),4500);}
+ function bubble(line,duration=3500){const {text,containment}=typeof line==='string'?{text:line,containment:false}:line||{};if(!text)return 0;clearTimeout(bubbleTimer);const box=$('[data-bar-bubble]'),displayText=text.replace(/\*([^*]+)\*(?=\S)/g,'*$1* ');box.dataset.containment=containment?'true':'false';box.replaceChildren(...displayText.split(/(\*[^*]+\*)/g).filter(Boolean).map(part=>{if(part.startsWith('*')&&part.endsWith('*')){const em=document.createElement('em');em.textContent=part.slice(1,-1);return em;}return document.createTextNode(part);}));box.hidden=false;positionBubble();const visibleFor=Math.max(duration*2,Math.min(24000,5000+Array.from(text).length*170));bubbleTimer=setTimeout(()=>{box.hidden=true;showPendingChatter();},visibleFor);return visibleFor;}
+ function showPendingChatter(){if(showPendingKeptDrink())return;if(!pendingChatter||!open||document.hidden||menu.open||!snapshot?.npc||!$('[data-bar-bubble]').hidden)return;pendingChatter=false;bubble(localChatter(),4500);}
+ menu.addEventListener('close',()=>{if(open)showPendingChatter();});
+ document.addEventListener('close',()=>{if(open)setTimeout(showPendingChatter,0);},true);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)showPendingChatter();});
  function clearBubble(){clearTimeout(bubbleTimer);const box=$('[data-bar-bubble]');box.hidden=true;box.dataset.containment='false';box.replaceChildren();}
  function paintMusic(){const button=$('[data-bar-music]'),available=!!snapshot?.music?.enabled&&!!snapshot.music.tracks?.length,playing=mayPlayMusic()&&!muted&&available;button.disabled=false;button.setAttribute('aria-label','酒吧声音设置');button.title='酒吧声音设置';button.textContent=playing?'♫':'♪';button.style.opacity='1';$('[data-bar-music-enabled]').checked=!muted;$('[data-bar-music-enabled]').disabled=!available;}
  function paintGlasses(){
@@ -208,6 +270,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
   if(initial||!paginationStarted&&nextBefore===null){nextBefore=data.nextBefore;$('[data-bar-more]').hidden=!nextBefore;}
   if(dayChanged){layout='';}
   paintGlasses();paintMessages(data.items,{initial});paintCheers();animateCheers(data.cheers,{initial});play.receive(data,{initial});hospitality.receive();paintPayment();
+  if(welcomeFinished){const visit=version;setTimeout(()=>{if(open&&version===visit)checkKeptDrinks();},0);}
  }
  function renderMenu(){
   const cups=activeGroup==='cups',entries=cups?[]:window.AVEDBarMenuCatalog.entries(drinks,activeGroup);familyBar.hidden=!activeGroup;familyBar.querySelector('strong').textContent=cups?'选杯':activeGroup?entries[0]?.menuGroup?.name||'':'';
@@ -223,7 +286,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
  async function enter({fromRoute=false}={}){
   if(open||!getUser())return;window.AVEDBarInviteSound?.(true);identity.value=stored('aved_bar_identity_'+getUser().id,'anonymous')==='real'?'real':'anonymous';open=true;const visit=++version;if(!fromRoute){returnHash=location.hash||'#/profile';history.pushState({...history.state,avedBar:true},'','#/bar');window.dispatchEvent(new Event('aved-bar-change'));}else returnHash='#/profile';
   root.hidden=false;document.body.classList.add('bar-room-open');document.documentElement.classList.add('bar-room-root-open');document.querySelector('#inner-app-view').inert=true;root.querySelector('[data-bar-exit]').focus();
-  messageStore.clear();messages.dataset.key='';nextBefore=null;paginationStarted=false;layout='';duyiBigCup=false;welcomeShown=false;pendingChatter=false;lastAlbumTrack=null;currentMusicTrack=null;snapshot=null;$('[data-bar-glasses]').replaceChildren();tell('');$('[data-bar-menu]').disabled=true;paintMusic();
+  messageStore.clear();messages.dataset.key='';nextBefore=null;paginationStarted=false;layout='';duyiBigCup=false;welcomeShown=false;welcomeFinished=false;pendingChatter=false;announcedKeptIds.clear();pendingKeptLines.length=0;jiangNoticeAt=null;lastAlbumTrack=null;currentMusicTrack=null;snapshot=null;$('[data-bar-glasses]').replaceChildren();tell('');$('[data-bar-menu]').disabled=true;paintMusic();
   try{
    const data=await api('/api/player/bar');if(!open||version!==visit)return;drinks=data.menu;renderMenu();receive(data,{initial:true});if(!muted)music.play().catch(()=>{muted=true;paintMusic();});
    source=new EventSource('/api/player/bar/events');source.addEventListener('bar',event=>{if(!open||version!==visit)return;try{receive(JSON.parse(event.data));}catch{}});source.onerror=()=>{if(version===visit){tell('连接中断，正在重试。');$('[data-bar-online]').textContent='— 人在座';api('/api/me',{retries:0}).catch(error=>{if(error.status===401&&version===visit){leave();window.AVEDFeedback.alert('接入已失效，请重新登录。');}});}};
@@ -232,8 +295,10 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
   }catch(error){if(version!==visit)return;tell(error.message);$('[data-bar-online]').textContent='— 人在座';}
  }
  function leave({navigation=true}={}){
-  closeSound();music.stop();if(!open)return;open=false;version++;welcomeShown=false;pendingChatter=false;duyiBigCup=false;lastAlbumTrack=null;currentMusicTrack=null;portraitZones.forEach(zone=>zone.hidden=true);personal.close();play.close();hospitality.close();extras.close();source?.close();source=null;clearTimeout(welcomeTimer);clearTimeout(bubbleTimer);clearTimeout(cheersTimer);clearInterval(chatterTimer);for(const timer of splashTimers)clearTimeout(timer);splashTimers.clear();root.querySelectorAll('.bar-pixel-splash').forEach(drop=>drop.remove());music.stop();if(menu.open)menu.close();root.hidden=true;document.body.classList.remove('bar-room-open');document.documentElement.classList.remove('bar-room-root-open');document.querySelector('#inner-app-view').inert=false;
+  closeSound();music.stop();if(!open)return;open=false;version++;welcomeShown=false;welcomeFinished=false;pendingChatter=false;pendingKeptLines.length=0;duyiBigCup=false;lastAlbumTrack=null;currentMusicTrack=null;portraitZones.forEach(zone=>zone.hidden=true);personal.close();play.close();hospitality.close();extras.close();source?.close();source=null;clearTimeout(welcomeTimer);clearTimeout(giftTimer);clearTimeout(bubbleTimer);clearTimeout(cheersTimer);clearInterval(chatterTimer);for(const timer of splashTimers)clearTimeout(timer);splashTimers.clear();root.querySelectorAll('.bar-pixel-splash').forEach(drop=>drop.remove());music.stop();if(menu.open)menu.close();root.hidden=true;document.body.classList.remove('bar-room-open');document.documentElement.classList.remove('bar-room-root-open');document.querySelector('#inner-app-view').inert=false;
+  const noticeAt=navigation?jiangNoticeAt:null;jiangNoticeAt=null;
   if(navigation&&location.hash==='#/bar')history.replaceState(history.state,'',returnHash);if(navigation)onExit?.();window.dispatchEvent(new Event('aved-bar-change'));nav.focus();
+  if(noticeAt)setTimeout(()=>showJiangNotice(noticeAt),0);
  }
  let asking=false;nav.onclick=async()=>{if(!getUser()||asking)return;asking=true;try{if(await window.AVEDFeedback.confirm('进去坐坐？',{title:'Sloper',tone:'info',confirmLabel:'进入酒吧',cancelLabel:'取消'}))enter();}finally{asking=false;}};
  $('[data-bar-exit]').onclick=()=>leave();
@@ -312,7 +377,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
   playChargeSound().catch(()=>{});
  }
  for(const event of ['hashchange','popstate','aved-bar-change'])window.addEventListener(event,()=>{if(!mayPlayMusic())music.stop();});
- portraitZones.forEach(zone=>zone.onclick=async event=>{const portrait=$('.bar-npc'),scene=$('.bar-scene');portrait.classList.remove('bar-npc-touched');void portrait.offsetWidth;portrait.classList.add('bar-npc-touched');const point=scene.getBoundingClientRect(),target=zone.getBoundingClientRect(),x=event.detail?event.clientX:target.left+target.width/2,y=event.detail?event.clientY:target.top+target.height/2,spark=document.createElement('span');spark.className='bar-portrait-spark';spark.setAttribute('aria-hidden','true');spark.style.left=Math.max(0,Math.min(point.width,x-point.left))+'px';spark.style.top=Math.max(0,Math.min(point.height,y-point.top))+'px';scene.append(spark);spark.addEventListener('animationend',()=>spark.remove(),{once:true});setTimeout(()=>spark.remove(),800);const part=zone.dataset.portraitPart,npcId=snapshot?.npc.id;if(['duyi','jiang-zhengyi'].includes(npcId)){const visit=version;if(npcId==='duyi')prepareChargeSound();try{const data=await api('/api/player/bar/touch',{method:'POST',body:{part,requestId:crypto.randomUUID()}});if(!open||version!==visit)return;receive(data);if(data.bartenderLine)bubble(data.bartenderLine,5000);if(data.touchCharge&&npcId==='duyi')showChargeEffect(scene,point,x,y,data.touchCharge);}catch(error){if(open&&version===visit)tell(error.message);}return;}const lines=dialogueProfiles[npcId]?.[part];if(lines)bubble(pickLine(lines,''));});
+ portraitZones.forEach(zone=>zone.onclick=async event=>{const portrait=$('.bar-npc'),scene=$('.bar-scene');portrait.classList.remove('bar-npc-touched');void portrait.offsetWidth;portrait.classList.add('bar-npc-touched');const point=scene.getBoundingClientRect(),target=zone.getBoundingClientRect(),x=event.detail?event.clientX:target.left+target.width/2,y=event.detail?event.clientY:target.top+target.height/2,spark=document.createElement('span');spark.className='bar-portrait-spark';spark.setAttribute('aria-hidden','true');spark.style.left=Math.max(0,Math.min(point.width,x-point.left))+'px';spark.style.top=Math.max(0,Math.min(point.height,y-point.top))+'px';scene.append(spark);spark.addEventListener('animationend',()=>spark.remove(),{once:true});setTimeout(()=>spark.remove(),800);const part=zone.dataset.portraitPart,npcId=snapshot?.npc.id;if(['duyi','jiang-zhengyi'].includes(npcId)){const visit=version;if(npcId==='duyi')prepareChargeSound();try{const data=await api('/api/player/bar/touch',{method:'POST',body:{part,requestId:crypto.randomUUID()}});if(!open||version!==visit)return;receive(data);if(data.bartenderLine)bubble(data.bartenderLine,5000);if(npcId==='jiang-zhengyi'&&['你是哪个部门的？员工编号给我。','……..？……我会联系你的部长。'].includes(data.bartenderLine))jiangNoticeAt??=new Date();if(data.touchCharge&&npcId==='duyi')showChargeEffect(scene,point,x,y,data.touchCharge);}catch(error){if(open&&version===visit)tell(error.message);}return;}const lines=dialogueProfiles[npcId]?.[part];if(lines)bubble(pickLine(lines,''));});
  $('.bar-npc').addEventListener('animationend',()=>$('.bar-npc').classList.remove('bar-npc-touched'));
  $('.bar-npc').addEventListener('load',()=>{positionBubble();positionPortraitZones();});
  root.addEventListener('aved-bar-track-change',event=>{const track=event.detail;currentMusicTrack=track;if(!open||!welcomeShown||snapshot?.npc.id!=='duyi'||!track||track.album!=='Analog Ambience'||track.id===lastAlbumTrack)return;lastAlbumTrack=track.id;if(document.hidden||menu.open)return;setTimeout(()=>{if(open&&snapshot?.npc.id==='duyi'&&!document.hidden&&!menu.open&&$('[data-bar-bubble]').hidden)bubble(pickLine(dialogueProfiles.duyi.albumTalk,''),4500);},1000);});
