@@ -211,9 +211,9 @@ test('Duyi touch charges rise by successful click count and duplicate requests n
  const f=setup(t);f.db.prepare('UPDATE employees SET balance=0 WHERE id=1').run();
  assert.equal((await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'duyi'})).status,200);
  const touch=i=>f.request(1,'/api/player/bar/touch','POST',{part:'head',requestId:`00000000-0000-0000-0000-${String(i).padStart(12,'0')}`});
- for(let i=1;i<=6;i++){const response=await touch(i);assert.equal(response.status,200);assert.equal(response.data.touchCharge,0);}
- for(let i=7;i<=47;i++){const response=await touch(i);assert.equal(response.status,200);assert.equal(response.data.touchCharge,i<=21?100:i<=46?1000:10000);assert.ok(response.data.bartenderLine);assert.equal(response.data.balance,f.balanceFor(1));}
- const balance=f.balanceFor(1),retry=await touch(47);
+ for(let i=1;i<=8;i++){const response=await touch(i);assert.equal(response.status,200);assert.equal(response.data.touchCharge,0);if(i>=6)assert.equal(response.data.bartenderLine,'再摸下去，我就要开始扣费了。');}
+ for(let i=9;i<=49;i++){const response=await touch(i);assert.equal(response.status,200);assert.equal(response.data.touchCharge,i<=23?100:i<=48?1000:10000);assert.ok(response.data.bartenderLine);assert.equal(response.data.balance,f.balanceFor(1));}
+ const balance=f.balanceFor(1),retry=await touch(49);
  assert.equal(retry.data.touchCharge,10000);assert.equal(f.balanceFor(1),balance);assert.equal(balance,-36500);
  assert.equal(f.db.prepare("SELECT COUNT(*) AS n FROM balance_ledger WHERE reason='Sloper 调酒师触碰费用'").get().n,41);
 });

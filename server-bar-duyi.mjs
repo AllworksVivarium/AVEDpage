@@ -99,20 +99,21 @@ export function installDuyiDialogue({db,clock,recordLedger}){
  }
  function touch({employeeId,part,requestId}){
   if(!['head','arms','body'].includes(part)||typeof requestId!=='string'||!/^[a-f0-9-]{36}$/.test(requestId))throw Error('触碰操作无效。');
-  const now=clock(),entry=touches.get(employeeId)||{at:now,events:[],charging:false,chargedClicks:0,requests:new Map()};
+  const now=clock(),entry=touches.get(employeeId)||{at:now,events:[],charging:false,warningClicks:0,chargedClicks:0,requests:new Map()};
   if(entry.requests.has(requestId))return entry.requests.get(requestId);
   entry.at=now;entry.events=entry.events.filter(item=>now-item.at<10000);if(part!=='body')entry.events.push({part,at:now});
   const repeated=entry.events.filter(item=>item.part===part).length;
-  const head=part==='head';let line=null,firstWarning=false;
+  const head=part==='head';let line=null;
   if(part!=='body'){
-   firstWarning=repeated>5&&!entry.charging;
-   if(repeated>5){line=pick(head?duyiLines.headSix:duyiLines.armsSix);entry.charging=true;}
+   if(repeated>5&&!entry.charging)entry.charging=true;
+   if(repeated>5)line=pick(head?duyiLines.headSix:duyiLines.armsSix);
    else if(repeated>3)line=pick(head?duyiLines.headFour:duyiLines.armsFour);
    else line=pick(head?[...duyiLines.head,...(repeated>1?duyiLines.headRepeat:[])]:duyiLines.arms);
   }
   let charge=0;
-  // The warning is free. Charge tiers count successful paid touches for this visit.
-  if(entry.charging&&!firstWarning){charge=entry.chargedClicks<15?100:entry.chargedClicks<40?1000:10000;recordLedger(employeeId,-charge,'Sloper 调酒师触碰费用');entry.chargedClicks++;line=pick(duyiLines.paidTouch);}
+  // Repeat the free warning for three clicks after the threshold, including body clicks.
+  if(entry.charging&&entry.warningClicks<3){entry.warningClicks++;line='再摸下去，我就要开始扣费了。';}
+  else if(entry.charging){charge=entry.chargedClicks<15?100:entry.chargedClicks<40?1000:10000;recordLedger(employeeId,-charge,'Sloper 调酒师触碰费用');entry.chargedClicks++;line=pick(duyiLines.paidTouch);}
   const value={text:line,charge};entry.requests.set(requestId,value);if(entry.requests.size>100)entry.requests.delete(entry.requests.keys().next().value);touches.set(employeeId,entry);return value;
  }
  return {order,finished,touch,resetTouch(id){touches.delete(id);}};
