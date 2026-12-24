@@ -76,9 +76,14 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
   {from:8,to:11,lines:['请坐。','欢迎。*叹气*……总之欢迎。','*勉强*欢迎来到Sloper。','今天是休假，还是计划休假，还是决定休假？']},
   {from:11,to:14,lines:['走错门了？这里不是食堂。','我的建议是慎重考虑液体午餐。','如果你在找午饭，这里的配菜主要是冰。']},
   {from:14,to:18,lines:['看来今天下午的工作也没有放过你。','下午坏。','总之，下午好。','欢迎来到Sloper。','如果你是来逃班的，请往里坐，监控死角在最右边。','欢迎。下午茶时间，我谨代表Sloper提供不含茶叶也不含点心的服务。']},
-  {from:18,to:22,lines:['欢迎。','欢迎来到Sloper。','欢迎来到Sloper。我在等待下班。','下午坏。']},
+  {from:18,to:22,lines:['欢迎。','欢迎来到Sloper。','欢迎来到Sloper。我在等待下班。','晚上坏。']},
   {from:22,to:24,lines:['晚上好。刚才这句话要收服务费。','请进。','有些人下班，有些人开始上班。比如我。','*自言自语*晚高峰快到了吗？最好不是。']}
  ];
+ for(const slot of duyiGreetings){
+  slot.lines.push('很不高兴为您服务。');
+  const bad=slot.from<5?'晚上坏。':slot.from<11?'早上坏。':slot.from<14?'中午坏。':slot.from<18?'下午坏。':'晚上坏。';
+  if(!slot.lines.includes(bad))slot.lines.push(bad);
+ }
  const dialogueProfiles={
   'jiang-zhengyi':{
    greetings:jiangGreetings,
