@@ -30,7 +30,7 @@ add('从 `public/bar-dialogue.js` 提取默认台词；管理端保存的覆盖�
 add('说明：定时闲聊须酒吧可见、酒单关闭；基础约每两分钟一次。普通进门问候按玩家设备时间选择；收容专属进门候选标红，污染模式进门也标红。酒量榜只统计酒精饮品的饮用量。');add('');
 add('独一点击：十秒内第五至九次为中间警告，第十至十二次为最终警告，第十三次起收费。实际成功扣费的前 15 次各 100 ¤、接着 25 次各 1,000 ¤、之后每次 10,000 ¤，直至离开酒吧。首次成功收费从 firstPaidTouch 抽一句，之后从 paidTouch 抽一句。独一的「上一杯一口未喝就再次点单」台词优先于普通点单候选。');add('');
 add('当前酒单没有名称为汽水、果汁或苏打水的商品；瓦尔的 soft 台词已接入对应名称条件，暂时不会出现。独一立绘已接入触碰与扣费。');add('');
-const names=[['jiang-zhengyi','蔣正一'],['waer','德兰·瓦尔'],['afulei','阿芙蕾'],['duyi','独一']];
+const names=Object.entries(dialogue.names);
 for(const [id,name] of names){
  const local=dialogueProfiles[id],remote=id==='duyi'?duyiLines:bartenderProfiles[id].lines;
  add(`## ${name}`);add('');
@@ -43,6 +43,5 @@ for(const [id,name] of names){
  for(const [key,value] of Object.entries(remote))field(key,value);
  if(id==='duyi'){for(const [key,value] of Object.entries(duyiWaterLines))field(`矿泉水 ${key}`,typeof value==='function'?value(4):value);}
 }
-add('## 暂无台词的角色');add('');add('- 碧翠鲁特：暂无立绘和台词。');add('- 观觉：暂无立绘和台词。');add('');
 const output=path.join(root,'docs','bar-dialogue-current-20261224.md');fs.writeFileSync(output,lines.join('\n'),'utf8');
 console.log(output);

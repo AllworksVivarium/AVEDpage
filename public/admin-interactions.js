@@ -1,6 +1,23 @@
 // Admin-only button dialogs. Moving nodes preserves form state and event handlers.
 (function(){
  let serial=0;const upgraded=new WeakSet();
+ function protectBackdropSelection(dialog){
+  let pressed=null;
+  const outside=event=>{
+   if(event.target!==dialog)return false;
+   const r=dialog.getBoundingClientRect(),buffer=24;
+   return event.clientX<r.left-buffer||event.clientX>r.right+buffer||event.clientY<r.top-buffer||event.clientY>r.bottom+buffer;
+  };
+  dialog.addEventListener('pointerdown',event=>{
+   pressed=event.button===0&&event.isPrimary!==false&&outside(event)?{x:event.clientX,y:event.clientY}:null;
+  },true);
+  dialog.addEventListener('pointercancel',()=>{pressed=null;},true);
+  dialog.addEventListener('close',()=>{pressed=null;});
+  dialog.addEventListener('click',event=>{
+   const start=pressed;pressed=null;
+   if(start&&event.detail>0&&outside(event)&&Math.hypot(event.clientX-start.x,event.clientY-start.y)<=8)dialog.close();
+  });
+ }
  function upgrade(){
   for(const details of document.querySelectorAll('#dashboard details')){
    if(!details.isConnected||upgraded.has(details)||details.hasAttribute('data-dossier-section')||details.hasAttribute('data-admin-collapse'))continue;
@@ -17,7 +34,7 @@
    dialog.append(header,body);details.replaceWith(wrapper);wrapper.append(button,dialog);body.append(details);
    button.onclick=()=>{details.open=true;dialog.showModal();};close.onclick=()=>dialog.close();
    dialog.addEventListener('close',()=>{details.open=false;});
-   dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();});
+   protectBackdropSelection(dialog);
   }
   for(const button of document.querySelectorAll('[data-content-delete],[data-speech-remove],[data-rule-remove],[data-delete-employee-id],[data-delete-type],[data-pool-remove],[data-range-remove]'))button.classList.add('small-action','danger');
  }

@@ -238,6 +238,12 @@ const bartenderProfiles={
   }
  };
 
+// Reserve editor-only profiles; these do not join the player roster or shifts.
+for(const id of ['bicuillute','guanjue']){
+ dialogueProfiles[id]={greetings:jiangGreetings.map(({from,to})=>({from,to,lines:[]})),usualGreetings:()=>[],smallTalk:[],head:[],arms:[],conditionalTalk:[]};
+ bartenderProfiles[id].lines=Object.fromEntries(Object.entries(bartenderProfiles['jiang-zhengyi'].lines).filter(([key])=>!key.startsWith('touch')).map(([key,value])=>[key,typeof value==='function'?()=>[]:[]]));
+ keptDrinkLines[id]={direct:[],public:[],real:[],anonymous:[]};
+}
 duyiLines.firstPaidTouch=['我说过要收费的。'];
 // Normalize the single-candidate greeting to a pool without duplicating candidates.
 for(const profile of Object.values(dialogueProfiles)){
@@ -250,7 +256,7 @@ for(const lines of Object.values(keptDrinkLines)){lines.real??=[];lines.anonymou
 const conditions={crowd:'场上至少四人',alcohol:'持有尚未喝完的酒精饮品',holding:'当前饮品一口未喝且放置至少两分钟',containmentPresent:'场上有收容身份',employeeWithContainmentPresent:'自己为员工且场上有收容身份',selfContainment:'自己为收容身份',rank5000:'自己酒量榜累计酒精量超过 5000 ml',rank10000:'自己酒量榜累计酒精量超过 10000 ml'};
 const redConditions=new Set(['containmentPresent','employeeWithContainmentPresent','selfContainment']);
 const defaults={client:dialogueProfiles,kept:keptDrinkLines,server:bartenderProfiles,duyi:duyiLines,water:duyiWaterLines};
-const names={'jiang-zhengyi':'蔣正一',waer:'德兰·瓦尔',afulei:'阿芙蕾',duyi:'独一'};
+const names={'jiang-zhengyi':'蔣正一',waer:'德兰·瓦尔',afulei:'阿芙蕾',duyi:'独一',bicuillute:'碧翠鲁特',guanjue:'观觉'};
 const params=(scope,key)=>scope==='water'?['{瓶数}']:scope==='kept'?[]:key==='containmentRegularNamed'?['{饮品名}','{真名}']:key==='repeatRival'?['{其她客人}']:['{饮品名}'];
 const array=value=>typeof value==='string'?[value]:value;
 const poolId=(npc,scope,key)=>npc+'/'+scope+'/'+key;

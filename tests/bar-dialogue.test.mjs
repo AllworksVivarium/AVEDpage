@@ -23,7 +23,7 @@ test('fixed catalog exposes empty triggers, keeps the trigger list unchanged and
  const f=fixture(t),catalog=(await f.request()).data;
  assert.equal((await f.request('GET',undefined,{})).status,401);
  assert.equal((await f.request('GET',undefined,{actor:1})).status,403);
- assert.equal(catalog.bartenders.length,4);assert.ok(catalog.pools.every(pool=>pool.label));
+ assert.equal(catalog.bartenders.length,6);assert.ok(catalog.pools.every(pool=>pool.label));
  const id='waer/client/conditional.holding';assert.deepEqual(catalog.pools.find(pool=>pool.id===id).lines,[]);
  assert.equal((await f.save(id,['*看了一眼杯子*\n趁现在喝吧。'])).status,200);
  assert.equal((await f.save(id,[])).status,200);
@@ -31,6 +31,38 @@ test('fixed catalog exposes empty triggers, keeps the trigger list unchanged and
  assert.deepEqual((await f.request()).data.pools.map(pool=>pool.id),catalog.pools.map(pool=>pool.id));
  assert.equal((await f.request('PUT',{poolId:'waer/client/new-trigger',revision:0,lines:[]})).status,400);
  assert.equal((await f.request('DELETE')).status,405);
+});
+
+test('upgrading preserves pre-existing admin text, empty pools and revisions without rewriting rows',t=>{
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+ db.exec('CREATE TABLE bar_dialogue_pools(pool_id TEXT PRIMARY KEY,lines_json TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 1)');
+ const lines=[{id:'custom-'+randomUUID(),text:'  *保留动作* 管理端刚编辑的台词。\n标点与空格也保留。  '}];
+ const insert=db.prepare('INSERT INTO bar_dialogue_pools VALUES(?,?,?)');
+ insert.run('duyi/client/smallTalk',JSON.stringify(lines),7);insert.run('afulei/server/water','[]',11);
+ const before=db.prepare('SELECT * FROM bar_dialogue_pools ORDER BY pool_id').all();
+ for(let restart=0;restart<2;restart++){
+  const service=installBarDialogue({db});
+  const pool=service.catalog().pools.find(pool=>pool.id==='duyi/client/smallTalk');
+  assert.deepEqual(pool.lines,lines);assert.equal(pool.revision,7);
+  assert.deepEqual(dialogue.bindClients(()=>service.overrides()).duyi.smallTalk,[lines[0].text]);
+  assert.deepEqual(dialogue.bindServers(()=>service.overrides()).afulei.lines.water,[]);
+  assert.equal(service.catalog().pools.find(pool=>pool.id==='afulei/server/water').revision,11);
+  assert.deepEqual(db.prepare('SELECT * FROM bar_dialogue_pools ORDER BY pool_id').all(),before);
+ }
+});
+
+test('future bartenders have empty editor categories that can be populated independently',async t=>{
+ const f=fixture(t),catalog=(await f.request()).data;
+ assert.deepEqual(catalog.bartenders.slice(-2),[{id:'bicuillute',name:'碧翠鲁特'},{id:'guanjue',name:'观觉'}]);
+ for(const id of ['bicuillute','guanjue']){
+  const pools=catalog.pools.filter(pool=>pool.npc===id);assert.ok(pools.length>20);assert.ok(pools.every(pool=>pool.lines.length===0));
+  for(const scope of ['client','server','kept'])assert.ok(pools.some(pool=>pool.scope===scope));
+  assert.equal((await f.save(id+'/client/smallTalk',['*测试动作* 新增台词。'])).status,200);
+  assert.equal((await f.save(id+'/server/regular',['您的{饮品名}。'])).status,200);
+  assert.deepEqual(dialogue.bindClients(()=>f.service.overrides())[id].smallTalk,['*测试动作* 新增台词。']);
+  assert.deepEqual(dialogue.bindServers(()=>f.service.overrides())[id].lines.regular('牛奶'),['您的牛奶。']);
+ }
+ f.restart();assert.ok(f.service.catalog().pools.filter(pool=>pool.npc==='bicuillute'&&pool.id.endsWith('/smallTalk'))[0].lines.length===1);
 });
 
 test('saved edits persist, preserve exact text, reject stale writes and affect browser pools without reload',async t=>{
@@ -52,6 +84,9 @@ test('server edit routes change real touch and containment greeting responses an
  let bar=installBar(options);t.after(()=>{bar.close();db.close();});
  const request=async(path,method='GET',body,admin=false)=>{const res=new EventEmitter();res.end=()=>{};await bar.handle({method,body,admin},res,new URL('http://localhost'+path));return res;};
  let catalog=(await request('/api/admin/bar-dialogue','GET',undefined,true)).data;
+ const player=(await request('/api/player/bar')).data;
+ assert.deepEqual(player.bartenderOptions.map(npc=>npc.id),['jiang-zhengyi','waer','afulei','duyi']);
+ for(const bartenderId of ['bicuillute','guanjue'])assert.equal((await request('/api/player/bar/bartender','POST',{bartenderId})).status,400);
  for(const [id,text] of [['jiang-zhengyi/server/touchFirst','改后的首次触碰。'],['jiang-zhengyi/server/containmentGreetings','改后的收容问候。'],['duyi/server/song','改后的点歌文本。']]){
   const pool=catalog.pools.find(pool=>pool.id===id);assert.equal((await request('/api/admin/bar-dialogue','PUT',{poolId:id,revision:0,lines:[{id:pool.lines[0].id,text}]},true)).status,200);
  }

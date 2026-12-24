@@ -1,13 +1,48 @@
+function groupBarDialoguePools(pools){
+ const categories=[['entry','进门台词'],['chatter','闲聊台词'],['order','点单台词'],['drinking','饮用反馈'],['touch','立绘触碰'],['song','点歌台词']];
+ const drinking=new Set(['finished','finishedAlcohol','containmentFinished','threeFinished','three','five','ten','repeatNone','repeatRival','rankFirst','bottledBeer']);
+ const greetingOrder=['usualGreetings','pollutionGreetings','containmentGreetings','nightContainmentGreetings','containmentUsualGreetings'];
+ const order=pool=>pool.key.startsWith('greetings.')?0:greetingOrder.includes(pool.key)?greetingOrder.indexOf(pool.key)+1:greetingOrder.length+1;
+ function category(pool){
+  if(pool.scope==='kept'||/greetings/i.test(pool.key))return 'entry';
+  if(/^(touch|head|arms)|paidTouch|firstPaidTouch/.test(pool.key))return 'touch';
+  if(pool.scope==='client')return 'chatter';
+  if(/^(song|containmentSong)/.test(pool.key))return 'song';
+  if(drinking.has(pool.key))return 'drinking';
+  return 'order';
+ }
+ return categories.map(([id,label])=>({
+  id,label,
+  audiences:[['general','通用与员工'],['containment','收容物相关']].map(([audienceId,audienceLabel])=>({
+   id:audienceId,label:audienceLabel,
+   pools:pools.filter(pool=>category(pool)===id&&(/containment/i.test(pool.key)?'containment':'general')===audienceId).sort((a,b)=>id==='entry'?order(a)-order(b):0)
+  })).filter(audience=>audience.pools.length)
+ })).filter(group=>group.audiences.length);
+}
+
 async function renderBarDialogueAdmin(){
  const data=await api('/api/admin/bar-dialogue'),panel=document.querySelector('#panel');
  let selected=data.bartenders[0].id;
- const drafts=new Map(),dirty=new Set();
+ const drafts=new Map(),dirty=new Set(),expandedGroups=new Map();
  panel.innerHTML='<section class="bar-dialogue-admin"><h3>调酒师文本</h3><label>调酒师<select data-dialogue-npc>'+data.bartenders.map(npc=>'<option value="'+esc(npc.id)+'">'+esc(npc.name)+'</option>').join('')+'</select></label><div data-dialogue-pools></div></section>';
  const root=panel.firstElementChild,list=root.querySelector('[data-dialogue-pools]');
  function rows(pool){return drafts.get(pool.id)??pool.lines.map(line=>({...line}));}
  function render(){
   list.replaceChildren();
-  for(const pool of data.pools.filter(pool=>pool.npc===selected)){
+  const groups=groupBarDialoguePools(data.pools.filter(pool=>pool.npc===selected)),parents=new Map();
+  for(const group of groups){
+   const section=document.createElement('details');section.className='bar-dialogue-group';section.setAttribute('data-admin-collapse','');section.dataset.dialogueGroup=group.id;
+   const summary=document.createElement('summary');summary.textContent=group.label;section.append(summary);
+   const groupKey=selected+'/'+group.id;section.open=group.audiences.some(audience=>audience.pools.some(pool=>dirty.has(pool.id)))||(expandedGroups.get(groupKey)??group.id==='entry');section.ontoggle=()=>expandedGroups.set(groupKey,section.open);
+   for(const audience of group.audiences){
+    const subsection=document.createElement('section');subsection.className='bar-dialogue-audience';subsection.dataset.dialogueAudience=audience.id;
+    const heading=document.createElement('h4');heading.textContent=audience.label;
+    const triggers=document.createElement('div');triggers.className='bar-dialogue-triggers';subsection.append(heading,triggers);section.append(subsection);
+    for(const pool of audience.pools)parents.set(pool.id,triggers);
+   }
+   list.append(section);
+  }
+  for(const pool of groups.flatMap(group=>group.audiences.flatMap(audience=>audience.pools))){
    const form=document.createElement('form');form.className='admin-post community-form';form.dataset.dialoguePool=pool.id;
    form.innerHTML='<details><summary>'+esc(pool.label)+' <span data-count></span></summary>'+(pool.variables.length?'<p class="ui-help-note">可用变量：'+esc(pool.variables.join('、'))+'</p>':'')+'<div data-sentences></div><div class="community-filters"><button type="button" class="small-action" data-add>新增句子</button><button type="submit" class="small-action" data-save>保存修改</button><span role="status"></span></div></details>';
    const details=form.querySelector('details'),container=form.querySelector('[data-sentences]'),status=form.querySelector('[role=status]'),save=form.querySelector('[data-save]');
@@ -31,7 +66,7 @@ async function renderBarDialogueAdmin(){
     catch(error){status.textContent=error.message;}
     finally{form.querySelectorAll('textarea,button').forEach(el=>el.disabled=false);save.disabled=!dirty.has(pool.id);}
    };
-   details.open=dirty.has(pool.id);draw();list.append(form);
+   details.open=dirty.has(pool.id);draw();parents.get(pool.id).append(form);
   }
  }
  root.querySelector('[data-dialogue-npc]').onchange=event=>{selected=event.target.value;render();};
