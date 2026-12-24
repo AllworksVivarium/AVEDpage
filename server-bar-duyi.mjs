@@ -24,7 +24,7 @@ export function installDuyiDialogue({db,clock,recordLedger,lines:duyiLines=dialo
    const earlier=db.prepare('SELECT drink_id AS drinkId,id FROM bar_orders WHERE employee_id=? AND id<? ORDER BY id DESC LIMIT 200').all(employeeId,orderId);
    let count=1;for(const row of earlier){if(row.drinkId!=='mineral-water')break;count++;}
    const previousLines=db.prepare('SELECT line FROM bar_duyi_water_lines WHERE employee_id=? AND order_id<? ORDER BY order_id DESC LIMIT 30').all(employeeId,orderId).map(row=>row.line);
-   const pool=count===1?[...water.first,...duyiLines.waterExtra]:count<=10?[...water.first,...duyiLines.waterExtra,...water.secondToTenth,...water.count(count)]:[...water.afterTenth(count),...water.count(count)];
+   const pool=count===1?water.first:count<=10?[...water.first,...water.secondToTenth,...water.count(count)]:[...water.afterTenth(count),...water.count(count)];
    const unused=pool.filter(line=>!previousLines.includes(line));const line=pick(unused.length?unused:pool);
    if(line)db.prepare('INSERT OR IGNORE INTO bar_duyi_water_lines(order_id,employee_id,line) VALUES(?,?,?)').run(orderId,employeeId,line);
    return {text:line,containment:false};

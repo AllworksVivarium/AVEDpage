@@ -49,6 +49,7 @@ async function renderBarDialogueAdmin(){
    form.innerHTML='<details><summary>'+esc(pool.label)+' <span data-count></span></summary>'+(pool.variables.length?'<p class="ui-help-note">可用变量：'+esc(pool.variables.join('、'))+'</p>':'')+'<div data-sentences></div><div class="community-filters"><button type="button" class="small-action" data-add>新增句子</button><button type="submit" class="small-action" data-save>保存修改</button><span role="status"></span></div></details>';
    const details=form.querySelector('details'),container=form.querySelector('[data-sentences]'),status=form.querySelector('[role=status]'),save=form.querySelector('[data-save]');
    const triggerLabel=document.createElement('label'),triggerSelect=document.createElement('select');
+   triggerLabel.className='bar-dialogue-trigger-mode';
    for(const [value,text] of [['always','满足条件时必定触发'],['chance','满足条件时概率触发']]){const option=document.createElement('option');option.value=value;option.textContent=text;triggerSelect.append(option);}
    const mode=()=>pool.trigger.probability===1?'always':'chance';triggerSelect.value=mode();
    triggerLabel.append(triggerSelect);details.querySelector('summary').after(triggerLabel);

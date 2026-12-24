@@ -244,6 +244,9 @@ for(const id of ['bicuillute','guanjue']){
  bartenderProfiles[id].lines=Object.fromEntries(Object.entries(bartenderProfiles['jiang-zhengyi'].lines).filter(([key])=>!key.startsWith('touch')).map(([key,value])=>[key,typeof value==='function'?()=>[]:[]]));
  keptDrinkLines[id]={direct:[],public:[],real:[],anonymous:[]};
 }
+const legacyWaterExtra=duyiLines.waterExtra;
+waterFirst.push(...legacyWaterExtra);
+delete duyiLines.waterExtra;
 duyiLines.firstPaidTouch=['我说过要收费的。'];
 // Normalize the single-candidate greeting to a pool without duplicating candidates.
 for(const profile of Object.values(dialogueProfiles)){
@@ -311,6 +314,6 @@ function bindClients(getOverrides,allow){
 function bindServers(getOverrides,allow){return Object.fromEntries(Object.entries(bartenderProfiles).map(([npc,profile])=>[npc,{...profile,lines:bindGroup(npc,'server',profile.lines,getOverrides,allow)}]));}
 function bindKept(getOverrides,allow){return Object.fromEntries(Object.entries(keptDrinkLines).map(([npc,lines])=>[npc,bindGroup(npc,'kept',lines,getOverrides,allow)]));}
 function originalLine(npc,scope,key,text,getOverrides){const item=entries(npc,scope,key,getOverrides).find(item=>item.text===text);return item&&byId.get(poolId(npc,scope,key))?.lines.find(line=>line.id===item.id)?.text;}
-const api={defaults,names,conditions,catalog,bindGroup,bindClients,bindServers,bindKept,originalLine,triggerDefault,createTriggerRolls};
+const api={defaults,names,conditions,catalog,bindGroup,bindClients,bindServers,bindKept,originalLine,triggerDefault,createTriggerRolls,legacyWaterExtra};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AVEDBarDialogue=api;
 })(globalThis);

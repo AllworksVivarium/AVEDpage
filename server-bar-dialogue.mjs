@@ -1,8 +1,38 @@
 import dialogue from './public/bar-dialogue.js';
+import {randomUUID} from 'node:crypto';
+
+function mergeWaterPools(db){
+ db.exec('CREATE TABLE IF NOT EXISTS bar_dialogue_migrations(id TEXT PRIMARY KEY)');
+ const migration='merge-duyi-water-extra-v1',source='duyi/server/waterExtra',target='duyi/water/first';
+ db.exec('SAVEPOINT merge_water_pools');
+ try{
+  if(!db.prepare('SELECT 1 FROM bar_dialogue_migrations WHERE id=?').get(migration)){
+   const read=id=>db.prepare('SELECT lines_json,revision FROM bar_dialogue_pools WHERE pool_id=?').get(id);
+   const from=read(source),to=read(target),defaults=dialogue.catalog.find(pool=>pool.id===target).lines;
+   if(from||to){
+    const base=to?JSON.parse(to.lines_json):defaults.slice(0,-dialogue.legacyWaterExtra.length);
+    const extra=from?JSON.parse(from.lines_json):dialogue.legacyWaterExtra.map((text,index)=>({id:'default-'+index,text}));
+    const ids=new Set(base.map(line=>line.id));
+    const merged=[...base,...extra.map(line=>{
+     let id=line.id.startsWith('default-')?'default-'+(defaults.length-dialogue.legacyWaterExtra.length+Number(line.id.slice(8))):line.id;
+     if(ids.has(id))id='custom-'+randomUUID();ids.add(id);return {id,text:line.text};
+    })];
+    db.prepare('INSERT INTO bar_dialogue_pools VALUES(?,?,?) ON CONFLICT(pool_id) DO UPDATE SET lines_json=excluded.lines_json,revision=excluded.revision').run(target,JSON.stringify(merged),(to?.revision??0)+1);
+   }
+   // Preserve an explicitly chosen target mode; otherwise inherit the old extra pool's mode.
+   const mode=db.prepare('SELECT probability,revision FROM bar_dialogue_triggers WHERE pool_id=?').get(source);
+   if(mode&&!db.prepare('SELECT 1 FROM bar_dialogue_triggers WHERE pool_id=?').get(target))db.prepare('INSERT INTO bar_dialogue_triggers VALUES(?,?,?)').run(target,mode.probability,mode.revision+1);
+   db.prepare('DELETE FROM bar_dialogue_pools WHERE pool_id=?').run(source);
+   db.prepare('DELETE FROM bar_dialogue_triggers WHERE pool_id=?').run(source);
+   db.prepare('INSERT INTO bar_dialogue_migrations VALUES(?)').run(migration);
+  }
+  db.exec('RELEASE merge_water_pools');
+ }catch(error){db.exec('ROLLBACK TO merge_water_pools; RELEASE merge_water_pools');throw error;}
+}
 
 const labels={
  pollutionGreetings:'员工开启污染模式时进门（红字）',smallTalk:'定时闲聊',usualGreetings:'有常喝饮品时进门',nightContainmentGreetings:'收容身份在夜班进门（红字）',albumTalk:'播放 Analog Ambience 时闲聊',containmentUsualGreetings:'收容身份且有常喝饮品时进门（红字）',
- water:'购买矿泉水',repeatWater:'连续再次购买矿泉水',same:'连续购买同一饮品',rapidOrder:'上一杯一口未喝，五分钟内再次点单',rapidOrder20:'上次点单后二十秒内再次点单',threeFinished:'五分钟内喝完第三杯',soft:'购买对应软饮料',energy:'购买能量饮料',milk:'购买原味牛奶',coffee:'购买咖啡',cup:'没有饮品时选择杯子',containmentCup:'收容身份，没有饮品时选择杯子（红字）',finished:'喝完自己购买的当前饮品',containmentFinished:'收容身份喝完饮品（红字）',song:'点歌成功',containmentSong:'收容身份点歌（红字）',touchFirst:'进入酒吧后第一次触碰',touchRepeat:'进入酒吧后第二至八次触碰',touchMany:'进入酒吧后第九次起触碰',regular:'购买常喝饮品',containmentRegular:'收容身份购买常喝饮品（红字）',containmentGreetings:'收容身份进门（红字）',head:'触碰头部',arms:'触碰胳膊',rankFirst:'饮酒后超过原榜首，成为酒量榜第一',songNocturne:'点播 Nocturne for Dramoir',songAnalog:'点播 Analog Ambience',finishedAlcohol:'喝完自己购买的酒精饮品',containmentPurchase:'收容身份购买饮品（红字）',containmentRegularNamed:'收容身份购买常喝饮品，填入真名（红字）',containmentTalk:'场上有收容身份时闲聊（红字）',rapidOrderOverEight:'五分钟内成功点单超过八杯',coasterTalk:'杯垫上有留言时闲聊',purchase:'购买一般饮品',purchaseAlcohol:'购买酒精饮品',purchaseCocktail:'购买鸡尾酒',newDrink:'三天内首次购买该饮品，概率加入候选',work:'购买咖啡或能量果冻',milkNight:'22:00–03:59 购买原味牛奶',three:'五分钟内喝完第三杯',five:'五分钟内喝完第五杯，且不全是矿泉水',bottledBeer:'直接对瓶喝瓶装啤酒或烈酒，概率触发',waterExtra:'连续购买矿泉水：第1～10瓶额外候选',ten:'五分钟内喝完第十杯，且不全是矿泉水',repeatNone:'五分钟内喝完第十一杯起，且场上没有其她客人',repeatRival:'五分钟内喝完第十一杯起，且场上有酒量榜前三客人',headRepeat:'十秒内第二至四次触碰头部的额外候选',headFour:'十秒内第五至九次触碰头部',headSix:'十秒内第十至十二次触碰头部',armsFour:'十秒内第五至九次触碰胳膊或身体',armsSix:'十秒内第十至十二次触碰胳膊或身体',paidTouch:'首次收费之后的成功收费触碰',firstPaidTouch:'第十三次触碰，首次成功收费'
+ water:'购买矿泉水',repeatWater:'连续再次购买矿泉水',same:'连续购买同一饮品',rapidOrder:'上一杯一口未喝，五分钟内再次点单',rapidOrder20:'上次点单后二十秒内再次点单',threeFinished:'五分钟内喝完第三杯',soft:'购买对应软饮料',energy:'购买能量饮料',milk:'购买原味牛奶',coffee:'购买咖啡',cup:'没有饮品时选择杯子',containmentCup:'收容身份，没有饮品时选择杯子（红字）',finished:'喝完自己购买的当前饮品',containmentFinished:'收容身份喝完饮品（红字）',song:'点歌成功',containmentSong:'收容身份点歌（红字）',touchFirst:'进入酒吧后第一次触碰',touchRepeat:'进入酒吧后第二至八次触碰',touchMany:'进入酒吧后第九次起触碰',regular:'购买常喝饮品',containmentRegular:'收容身份购买常喝饮品（红字）',containmentGreetings:'收容身份进门（红字）',head:'触碰头部',arms:'触碰胳膊',rankFirst:'饮酒后超过原榜首，成为酒量榜第一',songNocturne:'点播 Nocturne for Dramoir',songAnalog:'点播 Analog Ambience',finishedAlcohol:'喝完自己购买的酒精饮品',containmentPurchase:'收容身份购买饮品（红字）',containmentRegularNamed:'收容身份购买常喝饮品，填入真名（红字）',containmentTalk:'场上有收容身份时闲聊（红字）',rapidOrderOverEight:'五分钟内成功点单超过八杯',coasterTalk:'杯垫上有留言时闲聊',purchase:'购买一般饮品',purchaseAlcohol:'购买酒精饮品',purchaseCocktail:'购买鸡尾酒',newDrink:'三天内首次购买该饮品，概率加入候选',work:'购买咖啡或能量果冻',milkNight:'22:00–03:59 购买原味牛奶',three:'五分钟内喝完第三杯',five:'五分钟内喝完第五杯，且不全是矿泉水',bottledBeer:'直接对瓶喝瓶装啤酒或烈酒，概率触发',ten:'五分钟内喝完第十杯，且不全是矿泉水',repeatNone:'五分钟内喝完第十一杯起，且场上没有其她客人',repeatRival:'五分钟内喝完第十一杯起，且场上有酒量榜前三客人',headRepeat:'十秒内第二至四次触碰头部的额外候选',headFour:'十秒内第五至九次触碰头部',headSix:'十秒内第十至十二次触碰头部',armsFour:'十秒内第五至九次触碰胳膊或身体',armsSix:'十秒内第十至十二次触碰胳膊或身体',paidTouch:'首次收费之后的成功收费触碰',firstPaidTouch:'第十三次触碰，首次成功收费'
 };
 function label(item){
  if(item.key.startsWith('greetings.')){const slot=dialogue.defaults.client[item.npc].greetings.find(slot=>slot.from===Number(item.key.split('.')[1]));return `进门问候 ${String(slot.from).padStart(2,'0')}:00–${String(slot.to-1).padStart(2,'0')}:59`;}
@@ -13,8 +43,9 @@ function label(item){
 }
 export function installBarDialogue({db,send,readBody,requireAdmin,onChange=()=>{}}){
  db.exec('CREATE TABLE IF NOT EXISTS bar_dialogue_pools(pool_id TEXT PRIMARY KEY,lines_json TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 1)');
- let saved=Object.fromEntries(db.prepare('SELECT pool_id,lines_json,revision FROM bar_dialogue_pools').all().map(row=>[row.pool_id,{lines:JSON.parse(row.lines_json),revision:row.revision}]));
  db.exec('CREATE TABLE IF NOT EXISTS bar_dialogue_triggers(pool_id TEXT PRIMARY KEY,probability REAL NOT NULL,revision INTEGER NOT NULL)');
+ mergeWaterPools(db);
+ let saved=Object.fromEntries(db.prepare('SELECT pool_id,lines_json,revision FROM bar_dialogue_pools').all().map(row=>[row.pool_id,{lines:JSON.parse(row.lines_json),revision:row.revision}]));
  let triggers=Object.fromEntries(db.prepare('SELECT pool_id,probability,revision FROM bar_dialogue_triggers').all().map(row=>[row.pool_id,row]));
  const allowed=new Map(dialogue.catalog.map(item=>[item.id,item]));
  const overrides=()=>Object.fromEntries(Object.entries(saved).filter(([id])=>allowed.has(id)).map(([id,row])=>[id,row.lines]));
@@ -43,7 +74,8 @@ export function installBarDialogue({db,send,readBody,requireAdmin,onChange=()=>{
    if(!pool)throw Error('触发条件不存在。');
    if(!Number.isSafeInteger(body.revision)||body.revision<0)throw Error('文本版本无效。');
    if(body.revision!==(saved[pool.id]?.revision??0)){send(res,409,{error:'此分类已在别处修改，请刷新后重新编辑。'});return true;}
-   if(!Array.isArray(body.lines)||body.lines.length>200)throw Error('每个分类最多保存 200 句。');
+   const maxLines=pool.id==='duyi/water/first'?400:200;
+   if(!Array.isArray(body.lines)||body.lines.length>maxLines)throw Error('每个分类最多保存 '+maxLines+' 句。');
    const ids=new Set(),defaultIds=new Set(pool.lines.map(line=>line.id));
    for(const line of body.lines){
     if(!line||typeof line.text!=='string'||!line.text.trim()||line.text.length>4000||typeof line.id!=='string'||(!defaultIds.has(line.id)&&!/^custom-[a-f0-9-]{36}$/.test(line.id))||ids.has(line.id))throw Error('句子无效：请填写文本，每句最多 4000 字。');

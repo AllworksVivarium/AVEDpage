@@ -93,6 +93,31 @@ test('browser speech selection preserves silence and never offers containment gr
  assert.equal(context.localGreeting().text,'收容问候');
 });
 
+test('water pools merge existing edits once, preserve deletions and reject obsolete editor saves',async t=>{
+ for(const variant of ['both','extra','base','empty','defaults']){
+  const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+  db.exec('CREATE TABLE bar_dialogue_pools(pool_id TEXT PRIMARY KEY,lines_json TEXT NOT NULL,revision INTEGER NOT NULL);CREATE TABLE bar_dialogue_triggers(pool_id TEXT PRIMARY KEY,probability REAL NOT NULL,revision INTEGER NOT NULL)');
+  const source='duyi/server/waterExtra',target='duyi/water/first';
+  const base=[{id:'default-0',text:'  修改过的基础句。\n保持空格。  '}],extra=[{id:'default-0',text:'修改过的额外句。'},{id:'custom-'+randomUUID(),text:'额外新增句。'}];
+  const insert=db.prepare('INSERT INTO bar_dialogue_pools VALUES(?,?,?)');
+  if(['both','base','empty'].includes(variant))insert.run(target,JSON.stringify(variant==='empty'?[]:base),7);
+  if(['both','extra','empty'].includes(variant))insert.run(source,JSON.stringify(variant==='empty'?[]:extra),3);
+  db.prepare('INSERT INTO bar_dialogue_triggers VALUES(?,?,?)').run(source,0.5,2);
+  if(variant==='both')db.prepare('INSERT INTO bar_dialogue_triggers VALUES(?,?,?)').run(target,1,4);
+  const options={db,send:(res,status,data)=>Object.assign(res,{status,data}),readBody:async req=>req.body,requireAdmin:()=>true};
+  let service=installBarDialogue(options),pool=service.catalog().pools.find(pool=>pool.id===target);
+  assert.ok(!service.catalog().pools.some(pool=>pool.id===source));assert.equal(db.prepare('SELECT * FROM bar_dialogue_pools WHERE pool_id=?').get(source),undefined);
+  const expectedBase=['both','base'].includes(variant)?base.map(line=>line.text):variant==='empty'?[]:dialogue.defaults.water.first.slice(0,14);
+  const expectedExtra=['both','extra'].includes(variant)?extra.map(line=>line.text):variant==='empty'?[]:dialogue.legacyWaterExtra;
+  assert.deepEqual(pool.lines.map(line=>line.text),[...expectedBase,...expectedExtra]);assert.equal(new Set(pool.lines.map(line=>line.id)).size,pool.lines.length);
+  assert.equal(pool.trigger.probability,variant==='both'?1:0.5);
+  const before=JSON.stringify(pool);service=installBarDialogue(options);assert.equal(JSON.stringify(service.catalog().pools.find(pool=>pool.id===target)),before);
+  const res={};await service.handle({method:'PUT',body:{poolId:target,revision:pool.revision,lines:[]}},res,new URL('http://localhost/api/admin/bar-dialogue'));assert.equal(res.status,200);
+  service=installBarDialogue(options);assert.deepEqual(service.catalog().pools.find(pool=>pool.id===target).lines,[]);
+  const old={};await service.handle({method:'PUT',body:{poolId:source,revision:3,lines:extra}},old,new URL('http://localhost/api/admin/bar-dialogue'));assert.equal(old.status,400);
+ }
+});
+
 test('future bartenders have empty editor categories that can be populated independently',async t=>{
  const f=fixture(t),catalog=(await f.request()).data;
  assert.deepEqual(catalog.bartenders.slice(-2),[{id:'bicuillute',name:'碧翠鲁特'},{id:'guanjue',name:'观觉'}]);
@@ -171,7 +196,7 @@ test('editing an action sentence preserves its original action and server placeh
 
 test('clearing all Duyi first-water candidates keeps an order silent instead of failing to store a null sentence',async t=>{
  const f=fixture(t);f.db.exec('CREATE TABLE employees(id INTEGER PRIMARY KEY);CREATE TABLE bar_orders(id INTEGER PRIMARY KEY,employee_id INTEGER,drink_id TEXT,created_at TEXT);INSERT INTO employees VALUES(1);INSERT INTO bar_orders VALUES(1,1,\'mineral-water\',\'2026-12-24T00:00:00Z\');');
- await f.save('duyi/water/first',[]);await f.save('duyi/server/waterExtra',[]);
+ await f.save('duyi/water/first',[]);
  const duyi=installDuyiDialogue({db:f.db,clock:()=>Date.parse('2026-12-24T00:00:00Z'),recordLedger(){},lines:dialogue.bindServers(()=>f.service.overrides()).duyi.lines,water:dialogue.bindGroup('duyi','water',dialogue.defaults.water,()=>f.service.overrides())});
  assert.equal(duyi.order({employeeId:1,orderId:1,drink:{id:'mineral-water'}}).text,null);
 });

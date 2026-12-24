@@ -51,7 +51,7 @@ test('entry variants stay together, containment night entry follows containment 
  assert.deepEqual(keys,['containmentGreetings','nightContainmentGreetings','containmentUsualGreetings']);
  assert.ok(entry.audiences.find(audience=>audience.id==='general').pools.some(pool=>pool.scope==='kept'));
  const category=key=>groups.find(group=>flat([group]).some(pool=>pool.key===key))?.id;
- for(const key of ['waterExtra','milk','rapidOrder','regular','count'])assert.equal(category(key),'order');
+ for(const key of ['first','milk','rapidOrder','regular','count'])assert.equal(category(key),'order');
  for(const key of ['finished','three','five','ten','rankFirst','bottledBeer'])assert.equal(category(key),'drinking');
  for(const key of ['head','armsSix','firstPaidTouch','paidTouch'])assert.equal(category(key),'touch');
  for(const key of ['song','albumTalk'])assert.equal(category(key),'song');
