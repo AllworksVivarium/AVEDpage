@@ -5,12 +5,12 @@ const pick=items=>items.length?items[randomInt(items.length)]:null;
 const barHour=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',hour:'2-digit',hourCycle:'h23'});
 export const {duyi:duyiLines,water:duyiWaterLines}=dialogueData.defaults;
 
-export function duyiBottleSipLine(drink,drinkFrom,random=randomInt,lines=duyiLines){
- if(drinkFrom!=='bottle'||!['bottled','spirits'].includes(drink?.menuGroup?.id)||random(3)!==0)return null;
+export function duyiBottleSipLine(drink,drinkFrom,random=randomInt,lines=duyiLines,managedProbability=false){
+ if(drinkFrom!=='bottle'||!['bottled','spirits'].includes(drink?.menuGroup?.id)||!managedProbability&&random(3)!==0)return null;
  return lines.bottledBeer.length?lines.bottledBeer[random(lines.bottledBeer.length)]:null;
 }
 
-export function installDuyiDialogue({db,clock,recordLedger,lines:duyiLines=dialogueData.defaults.duyi,water=duyiWaterLines,originalLine=(key,text)=>text}){
+export function installDuyiDialogue({db,clock,recordLedger,lines:duyiLines=dialogueData.defaults.duyi,water=duyiWaterLines,originalLine=(key,text)=>text,managedProbability=false}){
  db.exec(`CREATE TABLE IF NOT EXISTS bar_duyi_finished(order_id INTEGER PRIMARY KEY REFERENCES bar_orders(id) ON DELETE CASCADE,employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,drink_id TEXT NOT NULL,finished_at INTEGER NOT NULL);
  CREATE INDEX IF NOT EXISTS bar_duyi_finished_recent ON bar_duyi_finished(employee_id,finished_at DESC);
  CREATE TABLE IF NOT EXISTS bar_duyi_water_lines(order_id INTEGER PRIMARY KEY REFERENCES bar_orders(id) ON DELETE CASCADE,employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,line TEXT NOT NULL);`);
@@ -35,7 +35,7 @@ export function installDuyiDialogue({db,clock,recordLedger,lines:duyiLines=dialo
   if(Number(drink.serving?.strength)>0)pool.push(...duyiLines.purchaseAlcohol);
   if(drink.menuGroup?.id==='cocktails')pool.push(...duyiLines.purchaseCocktail(drink.name));
   if(prior?.drinkId===drink.id)pool.push(...duyiLines.same);
-  if(firstVisit&&Date.parse(firstVisit)<=clock()-2*86400000&&!recent&&randomInt(3)===0)pool.push(...duyiLines.newDrink);
+  if(firstVisit&&Date.parse(firstVisit)<=clock()-2*86400000&&!recent&&(managedProbability||randomInt(3)===0))pool.push(...duyiLines.newDrink);
   if(drink.menuGroup?.id==='soft'||drink.menuGroup?.id==='jelly'){
    pool.push(...duyiLines.soft);
    if(['meitei-28','meitei-29'].includes(drink.id)||drink.menuGroup?.id==='jelly')pool.push(...duyiLines.work);
@@ -62,7 +62,7 @@ export function installDuyiDialogue({db,clock,recordLedger,lines:duyiLines=dialo
   if(count===5&&hasOther)return {text:pick(duyiLines.five)};
   if(count===3)return {text:pick(duyiLines.three)};
   // This pool currently has one line, so completion is deliberately occasional.
-  return randomInt(3)===0?{text:pick(duyiLines.finished)}:null;
+  return managedProbability||randomInt(3)===0?{text:pick(duyiLines.finished)}:null;
  }
  function touch({employeeId,part,requestId}){
   if(!['head','arms','body'].includes(part)||typeof requestId!=='string'||!/^[a-f0-9-]{36}$/.test(requestId))throw Error('触碰操作无效。');

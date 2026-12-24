@@ -284,26 +284,33 @@ function descriptors(){
 }
 const catalog=descriptors(),byId=new Map(catalog.map(item=>[item.id,item]));
 function entries(npc,scope,key,getOverrides){const id=poolId(npc,scope,key);return getOverrides()[id]??byId.get(id)?.lines??[];}
-function bindGroup(npc,scope,source,getOverrides){
+function triggerDefault(id){return ['duyi/server/newDrink','duyi/server/bottledBeer','duyi/server/finished'].includes(id)?1/3:1;}
+function createTriggerRolls(getSettings,random=Math.random){
+ let decisions=new Map();
+ const allow=id=>{if(!decisions.has(id)){const chance=getSettings()[id]??triggerDefault(id);decisions.set(id,chance===1||random()<chance);}return decisions.get(id);};
+ allow.begin=()=>{decisions=new Map();};return allow;
+}
+function triggerEntries(npc,scope,key,getOverrides,allow){const lines=entries(npc,scope,key,getOverrides);return lines.length&&allow&&!allow(poolId(npc,scope,key))?[{id:'silence',text:''}]:lines;}
+function bindGroup(npc,scope,source,getOverrides,allow){
  const output={};
  for(const [key,value] of Object.entries(source)){
   if(!byId.has(poolId(npc,scope,key))){output[key]=value;continue;}
-  const read=(...args)=>entries(npc,scope,key,getOverrides).map(item=>{let text=item.text;const tokens=params(scope,key);return text.replace(/\{[^{}]+\}/g,token=>{const index=tokens.indexOf(token);return index>=0&&args[index]!==undefined?String(args[index]):token;});});
+  const read=(...args)=>triggerEntries(npc,scope,key,getOverrides,allow).map(item=>{let text=item.text;const tokens=params(scope,key);return text.replace(/\{[^{}]+\}/g,token=>{const index=tokens.indexOf(token);return index>=0&&args[index]!==undefined?String(args[index]):token;});});
   if(typeof value==='function')output[key]=read;else Object.defineProperty(output,key,{enumerable:true,get:read});
  }
  return output;
 }
-function bindClients(getOverrides){
+function bindClients(getOverrides,allow){
  return Object.fromEntries(Object.entries(dialogueProfiles).map(([npc,source])=>{
-  const profile=bindGroup(npc,'client',source,getOverrides);
-  profile.greetings=source.greetings.map(slot=>({from:slot.from,to:slot.to,get lines(){return entries(npc,'client','greetings.'+slot.from,getOverrides).map(item=>item.text);}}));
-  Object.defineProperty(profile,'conditionalTalk',{enumerable:true,configurable:true,get(){return catalog.filter(item=>item.npc===npc&&item.scope==='client'&&item.key.startsWith('conditional.')).flatMap(item=>entries(npc,'client',item.key,getOverrides).map(line=>({when:item.key.split('.')[1],red:item.key.endsWith('.red'),line:line.text})));}});
+  const profile=bindGroup(npc,'client',source,getOverrides,allow);
+  profile.greetings=source.greetings.map(slot=>({from:slot.from,to:slot.to,get lines(){return triggerEntries(npc,'client','greetings.'+slot.from,getOverrides,allow).map(item=>item.text);}}));
+  Object.defineProperty(profile,'conditionalTalk',{enumerable:true,configurable:true,get(){return catalog.filter(item=>item.npc===npc&&item.scope==='client'&&item.key.startsWith('conditional.')).flatMap(item=>triggerEntries(npc,'client',item.key,getOverrides,allow).map(line=>({when:item.key.split('.')[1],red:item.key.endsWith('.red'),line:line.text})));}});
   return [npc,profile];
  }));
 }
-function bindServers(getOverrides){return Object.fromEntries(Object.entries(bartenderProfiles).map(([npc,profile])=>[npc,{...profile,lines:bindGroup(npc,'server',profile.lines,getOverrides)}]));}
-function bindKept(getOverrides){return Object.fromEntries(Object.entries(keptDrinkLines).map(([npc,lines])=>[npc,bindGroup(npc,'kept',lines,getOverrides)]));}
+function bindServers(getOverrides,allow){return Object.fromEntries(Object.entries(bartenderProfiles).map(([npc,profile])=>[npc,{...profile,lines:bindGroup(npc,'server',profile.lines,getOverrides,allow)}]));}
+function bindKept(getOverrides,allow){return Object.fromEntries(Object.entries(keptDrinkLines).map(([npc,lines])=>[npc,bindGroup(npc,'kept',lines,getOverrides,allow)]));}
 function originalLine(npc,scope,key,text,getOverrides){const item=entries(npc,scope,key,getOverrides).find(item=>item.text===text);return item&&byId.get(poolId(npc,scope,key))?.lines.find(line=>line.id===item.id)?.text;}
-const api={defaults,names,conditions,catalog,bindGroup,bindClients,bindServers,bindKept,originalLine};
+const api={defaults,names,conditions,catalog,bindGroup,bindClients,bindServers,bindKept,originalLine,triggerDefault,createTriggerRolls};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AVEDBarDialogue=api;
 })(globalThis);

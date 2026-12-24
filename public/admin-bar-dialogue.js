@@ -1,13 +1,15 @@
 function groupBarDialoguePools(pools){
- const categories=[['entry','进门台词'],['chatter','闲聊台词'],['order','点单台词'],['drinking','饮用反馈'],['touch','立绘触碰'],['song','点歌台词']];
+ const duyiOnly=new Set(['purchase','purchaseAlcohol','purchaseCocktail','newDrink','work','milkNight','three','five','bottledBeer','waterExtra','ten','repeatNone','repeatRival','head','headRepeat','headFour','headSix','arms','armsFour','armsSix','paidTouch','firstPaidTouch']);
+ pools=pools.filter(pool=>pool.npc==='duyi'||!(pool.scope==='water'||pool.scope==='server'&&duyiOnly.has(pool.key)||pool.scope==='client'&&pool.key==='coasterTalk'));
+ const categories=[['entry','进门台词'],['chatter','闲聊台词'],['order','点单台词'],['drinking','饮用反馈'],['touch','立绘触碰'],['song','背景音乐相关']];
  const drinking=new Set(['finished','finishedAlcohol','containmentFinished','threeFinished','three','five','ten','repeatNone','repeatRival','rankFirst','bottledBeer']);
  const greetingOrder=['usualGreetings','pollutionGreetings','containmentGreetings','nightContainmentGreetings','containmentUsualGreetings'];
  const order=pool=>pool.key.startsWith('greetings.')?0:greetingOrder.includes(pool.key)?greetingOrder.indexOf(pool.key)+1:greetingOrder.length+1;
  function category(pool){
   if(pool.scope==='kept'||/greetings/i.test(pool.key))return 'entry';
   if(/^(touch|head|arms)|paidTouch|firstPaidTouch/.test(pool.key))return 'touch';
+  if(/^(song|containmentSong)/.test(pool.key)||pool.key==='albumTalk')return 'song';
   if(pool.scope==='client')return 'chatter';
-  if(/^(song|containmentSong)/.test(pool.key))return 'song';
   if(drinking.has(pool.key))return 'drinking';
   return 'order';
  }
@@ -43,9 +45,24 @@ async function renderBarDialogueAdmin(){
    list.append(section);
   }
   for(const pool of groups.flatMap(group=>group.audiences.flatMap(audience=>audience.pools))){
-   const form=document.createElement('form');form.className='admin-post community-form';form.dataset.dialoguePool=pool.id;
+   const form=document.createElement('form');form.className='bar-dialogue-trigger community-form';form.dataset.dialoguePool=pool.id;
    form.innerHTML='<details><summary>'+esc(pool.label)+' <span data-count></span></summary>'+(pool.variables.length?'<p class="ui-help-note">可用变量：'+esc(pool.variables.join('、'))+'</p>':'')+'<div data-sentences></div><div class="community-filters"><button type="button" class="small-action" data-add>新增句子</button><button type="submit" class="small-action" data-save>保存修改</button><span role="status"></span></div></details>';
    const details=form.querySelector('details'),container=form.querySelector('[data-sentences]'),status=form.querySelector('[role=status]'),save=form.querySelector('[data-save]');
+   const triggerLabel=document.createElement('label'),triggerSelect=document.createElement('select');
+   for(const [value,text] of [['always','满足条件时必定触发'],['chance','满足条件时概率触发']]){const option=document.createElement('option');option.value=value;option.textContent=text;triggerSelect.append(option);}
+   const mode=()=>pool.trigger.probability===1?'always':'chance';triggerSelect.value=mode();
+   triggerLabel.append(triggerSelect);details.querySelector('summary').after(triggerLabel);
+   triggerSelect.onchange=async()=>{
+    const next=triggerSelect.value;triggerSelect.value=mode();triggerSelect.disabled=true;
+    try{
+     const name=data.bartenders.find(npc=>npc.id===pool.npc).name;
+     const text=next==='always'?'满足条件时必定触发':'满足条件时概率触发';
+     if(!await AVEDFeedback.confirm('确认将“'+name+' / '+pool.label+'”改为“'+text+'”？'))return;
+     const result=await api('/api/admin/bar-dialogue',{method:'PATCH',body:JSON.stringify({poolId:pool.id,revision:pool.trigger.revision,mode:next,confirmed:true})});
+     pool.trigger=result.trigger;triggerSelect.value=mode();
+    }catch(error){AVEDFeedback.alert(error.message);}
+    finally{triggerSelect.disabled=false;}
+   };
    const lines=rows(pool);drafts.set(pool.id,lines);save.disabled=!dirty.has(pool.id);
    function changed(){dirty.add(pool.id);save.disabled=false;status.textContent='未保存';}
    function draw(){

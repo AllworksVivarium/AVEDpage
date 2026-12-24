@@ -51,6 +51,48 @@ test('upgrading preserves pre-existing admin text, empty pools and revisions wit
  }
 });
 
+test('trigger modes require confirmation, reject stale changes and persist independently of edited sentences',async t=>{
+ const f=fixture(t),poolId='duyi/client/smallTalk';
+ const change=body=>f.request('PATCH',{poolId,revision:0,mode:'chance',...body});
+ assert.equal(f.service.catalog().pools.find(pool=>pool.id===poolId).trigger.probability,1);
+ assert.equal(f.service.catalog().pools.find(pool=>pool.id==='duyi/server/finished').trigger.probability,1/3);
+ assert.equal((await change({})).status,400);assert.deepEqual(f.service.settings(),{});
+ assert.equal((await change({confirmed:true,mode:'invalid'})).status,400);
+ assert.equal((await f.request('PATCH',{poolId,confirmed:true,mode:'chance',revision:0},{})).status,401);
+ await f.save(poolId,['管理端已经修改的句子。']);
+ const stored=f.db.prepare('SELECT * FROM bar_dialogue_pools').all();
+ assert.equal((await change({confirmed:true})).data.trigger.probability,0.5);
+ assert.equal((await change({confirmed:true,mode:'always'})).status,409);
+ f.restart();assert.equal(f.service.settings()[poolId],0.5);
+ assert.deepEqual(f.db.prepare('SELECT * FROM bar_dialogue_pools').all(),stored);
+ assert.equal((await change({confirmed:true,revision:1,mode:'always'})).data.trigger.probability,1);
+ const rare='duyi/server/bottledBeer';
+ assert.equal((await f.request('PATCH',{poolId:rare,revision:0,mode:'always',confirmed:true})).data.trigger.probability,1);
+ assert.equal((await f.request('PATCH',{poolId:rare,revision:1,mode:'chance',confirmed:true})).data.trigger.probability,1/3);
+});
+
+test('probability rolls can produce silence, stay stable within one event and respect empty pools',()=>{
+ const id='duyi/client/smallTalk';let chance=0.5,roll=0.9,calls=0;
+ const allow=dialogue.createTriggerRolls(()=>({[id]:chance}),()=>{calls++;return roll;});
+ const clients=dialogue.bindClients(()=>({}),allow);
+ assert.deepEqual(clients.duyi.smallTalk,['']);assert.deepEqual(clients.duyi.smallTalk,['']);assert.equal(calls,1);
+ allow.begin();roll=0.1;assert.ok(clients.duyi.smallTalk.some(Boolean));
+ allow.begin();chance=1;roll=0.9;assert.ok(clients.duyi.smallTalk.some(Boolean));
+ assert.deepEqual(dialogue.bindClients(()=>({[id]:[]}),allow).duyi.smallTalk,[]);
+ for(const id of ['duyi/server/finished','duyi/server/newDrink','duyi/server/bottledBeer'])assert.equal(dialogue.triggerDefault(id),1/3);
+ assert.equal(dialogue.triggerDefault('waer/server/cup'),1);
+});
+
+test('browser speech selection preserves silence and never offers containment greetings to employees',()=>{
+ const source=readFileSync(new URL('../public/bar-ui.js',import.meta.url),'utf8');
+ const context={Math:{random:()=>0.99,floor:Math.floor},Date,triggerRolls:{begin(){}},window:{},lastGreeting:'',snapshot:{selfIsContainment:false,npc:{id:'duyi',shiftId:'night'}},dialogueProfiles:{duyi:{greetings:[{from:0,to:24,lines:['普通问候']}]}},serverDialogue:{duyi:{lines:{containmentGreetings:['收容问候']}}}};
+ for(const name of ['pickLine','pickSpeech','localGreeting'])vm.runInNewContext(source.match(new RegExp('^ function '+name+'\\([^\\n]+','m'))[0],context);
+ assert.equal(context.pickLine(['普通台词',''],''),'');
+ assert.equal(context.localGreeting().text,'普通问候');
+ context.snapshot.selfIsContainment=true;context.Math.random=()=>0;
+ assert.equal(context.localGreeting().text,'收容问候');
+});
+
 test('future bartenders have empty editor categories that can be populated independently',async t=>{
  const f=fixture(t),catalog=(await f.request()).data;
  assert.deepEqual(catalog.bartenders.slice(-2),[{id:'bicuillute',name:'碧翠鲁特'},{id:'guanjue',name:'观觉'}]);
@@ -81,6 +123,7 @@ test('saved edits persist, preserve exact text, reject stale writes and affect b
 test('server edit routes change real touch and containment greeting responses and survive bar reinstallation',async t=>{
  const db=new DatabaseSync(':memory:');db.exec("CREATE TABLE employees(id INTEGER PRIMARY KEY,balance INTEGER,display_name TEXT);CREATE TABLE profiles(employee_id INTEGER,anonymous_name TEXT);INSERT INTO employees VALUES(1,1000,'测试');INSERT INTO profiles VALUES(1,'匿名');");
  const options={db,send:(res,status,data)=>Object.assign(res,{status,data}),readBody:async req=>req.body,requireEmployee:()=>({id:1}),sessionEmployee:()=>({id:1}),requireAdmin:(req,res)=>{if(req.admin)return {id:1};res.status=403;return null;},balanceFor:()=>100000,recordLedger(){},isContainment:()=>true,getMusic:()=>({enabled:true,tracks:[{id:1,title:'测试曲目',durationSeconds:180,url:'/test.mp3'}]})};
+ options.dialogueRandom=()=>0.99;
  let bar=installBar(options);t.after(()=>{bar.close();db.close();});
  const request=async(path,method='GET',body,admin=false)=>{const res=new EventEmitter();res.end=()=>{};await bar.handle({method,body,admin},res,new URL('http://localhost'+path));return res;};
  let catalog=(await request('/api/admin/bar-dialogue','GET',undefined,true)).data;
@@ -97,6 +140,12 @@ test('server edit routes change real touch and containment greeting responses an
  assert.equal((await request('/api/player/bar/touch','POST',{part:'head',requestId:randomUUID()})).data.bartenderLine,'改后的首次触碰。');
  await request('/api/player/bar/bartender','POST',{bartenderId:'duyi'});
  const song=await request('/api/player/bar/jukebox','POST',{trackId:1,identityMode:'anonymous',requestId:randomUUID()});assert.equal(song.status,200,JSON.stringify(song.data));assert.equal(song.data.bartenderLine,'改后的点歌文本。');
+ const change=await request('/api/admin/bar-dialogue','PATCH',{poolId:'duyi/server/song',revision:0,mode:'chance',confirmed:true},true);assert.equal(change.status,200);
+ const silent=await request('/api/player/bar/jukebox','POST',{trackId:1,identityMode:'anonymous',requestId:randomUUID()});assert.equal(silent.status,200);assert.equal(silent.data.bartenderLine,undefined);
+ assert.equal(silent.data.dialogueTriggerSettings['duyi/server/song'],0.5);
+ assert.equal((await request('/api/admin/bar-dialogue','PATCH',{poolId:'duyi/server/song',revision:1,mode:'always',confirmed:true},true)).status,200);
+ db.exec('UPDATE bar_jukebox_requests SET ends_at=0');
+ const certain=await request('/api/player/bar/jukebox','POST',{trackId:1,identityMode:'anonymous',requestId:randomUUID()});assert.equal(certain.status,200);assert.equal(certain.data.bartenderLine,'改后的点歌文本。');
 });
 
 test('empty Duyi warning and paid pools do not affect the tenth-to-twelfth warning tier or charging',async t=>{

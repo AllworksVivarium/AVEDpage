@@ -44,6 +44,15 @@
     grid-template-columns:minmax(0,1fr)!important;
   }
   html[data-admin-theme] body .dashboard.admin-mode .portal-layout.collapsed .sidebar {display:none!important}
+  @media(min-width:801px) {
+    html[data-admin-theme] body .dashboard.admin-mode .portal-layout {max-width:none!important}
+    html[data-admin-theme] body .dashboard.admin-mode .portal-main {
+      width:100%;
+      max-width:calc(1360px - var(--admin-nav-width) - clamp(24px,3vw,48px))!important;
+      margin-inline:auto;
+    }
+    html[data-admin-theme] body .dashboard.admin-mode .portal-layout.collapsed .portal-main {max-width:1360px!important}
+  }
   html[data-admin-theme] body .dashboard.admin-mode .sidebar {
     display:block;
     position:sticky!important;
@@ -147,7 +156,7 @@
   html[data-admin-theme] body .bar-dialogue-audience+.bar-dialogue-audience {border-top:.5px solid var(--admin-line)}
   html[data-admin-theme] body .bar-dialogue-audience>h4 {margin:0 0 12px;font-size:14px;font-weight:600;color:var(--admin-muted)}
   html[data-admin-theme] body .bar-dialogue-triggers {display:grid;gap:8px;min-width:0}
-  html[data-admin-theme] body .bar-dialogue-triggers>.admin-post {margin:0;min-width:0}
+  html[data-admin-theme] body .bar-dialogue-triggers>.bar-dialogue-trigger {margin:0;padding:0;border:0;background:transparent;box-shadow:none;min-width:0}
   html[data-admin-theme] body .dashboard.admin-mode #panel > :is(h3,.section-heading) {
     margin:0 0 26px!important;
     padding:0 0 16px!important;
