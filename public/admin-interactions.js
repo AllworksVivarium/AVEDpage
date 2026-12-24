@@ -18,6 +18,15 @@
    if(start&&event.detail>0&&outside(event)&&Math.hypot(event.clientX-start.x,event.clientY-start.y)<=8)dialog.close();
   });
  }
+ function syncDialogSummary(summary,button,title,close){
+  const sync=()=>{
+   const text=summary.textContent;
+   if(button.textContent!==text)button.textContent=text;
+   if(title.textContent!==text)title.textContent=text;
+   close.setAttribute('aria-label','关闭'+text);
+  };
+  new MutationObserver(sync).observe(summary,{childList:true,subtree:true,characterData:true});sync();
+ }
  function upgrade(){
   for(const details of document.querySelectorAll('#dashboard details')){
    if(!details.isConnected||upgraded.has(details)||details.hasAttribute('data-dossier-section')||details.hasAttribute('data-admin-collapse'))continue;
@@ -35,6 +44,7 @@
    button.onclick=()=>{details.open=true;dialog.showModal();};close.onclick=()=>dialog.close();
    dialog.addEventListener('close',()=>{details.open=false;});
    protectBackdropSelection(dialog);
+   syncDialogSummary(summary,button,title,close);
   }
   for(const button of document.querySelectorAll('[data-content-delete],[data-speech-remove],[data-rule-remove],[data-delete-employee-id],[data-delete-type],[data-pool-remove],[data-range-remove]'))button.classList.add('small-action','danger');
  }

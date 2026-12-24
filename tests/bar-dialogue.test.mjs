@@ -38,13 +38,13 @@ test('upgrading preserves pre-existing admin text, empty pools and revisions wit
  db.exec('CREATE TABLE bar_dialogue_pools(pool_id TEXT PRIMARY KEY,lines_json TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 1)');
  const lines=[{id:'custom-'+randomUUID(),text:'  *保留动作* 管理端刚编辑的台词。\n标点与空格也保留。  '}];
  const insert=db.prepare('INSERT INTO bar_dialogue_pools VALUES(?,?,?)');
- insert.run('duyi/client/smallTalk',JSON.stringify(lines),7);insert.run('afulei/server/water','[]',11);
+ insert.run('waer/client/smallTalk',JSON.stringify(lines),7);insert.run('afulei/server/water','[]',11);
  const before=db.prepare('SELECT * FROM bar_dialogue_pools ORDER BY pool_id').all();
  for(let restart=0;restart<2;restart++){
   const service=installBarDialogue({db});
-  const pool=service.catalog().pools.find(pool=>pool.id==='duyi/client/smallTalk');
+  const pool=service.catalog().pools.find(pool=>pool.id==='waer/client/smallTalk');
   assert.deepEqual(pool.lines,lines);assert.equal(pool.revision,7);
-  assert.deepEqual(dialogue.bindClients(()=>service.overrides()).duyi.smallTalk,[lines[0].text]);
+  assert.deepEqual(dialogue.bindClients(()=>service.overrides()).waer.smallTalk,[lines[0].text]);
   assert.deepEqual(dialogue.bindServers(()=>service.overrides()).afulei.lines.water,[]);
   assert.equal(service.catalog().pools.find(pool=>pool.id==='afulei/server/water').revision,11);
   assert.deepEqual(db.prepare('SELECT * FROM bar_dialogue_pools ORDER BY pool_id').all(),before);
@@ -93,11 +93,11 @@ test('browser speech selection preserves silence and never offers containment gr
  assert.equal(context.localGreeting().text,'收容问候');
 });
 
-test('water pools merge existing edits once, preserve deletions and reject obsolete editor saves',async t=>{
+test('water and chatter pools merge existing edits once, preserve deletions and reject obsolete editor saves',async t=>{
+ for(const [source,target,legacy] of [['duyi/server/waterExtra','duyi/water/first',dialogue.legacyWaterExtra],['duyi/client/coasterTalk','duyi/client/smallTalk',dialogue.legacyCoasterTalk]])
  for(const variant of ['both','extra','base','empty','defaults']){
   const db=new DatabaseSync(':memory:');t.after(()=>db.close());
   db.exec('CREATE TABLE bar_dialogue_pools(pool_id TEXT PRIMARY KEY,lines_json TEXT NOT NULL,revision INTEGER NOT NULL);CREATE TABLE bar_dialogue_triggers(pool_id TEXT PRIMARY KEY,probability REAL NOT NULL,revision INTEGER NOT NULL)');
-  const source='duyi/server/waterExtra',target='duyi/water/first';
   const base=[{id:'default-0',text:'  修改过的基础句。\n保持空格。  '}],extra=[{id:'default-0',text:'修改过的额外句。'},{id:'custom-'+randomUUID(),text:'额外新增句。'}];
   const insert=db.prepare('INSERT INTO bar_dialogue_pools VALUES(?,?,?)');
   if(['both','base','empty'].includes(variant))insert.run(target,JSON.stringify(variant==='empty'?[]:base),7);
@@ -107,8 +107,8 @@ test('water pools merge existing edits once, preserve deletions and reject obsol
   const options={db,send:(res,status,data)=>Object.assign(res,{status,data}),readBody:async req=>req.body,requireAdmin:()=>true};
   let service=installBarDialogue(options),pool=service.catalog().pools.find(pool=>pool.id===target);
   assert.ok(!service.catalog().pools.some(pool=>pool.id===source));assert.equal(db.prepare('SELECT * FROM bar_dialogue_pools WHERE pool_id=?').get(source),undefined);
-  const expectedBase=['both','base'].includes(variant)?base.map(line=>line.text):variant==='empty'?[]:dialogue.defaults.water.first.slice(0,14);
-  const expectedExtra=['both','extra'].includes(variant)?extra.map(line=>line.text):variant==='empty'?[]:dialogue.legacyWaterExtra;
+  const expectedBase=['both','base'].includes(variant)?base.map(line=>line.text):variant==='empty'?[]:dialogue.catalog.find(pool=>pool.id===target).lines.slice(0,-legacy.length).map(line=>line.text);
+  const expectedExtra=['both','extra'].includes(variant)?extra.map(line=>line.text):variant==='empty'?[]:legacy;
   assert.deepEqual(pool.lines.map(line=>line.text),[...expectedBase,...expectedExtra]);assert.equal(new Set(pool.lines.map(line=>line.id)).size,pool.lines.length);
   assert.equal(pool.trigger.probability,variant==='both'?1:0.5);
   const before=JSON.stringify(pool);service=installBarDialogue(options);assert.equal(JSON.stringify(service.catalog().pools.find(pool=>pool.id===target)),before);
