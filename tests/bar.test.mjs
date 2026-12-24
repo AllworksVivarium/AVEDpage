@@ -208,12 +208,12 @@ test('Waer speaks once when a self-paid current drink is fully consumed and unfi
 });
 
 test('Duyi touch charges rise by successful click count and duplicate requests never debit twice',async t=>{
- const f=setup(t);f.db.prepare('UPDATE employees SET balance=500000 WHERE id=1').run();
+ const f=setup(t);f.db.prepare('UPDATE employees SET balance=0 WHERE id=1').run();
  assert.equal((await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'duyi'})).status,200);
  const touch=i=>f.request(1,'/api/player/bar/touch','POST',{part:'head',requestId:`00000000-0000-0000-0000-${String(i).padStart(12,'0')}`});
  for(let i=1;i<=6;i++){const response=await touch(i);assert.equal(response.status,200);assert.equal(response.data.touchCharge,0);}
- for(let i=7;i<=27;i++){const response=await touch(i);assert.equal(response.status,200);assert.equal(response.data.touchCharge,i<=16?100:i<=26?1000:10000);assert.ok(response.data.bartenderLine);}
- const balance=f.balanceFor(1),retry=await touch(27);
- assert.equal(retry.data.touchCharge,10000);assert.equal(f.balanceFor(1),balance);assert.equal(balance,479000);
- assert.equal(f.db.prepare("SELECT COUNT(*) AS n FROM balance_ledger WHERE reason='Sloper 调酒师触碰费用'").get().n,21);
+ for(let i=7;i<=47;i++){const response=await touch(i);assert.equal(response.status,200);assert.equal(response.data.touchCharge,i<=21?100:i<=46?1000:10000);assert.ok(response.data.bartenderLine);assert.equal(response.data.balance,f.balanceFor(1));}
+ const balance=f.balanceFor(1),retry=await touch(47);
+ assert.equal(retry.data.touchCharge,10000);assert.equal(f.balanceFor(1),balance);assert.equal(balance,-36500);
+ assert.equal(f.db.prepare("SELECT COUNT(*) AS n FROM balance_ledger WHERE reason='Sloper 调酒师触碰费用'").get().n,41);
 });

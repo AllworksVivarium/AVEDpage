@@ -131,7 +131,7 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
  const pouring=installBarPouring({db,clock,preferences,drinking});
  const hospitality=installBarHospitality({db,clock,dayFor:barDay,name,isOnline:id=>[...streams.values()].some(client=>client.id===id),balanceFor,recordLedger,drinking});
  const extras=installBarExtras({db,clock,dayFor:barDay,name,balanceFor,recordLedger,drinking,isContainment,getMusic});
- const duyi=installDuyiDialogue({db,clock,balanceFor,recordLedger});
+ const duyi=installDuyiDialogue({db,clock,recordLedger});
  const jiangTouches=new Map();
  function jiangTouch(employeeId,requestId){if(typeof requestId!=='string'||!/^[a-f0-9-]{36}$/.test(requestId))throw Error('触碰操作无效。');let entry=jiangTouches.get(employeeId);if(!entry){entry={count:0,requests:new Map()};jiangTouches.set(employeeId,entry);}if(entry.requests.has(requestId))return entry.requests.get(requestId);entry.count++;const lines=bartenderProfiles['jiang-zhengyi'].lines,line=entry.count===1?lines.touchFirst[0]:pickLine(entry.count>8?lines.touchMany:lines.touchRepeat);entry.requests.set(requestId,line);if(entry.requests.size>100)entry.requests.delete(entry.requests.keys().next().value);return line;}
  const cheers=createBarCheers({db,clock,dayFor:barDay,name,currentOrder,currentGlass:id=>preferences.get(id).glassId,isOnline:id=>[...streams.values()].some(client=>client.id===id)});

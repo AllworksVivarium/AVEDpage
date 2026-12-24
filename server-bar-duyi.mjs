@@ -44,7 +44,7 @@ export const duyiLines={
  album:['很多人认为这首专辑的很多歌都像鬼叫，但我认为它自有一番风味，您觉得呢？','您听不下去可以点播别的歌曲的。这张专辑就是为此而生的。']
 };
 
-export function installDuyiDialogue({db,clock,balanceFor,recordLedger}){
+export function installDuyiDialogue({db,clock,recordLedger}){
  db.exec(`CREATE TABLE IF NOT EXISTS bar_duyi_finished(order_id INTEGER PRIMARY KEY REFERENCES bar_orders(id) ON DELETE CASCADE,employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,drink_id TEXT NOT NULL,finished_at INTEGER NOT NULL);
  CREATE INDEX IF NOT EXISTS bar_duyi_finished_recent ON bar_duyi_finished(employee_id,finished_at DESC);
  CREATE TABLE IF NOT EXISTS bar_duyi_water_lines(order_id INTEGER PRIMARY KEY REFERENCES bar_orders(id) ON DELETE CASCADE,employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,line TEXT NOT NULL);`);
@@ -112,7 +112,7 @@ export function installDuyiDialogue({db,clock,balanceFor,recordLedger}){
   }
   let charge=0;
   // The warning is free. Charge tiers count successful paid touches for this visit.
-  if(entry.charging&&!firstWarning){charge=entry.chargedClicks<10?100:entry.chargedClicks<20?1000:10000;if(balanceFor(employeeId)<charge)throw Error('A币不足，无法继续触碰。');recordLedger(employeeId,-charge,'Sloper 调酒师触碰费用');entry.chargedClicks++;line=pick(duyiLines.paidTouch);}
+  if(entry.charging&&!firstWarning){charge=entry.chargedClicks<15?100:entry.chargedClicks<40?1000:10000;recordLedger(employeeId,-charge,'Sloper 调酒师触碰费用');entry.chargedClicks++;line=pick(duyiLines.paidTouch);}
   const value={text:line,charge};entry.requests.set(requestId,value);if(entry.requests.size>100)entry.requests.delete(entry.requests.keys().next().value);touches.set(employeeId,entry);return value;
  }
  return {order,finished,touch,resetTouch(id){touches.delete(id);}};

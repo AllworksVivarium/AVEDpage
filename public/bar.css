@@ -36,8 +36,8 @@ html.bar-room-root-open{overflow:hidden!important}
 body.effects-off .bar-stage .bar-npc.bar-npc-touched,body.effects-off .bar-portrait-spark,body.effects-off .bar-portrait-spark::before,body.effects-off .bar-portrait-spark::after{animation:none}
 .bar-room[data-bartender=waer]{--bar-portrait-left:57%;--bar-portrait-top:3%;--bar-portrait-height:83%}
 .bar-room[data-bartender=afulei]{--bar-portrait-left:56%;--bar-portrait-top:7%;--bar-portrait-height:77%}
-.bar-room[data-bartender=duyi]{--bar-portrait-left:58%;--bar-portrait-top:4%;--bar-portrait-height:85%}
-@media(max-width:699px){.bar-room{--bar-portrait-top:4%;--bar-portrait-height:84%}.bar-room[data-bartender=waer]{--bar-portrait-top:2%;--bar-portrait-height:87%}.bar-room[data-bartender=afulei]{--bar-portrait-top:6%;--bar-portrait-height:86%}.bar-room[data-bartender=duyi]{--bar-portrait-left:59%;--bar-portrait-top:3%;--bar-portrait-height:91%}}
+.bar-room[data-bartender=duyi]{--bar-portrait-left:58%;--bar-portrait-top:0%;--bar-portrait-height:80%}
+@media(max-width:699px){.bar-room{--bar-portrait-top:4%;--bar-portrait-height:84%}.bar-room[data-bartender=waer]{--bar-portrait-top:2%;--bar-portrait-height:87%}.bar-room[data-bartender=afulei]{--bar-portrait-top:6%;--bar-portrait-height:86%}.bar-room[data-bartender=duyi]{--bar-portrait-left:59%;--bar-portrait-top:0%;--bar-portrait-height:80%}}
 .bar-room .bar-portrait-zone,.bar-room .bar-portrait-zone:hover{position:absolute;z-index:4;border:0;background:transparent;box-shadow:none;padding:0;min-height:0;cursor:pointer;touch-action:manipulation}
 .bar-portrait-zone:focus-visible{outline:2px solid #ded8c4;outline-offset:2px}
 .bar-scene:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 60px #0005;pointer-events:none;z-index:4}
