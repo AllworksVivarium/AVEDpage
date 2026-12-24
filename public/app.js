@@ -112,11 +112,11 @@ async function loadPortal({verified=null,interactive=false}={}) {
       .forEach((tab) =>
         tab.classList.toggle(
           "hidden",
-          !["admin","content","dossiers","moderation","activity","speech","terminology","robots","forumAdmin","lifeAdmin","barMusic","ads"].includes(tab.dataset.tab),
+          !["admin","content","dossiers","moderation","activity","speech","terminology","robots","forumAdmin","lifeAdmin","barMusic","barDialogue","ads"].includes(tab.dataset.tab),
         ),
       );
     show(dashboard);
-    await renderTab(['dossiers','robots','barMusic','ads'].includes(location.hash.slice(1))?location.hash.slice(1):'admin');
+    await renderTab(['dossiers','robots','barMusic','barDialogue','ads'].includes(location.hash.slice(1))?location.hash.slice(1):'admin');
   } catch(error) {
     if(generation!==portalGeneration)return;
     if(interactive)throw error;
