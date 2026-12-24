@@ -70,14 +70,14 @@ test('manual conversation favors dedicated answers while retaining eligible idle
  const fallback=fixture();fallback.context.talkToBartender();assert.equal(fallback.fallbacks,1);assert.equal(fallback.shown[0].text,'当前符合条件的闲聊。');assert.equal(fallback.shown[0].containment,true);
 });
 
-test('manual cooldown is the actual bubble duration plus five seconds, and restarting idle chatter drops pending speech',()=>{
+test('manual cooldown is the actual bubble duration plus three seconds, and restarting idle chatter drops pending speech',()=>{
  for(const visibleFor of [6000,6667,16000]){
   const f=fixture({visibleFor});f.context.talkToBartender();
-  assert.equal(f.context.talkReadyAt,100000+visibleFor+5000);assert.equal(f.button.disabled,true);assert.equal(f.context.pendingChatter,false);
+  assert.equal(f.context.talkReadyAt,100000+visibleFor+3000);assert.equal(f.button.disabled,true);assert.equal(f.context.pendingChatter,false);
   assert.equal([...f.timers.values()].filter(timer=>timer.interval===120000).length,1);
   f.context.talkToBartender();assert.equal(f.shown.length,1);
   f.advance(visibleFor);assert.equal(f.box.hidden,true);assert.equal(f.button.disabled,true);
-  f.advance(4999);f.context.talkToBartender();assert.equal(f.shown.length,1);
+  f.advance(2999);f.context.talkToBartender();assert.equal(f.shown.length,1);
   f.advance(1);assert.equal(f.button.disabled,false);f.context.talkToBartender();assert.equal(f.shown.length,2);
   assert.equal([...f.timers.values()].filter(timer=>timer.interval===120000).length,1);
  }

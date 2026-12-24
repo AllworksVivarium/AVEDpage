@@ -138,7 +138,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
  function talkToBartender(){
   if(!open||!snapshot?.npc||!welcomeShown||menu.open||document.hidden||Date.now()<talkReadyAt||!$('[data-bar-bubble]').hidden)return;
   const visibleFor=bubble(activeTalkSpeech(),4500);
-  talkReadyAt=Date.now()+visibleFor+5000;
+  talkReadyAt=Date.now()+visibleFor+3000;
   pendingChatter=false;scheduleChatter();paintTalkButton();
  }
  $('[data-bar-talk]').onclick=talkToBartender;
