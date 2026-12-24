@@ -118,6 +118,23 @@ test('water and chatter pools merge existing edits once, preserve deletions and 
  }
 });
 
+test('all bartenders reserve independent active-conversation pools without replacing idle chatter',async t=>{
+ const f=fixture(t);
+ for(const npc of Object.keys(dialogue.names)){
+  const id=npc+'/client/activeTalk',pool=f.service.catalog().pools.find(pool=>pool.id===id);
+  assert.equal(pool.label,'玩家主动搭话');assert.deepEqual(pool.lines,[]);assert.equal(pool.trigger.probability,1);
+  const before=f.service.catalog().pools.find(pool=>pool.id===npc+'/client/smallTalk').lines;
+  assert.equal((await f.save(id,['主动搭话专用。'])).status,200);
+  assert.deepEqual(dialogue.bindClients(()=>f.service.overrides())[npc].activeTalk,['主动搭话专用。']);
+  assert.equal((await f.save(id,['修改后的专用回应。','新增回应。'])).status,200);
+  assert.deepEqual(dialogue.bindClients(()=>f.service.overrides())[npc].activeTalk,['修改后的专用回应。','新增回应。']);
+  assert.equal((await f.save(id,['主动搭话专用。'])).status,200);
+  assert.deepEqual(f.service.catalog().pools.find(pool=>pool.id===npc+'/client/smallTalk').lines,before);
+ }
+ f.restart();assert.deepEqual(dialogue.bindClients(()=>f.service.overrides()).duyi.activeTalk,['主动搭话专用。']);
+ await f.save('duyi/client/activeTalk',[]);assert.deepEqual(dialogue.bindClients(()=>f.service.overrides()).duyi.activeTalk,[]);
+});
+
 test('future bartenders have empty editor categories that can be populated independently',async t=>{
  const f=fixture(t),catalog=(await f.request()).data;
  assert.deepEqual(catalog.bartenders.slice(-2),[{id:'bicuillute',name:'碧翠鲁特'},{id:'guanjue',name:'观觉'}]);

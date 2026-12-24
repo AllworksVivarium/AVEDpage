@@ -256,6 +256,7 @@ for(const profile of Object.values(dialogueProfiles)){
  if(!profile.usualGreetings){const original=profile.usualGreeting;profile.usualGreetings=name=>[original(name)];}
  delete profile.usualGreeting;
  for(const key of ['pollutionGreetings','nightContainmentGreetings','albumTalk'])profile[key]??=[];
+ profile.activeTalk??=[];
  profile.containmentUsualGreetings??=()=>[];
 }
 for(const lines of Object.values(keptDrinkLines)){lines.real??=[];lines.anonymous??=[];}

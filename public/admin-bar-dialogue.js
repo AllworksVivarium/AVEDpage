@@ -17,7 +17,7 @@ function groupBarDialoguePools(pools){
   id,label,
   audiences:[['general','通用与员工'],['containment','收容物相关']].map(([audienceId,audienceLabel])=>({
    id:audienceId,label:audienceLabel,
-   pools:pools.filter(pool=>category(pool)===id&&(/containment/i.test(pool.key)?'containment':'general')===audienceId).sort((a,b)=>id==='entry'?order(a)-order(b):0)
+   pools:pools.filter(pool=>category(pool)===id&&(/containment/i.test(pool.key)?'containment':'general')===audienceId).sort((a,b)=>id==='entry'?order(a)-order(b):id==='chatter'?Number(b.key==='activeTalk')-Number(a.key==='activeTalk'):0)
   })).filter(audience=>audience.pools.length)
  })).filter(group=>group.audiences.length);
 }

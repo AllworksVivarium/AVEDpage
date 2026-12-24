@@ -9,6 +9,15 @@ vm.runInNewContext(source.slice(0,source.indexOf('async function renderBarDialog
 const group=context.groupBarDialoguePools;
 const flat=groups=>Array.from(groups).flatMap(group=>Array.from(group.audiences).flatMap(audience=>Array.from(audience.pools)));
 
+test('every bartender has a dedicated active-conversation editor first in ordinary chatter',()=>{
+ for(const npc of Object.keys(dialogue.names)){
+  const groups=group(dialogue.catalog.filter(pool=>pool.npc===npc));
+  const general=groups.find(group=>group.id==='chatter').audiences.find(audience=>audience.id==='general');
+  assert.equal(general.pools[0].id,npc+'/client/activeTalk');
+  assert.equal(flat(groups).filter(pool=>pool.key==='activeTalk').length,1);
+ }
+});
+
 test('canceling trigger confirmation restores the selection without issuing a save',async()=>{
  const handler=source.match(/triggerSelect.onchange=async\(\)=>\{([\s\S]*?)\n   \};/)[1];
  for(const confirmed of [false,true]){
