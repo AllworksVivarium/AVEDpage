@@ -24,9 +24,10 @@ function groupBarDialoguePools(pools){
 
 async function renderBarDialogueAdmin(){
  const data=await api('/api/admin/bar-dialogue'),panel=document.querySelector('#panel');
+ const placeholderHelp='<details data-admin-collapse open><summary>通用占位符</summary><ul>'+data.placeholders.map(item=>'<li><code>'+esc(item.token)+'</code>：'+esc(item.description)+'</li>').join('')+'</ul><p class="ui-help-note">所有台词分类均可使用；未列出的花括号内容保留原文。</p></details>';
  let selected=data.bartenders[0].id;
  const drafts=new Map(),dirty=new Set(),expandedGroups=new Map();
- panel.innerHTML='<section class="bar-dialogue-admin"><h3>调酒师文本</h3><label>调酒师<select data-dialogue-npc>'+data.bartenders.map(npc=>'<option value="'+esc(npc.id)+'">'+esc(npc.name)+'</option>').join('')+'</select></label><div data-dialogue-pools></div></section>';
+ panel.innerHTML='<section class="bar-dialogue-admin"><h3>调酒师文本</h3><label>调酒师<select data-dialogue-npc>'+data.bartenders.map(npc=>'<option value="'+esc(npc.id)+'">'+esc(npc.name)+'</option>').join('')+'</select></label>'+placeholderHelp+'<div data-dialogue-pools></div></section>';
  const root=panel.firstElementChild,list=root.querySelector('[data-dialogue-pools]');
  function rows(pool){return drafts.get(pool.id)??pool.lines.map(line=>({...line}));}
  function render(){

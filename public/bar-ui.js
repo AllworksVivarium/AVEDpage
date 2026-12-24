@@ -48,17 +48,23 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
  const tell=text=>{feedback.textContent=text;feedback.hidden=!text;};
  // Device-local time; greetings and chatter never enter the shared chat stream.
  const dialogueOverrides=()=>snapshot?.dialogueOverrides||{};
+ let dialogueEventValues={};
+ const getDialogueContext=()=>({...snapshot?.dialogueVariables,'{真名}':snapshot?.dialogueVariables?.['{真名}']||getUser()?.name,'{饮品名}':drinks.find(drink=>drink.id===snapshot?.myDrink?.drinkId)?.name,'{常喝饮品名}':snapshot?.regularDrink?.name,'{其她客人}':snapshot?.guests?.find(guest=>guest.employeeId!==snapshot.selfId)?.alias,...dialogueEventValues});
  const triggerRolls=AVEDBarDialogue.createTriggerRolls(()=>snapshot?.dialogueTriggerSettings||{});
- const serverDialogue=AVEDBarDialogue.bindServers(dialogueOverrides,triggerRolls);
- const dialogueProfiles=AVEDBarDialogue.bindClients(dialogueOverrides,triggerRolls);
- const keptDrinkLines=AVEDBarDialogue.bindKept(dialogueOverrides,triggerRolls);
+ const serverDialogue=AVEDBarDialogue.bindServers(dialogueOverrides,triggerRolls,getDialogueContext);
+ const dialogueProfiles=AVEDBarDialogue.bindClients(dialogueOverrides,triggerRolls,getDialogueContext);
+ const keptDrinkLines=AVEDBarDialogue.bindKept(dialogueOverrides,triggerRolls,getDialogueContext);
  let lastGreeting='',lastChatter='';
  function pickLine(lines,last){if(!lines.length)return '';const pool=lines.filter(line=>!line||line!==last);return pool[Math.floor(Math.random()*pool.length)]??lines[0];}
  function pickSpeech(ordinary,special,last,{exclusive=false}={}){const containment=!!special.length&&(exclusive||!ordinary.length||Math.random()<2/3),text=pickLine(containment?special:ordinary,last);return {text,containment};}
  function keptDrinkSpeech(item){triggerRolls.begin();
-  const lines=keptDrinkLines[snapshot?.npc.id];if(!lines)return '';
-  const pool=item.recipientMode==='public'?lines.public:[...lines.direct,...(item.recipientMode==='real'?lines.real||[]:[]),...(item.senderMode==='anonymous'?lines.anonymous||[]:[])];
-  return pickLine(pool,'').replaceAll('{留酒人}',item.senderName||'有人');
+  const previous=dialogueEventValues;
+  dialogueEventValues={...previous,'{留酒人}':item.senderName,'{饮品名}':drinks.find(drink=>drink.id===item.drinkId)?.name};
+  try{
+   const lines=keptDrinkLines[snapshot?.npc.id];if(!lines)return '';
+   const pool=item.recipientMode==='public'?lines.public:[...lines.direct,...(item.recipientMode==='real'?lines.real||[]:[]),...(item.senderMode==='anonymous'?lines.anonymous||[]:[])];
+   return pickLine(pool,'');
+  }finally{dialogueEventValues=previous;}
  }
  function showPendingKeptDrink(){
   if(!welcomeFinished||!open||document.hidden||document.querySelector('dialog[open]')||!snapshot?.npc||!$('[data-bar-bubble]').hidden)return false;

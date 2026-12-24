@@ -264,12 +264,27 @@ const conditions={crowd:'场上至少四人',alcohol:'持有尚未喝完的酒�
 const redConditions=new Set(['containmentPresent','employeeWithContainmentPresent','selfContainment']);
 const defaults={client:dialogueProfiles,kept:keptDrinkLines,server:bartenderProfiles,duyi:duyiLines,water:duyiWaterLines};
 const names={'jiang-zhengyi':'蔣正一',waer:'德兰·瓦尔',afulei:'阿芙蕾',duyi:'独一',bicuillute:'碧翠鲁特',guanjue:'观觉'};
+const placeholders=[
+ {token:'{真名}',description:'当前玩家真名；未填写时用“客人”。',fallback:'客人'},
+ {token:'{饮品名}',description:'本次操作的饮品，平时取当前饮品；没有时用“饮品”。',fallback:'饮品'},
+ {token:'{常喝饮品名}',description:'玩家常喝的饮品；没有时用“常喝的饮品”。',fallback:'常喝的饮品'},
+ {token:'{其她客人}',description:'其他客人的匿名称呼；没有时用“其他客人”。',fallback:'其他客人'},
+ {token:'{瓶数}',description:'连续购买矿泉水的瓶数，没有时为0。',fallback:0},
+ {token:'{留酒人}',description:'留酒时使用的署名，匿名仍保持匿名；没有时用“有人”。',fallback:'有人'}
+];
+const placeholderByToken=new Map(placeholders.map(item=>[item.token,item]));
+function renderText(text,values={}){
+ return text.replace(/\{[^{}]+\}/g,token=>{
+  const descriptor=placeholderByToken.get(token);if(!descriptor)return token;
+  const value=values[token];return String(value===undefined||value===null||value===''?descriptor.fallback:value);
+ });
+}
 const params=(scope,key)=>scope==='water'?['{瓶数}']:scope==='kept'?[]:key==='containmentRegularNamed'?['{饮品名}','{真名}']:key==='repeatRival'?['{其她客人}']:['{饮品名}'];
 const array=value=>typeof value==='string'?[value]:value;
 const poolId=(npc,scope,key)=>npc+'/'+scope+'/'+key;
 function descriptors(){
  const result=[];
- function add(npc,scope,key,value){const tokens=params(scope,key),lines=array(typeof value==='function'?value(...tokens):value);result.push({id:poolId(npc,scope,key),npc,scope,key,lines:lines.map((text,index)=>({id:'default-'+index,text})),variables:[...new Set([...(typeof value==='function'?tokens:scope==='kept'?['{留酒人}']:[]),...lines.flatMap(line=>line.match(/\{[^{}]+\}/g)||[])])]});}
+ function add(npc,scope,key,value){const tokens=params(scope,key),lines=array(typeof value==='function'?value(...tokens):value);result.push({id:poolId(npc,scope,key),npc,scope,key,lines:lines.map((text,index)=>({id:'default-'+index,text})),variables:placeholders.map(item=>item.token)});}
  for(const npc of Object.keys(names)){
   const profile=dialogueProfiles[npc];
   for(const [key,value] of Object.entries(profile)){
@@ -298,26 +313,26 @@ function createTriggerRolls(getSettings,random=Math.random){
  allow.begin=()=>{decisions=new Map();};return allow;
 }
 function triggerEntries(npc,scope,key,getOverrides,allow){const lines=entries(npc,scope,key,getOverrides);return lines.length&&allow&&!allow(poolId(npc,scope,key))?[{id:'silence',text:''}]:lines;}
-function bindGroup(npc,scope,source,getOverrides,allow){
+function bindGroup(npc,scope,source,getOverrides,allow,getContext){
  const output={};
  for(const [key,value] of Object.entries(source)){
   if(!byId.has(poolId(npc,scope,key))){output[key]=value;continue;}
-  const read=(...args)=>triggerEntries(npc,scope,key,getOverrides,allow).map(item=>{let text=item.text;const tokens=params(scope,key);return text.replace(/\{[^{}]+\}/g,token=>{const index=tokens.indexOf(token);return index>=0&&args[index]!==undefined?String(args[index]):token;});});
+  const read=(...args)=>triggerEntries(npc,scope,key,getOverrides,allow).map(item=>{const tokens=params(scope,key);if(getContext){const values=Object.fromEntries(tokens.flatMap((token,index)=>args[index]===undefined?[]:[[token,args[index]]]));return renderText(item.text,{...getContext(),...values});}return item.text.replace(/\{[^{}]+\}/g,token=>{const index=tokens.indexOf(token);return index>=0&&args[index]!==undefined?String(args[index]):token;});});
   if(typeof value==='function')output[key]=read;else Object.defineProperty(output,key,{enumerable:true,get:read});
  }
  return output;
 }
-function bindClients(getOverrides,allow){
+function bindClients(getOverrides,allow,getContext){
  return Object.fromEntries(Object.entries(dialogueProfiles).map(([npc,source])=>{
-  const profile=bindGroup(npc,'client',source,getOverrides,allow);
-  profile.greetings=source.greetings.map(slot=>({from:slot.from,to:slot.to,get lines(){return triggerEntries(npc,'client','greetings.'+slot.from,getOverrides,allow).map(item=>item.text);}}));
-  Object.defineProperty(profile,'conditionalTalk',{enumerable:true,configurable:true,get(){return catalog.filter(item=>item.npc===npc&&item.scope==='client'&&item.key.startsWith('conditional.')).flatMap(item=>triggerEntries(npc,'client',item.key,getOverrides,allow).map(line=>({when:item.key.split('.')[1],red:item.key.endsWith('.red'),line:line.text})));}});
+  const profile=bindGroup(npc,'client',source,getOverrides,allow,getContext);
+  profile.greetings=source.greetings.map(slot=>({from:slot.from,to:slot.to,get lines(){return triggerEntries(npc,'client','greetings.'+slot.from,getOverrides,allow).map(item=>getContext?renderText(item.text,getContext()):item.text);}}));
+  Object.defineProperty(profile,'conditionalTalk',{enumerable:true,configurable:true,get(){return catalog.filter(item=>item.npc===npc&&item.scope==='client'&&item.key.startsWith('conditional.')).flatMap(item=>triggerEntries(npc,'client',item.key,getOverrides,allow).map(line=>({when:item.key.split('.')[1],red:item.key.endsWith('.red'),line:getContext?renderText(line.text,getContext()):line.text})));}});
   return [npc,profile];
  }));
 }
-function bindServers(getOverrides,allow){return Object.fromEntries(Object.entries(bartenderProfiles).map(([npc,profile])=>[npc,{...profile,lines:bindGroup(npc,'server',profile.lines,getOverrides,allow)}]));}
-function bindKept(getOverrides,allow){return Object.fromEntries(Object.entries(keptDrinkLines).map(([npc,lines])=>[npc,bindGroup(npc,'kept',lines,getOverrides,allow)]));}
-function originalLine(npc,scope,key,text,getOverrides){const item=entries(npc,scope,key,getOverrides).find(item=>item.text===text);return item&&byId.get(poolId(npc,scope,key))?.lines.find(line=>line.id===item.id)?.text;}
-const api={defaults,names,conditions,catalog,bindGroup,bindClients,bindServers,bindKept,originalLine,triggerDefault,createTriggerRolls,legacyWaterExtra,legacyCoasterTalk};
+function bindServers(getOverrides,allow,getContext){return Object.fromEntries(Object.entries(bartenderProfiles).map(([npc,profile])=>[npc,{...profile,lines:bindGroup(npc,'server',profile.lines,getOverrides,allow,getContext)}]));}
+function bindKept(getOverrides,allow,getContext){return Object.fromEntries(Object.entries(keptDrinkLines).map(([npc,lines])=>[npc,bindGroup(npc,'kept',lines,getOverrides,allow,getContext)]));}
+function originalLine(npc,scope,key,text,getOverrides,getContext){const item=entries(npc,scope,key,getOverrides).find(item=>item.text===text||getContext&&renderText(item.text,getContext())===text);return item&&byId.get(poolId(npc,scope,key))?.lines.find(line=>line.id===item.id)?.text;}
+const api={defaults,names,conditions,catalog,bindGroup,bindClients,bindServers,bindKept,originalLine,triggerDefault,createTriggerRolls,legacyWaterExtra,legacyCoasterTalk,placeholders,renderText};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AVEDBarDialogue=api;
 })(globalThis);

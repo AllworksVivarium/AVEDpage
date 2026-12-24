@@ -51,7 +51,7 @@ export function installBarDialogue({db,send,readBody,requireAdmin,onChange=()=>{
  const overrides=()=>Object.fromEntries(Object.entries(saved).filter(([id])=>allowed.has(id)).map(([id,row])=>[id,row.lines]));
  const settings=()=>Object.fromEntries(Object.entries(triggers).map(([id,row])=>[id,row.probability]));
  const trigger=id=>({probability:triggers[id]?.probability??dialogue.triggerDefault(id),revision:triggers[id]?.revision??0});
- const catalog=()=>({bartenders:Object.entries(dialogue.names).map(([id,name])=>({id,name})),pools:dialogue.catalog.map(item=>({...item,label:label(item),lines:saved[item.id]?.lines??item.lines,revision:saved[item.id]?.revision??0,trigger:trigger(item.id)}))});
+ const catalog=()=>({placeholders:dialogue.placeholders,bartenders:Object.entries(dialogue.names).map(([id,name])=>({id,name})),pools:dialogue.catalog.map(item=>({...item,label:label(item),lines:saved[item.id]?.lines??item.lines,revision:saved[item.id]?.revision??0,trigger:trigger(item.id)}))});
  return {overrides,settings,catalog,async handle(req,res,url){
   if(url.pathname!=='/api/admin/bar-dialogue')return false;
   if(!requireAdmin(req,res))return true;

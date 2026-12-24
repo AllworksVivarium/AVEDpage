@@ -54,7 +54,12 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
  const triggerContext=new AsyncLocalStorage();
  const allow=id=>triggerContext.getStore()?.(id)??true;
  const viewProfiles=dialogueData.bindServers(()=>dialogue.overrides());
- const bartenderProfiles=dialogueData.bindServers(()=>dialogue.overrides(),allow);
+ const getDialogueContext=()=>{
+  const context=triggerContext.getStore();if(!context?.employeeId)return {};
+  context.variables??=dialogueVariables(context.employeeId);
+  return {...context.variables,...context.eventValues};
+ };
+ const bartenderProfiles=dialogueData.bindServers(()=>dialogue.overrides(),allow,getDialogueContext);
  const preferences=installBarPreferences({db,clock});
  const streams=new Map(),lastChat=new Map();
  const iso=()=>new Date(clock()).toISOString();
@@ -64,7 +69,12 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
  const pouring=installBarPouring({db,clock,preferences,drinking});
  const hospitality=installBarHospitality({db,clock,dayFor:barDay,name,isOnline:id=>[...streams.values()].some(client=>client.id===id),balanceFor,recordLedger,drinking});
  const extras=installBarExtras({db,clock,dayFor:barDay,name,balanceFor,recordLedger,drinking,isContainment,getMusic});
- const duyi=installDuyiDialogue({db,clock,recordLedger,lines:bartenderProfiles.duyi.lines,water:dialogueData.bindGroup('duyi','water',dialogueData.defaults.water,()=>dialogue.overrides(),allow),managedProbability:true,originalLine:(key,text)=>dialogueData.originalLine('duyi','server',key,text,()=>dialogue.overrides())});
+ const waterCountQuery=db.prepare("SELECT COUNT(*) AS count FROM bar_orders WHERE employee_id=? AND drink_id='mineral-water' AND id>COALESCE((SELECT MAX(id) FROM bar_orders WHERE employee_id=? AND drink_id<>'mineral-water'),0)");
+ function dialogueVariables(id,{order=currentOrder(id),regular=extras.usual(id),storedDrinks=extras.personal(id),guests}={}){
+  const other=guests?.find(guest=>guest.employeeId!==id),otherId=[...streams.values()].find(client=>client.id!==id)?.id;
+  return {'{真名}':db.prepare('SELECT display_name FROM employees WHERE id=?').get(id)?.display_name,'{饮品名}':barDrinks.find(drink=>drink.id===order?.drinkId)?.name,'{常喝饮品名}':regular?.name,'{其她客人}':other?.alias||(otherId?name(otherId):undefined),'{瓶数}':waterCountQuery.get(id,id).count,'{留酒人}':storedDrinks.items.find(item=>item.direction==='incoming'&&item.status==='pending')?.senderName};
+ }
+ const duyi=installDuyiDialogue({db,clock,recordLedger,lines:bartenderProfiles.duyi.lines,water:dialogueData.bindGroup('duyi','water',dialogueData.defaults.water,()=>dialogue.overrides(),allow,getDialogueContext),managedProbability:true,originalLine:(key,text)=>dialogueData.originalLine('duyi','server',key,text,()=>dialogue.overrides(),getDialogueContext)});
  const jiangTouches=new Map();
  function jiangTouch(employeeId,requestId){if(typeof requestId!=='string'||!/^[a-f0-9-]{36}$/.test(requestId))throw Error('触碰操作无效。');let entry=jiangTouches.get(employeeId);if(!entry){entry={count:0,requests:new Map()};jiangTouches.set(employeeId,entry);}if(entry.requests.has(requestId))return entry.requests.get(requestId);entry.count++;const lines=bartenderProfiles['jiang-zhengyi'].lines,line=entry.count===1?pickLine(lines.touchFirst):pickLine(entry.count>8?lines.touchMany:lines.touchRepeat);entry.requests.set(requestId,line);if(entry.requests.size>100)entry.requests.delete(entry.requests.keys().next().value);return line;}
  const cheers=createBarCheers({db,clock,dayFor:barDay,name,currentOrder,currentGlass:id=>preferences.get(id).glassId,isOnline:id=>[...streams.values()].some(client=>client.id===id)});
@@ -84,7 +94,7 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
  }
  const nameFlags=invite=>({...invite,senderIsContainment:isContainment(invite.senderId),recipientIsContainment:isContainment(invite.recipientId)});
  const hospitalityState=id=>{const personal=hospitality.personal(id);return {...personal,gifts:personal.gifts.map(gift=>{const marked=nameFlags(gift),{senderId,recipientId,...safe}=marked;return {...safe,direction:recipientId===id?'incoming':'outgoing'};}),lastRound:personal.lastRound?withIdentity(personal.lastRound):null};};
- const state=(id,common=shared())=>{const storedDrinks=extras.personal(id);return {...common,npc:bartenderFor(id),bartenderOptions:selectableBartenderIds.map(key=>({id:key,name:bartenderProfiles[key].name})),futureBartenders:['bicuillute','guanjue'].map(key=>({id:key,name:bartenderProfiles[key].name,ready:false})),selfId:id,selfIsContainment:isContainment(id),myDrink:currentOrder(id,common.day),balance:balanceFor(id),hospitality:hospitalityState(id),storedDrinks,regularDrink:extras.usual(id),hasCoasterMessages:!!db.prepare('SELECT 1 FROM bar_coasters WHERE updated_at>=? LIMIT 1').get(clock()-30*DAY),cheersInvites:cheers.personal(id).map(nameFlags),barPreferences:preferences.get(id),drinking:drinking.status(id)};};
+ const state=(id,common=shared())=>{const storedDrinks=extras.personal(id),order=currentOrder(id,common.day),regular=extras.usual(id);return {...common,dialogueVariables:dialogueVariables(id,{order,regular,storedDrinks,guests:common.guests}),npc:bartenderFor(id),bartenderOptions:selectableBartenderIds.map(key=>({id:key,name:bartenderProfiles[key].name})),futureBartenders:['bicuillute','guanjue'].map(key=>({id:key,name:bartenderProfiles[key].name,ready:false})),selfId:id,selfIsContainment:isContainment(id),myDrink:order,balance:balanceFor(id),hospitality:hospitalityState(id),storedDrinks,regularDrink:regular,hasCoasterMessages:!!db.prepare('SELECT 1 FROM bar_coasters WHERE updated_at>=? LIMIT 1').get(clock()-30*DAY),cheersInvites:cheers.personal(id).map(nameFlags),barPreferences:preferences.get(id),drinking:drinking.status(id)};};
  const online=id=>[...streams.values()].some(client=>client.id===id);
  function detach(response){const client=streams.get(response);if(!client)return false;streams.delete(response);if(!online(client.id)){drinking.seen(client.id,{force:true});duyi.resetTouch(client.id);jiangTouches.delete(client.id);}return true;}
  function emit(response,data){if(response.destroyed||response.writableLength>262144){detach(response);response.destroy();return;}response.write('event: bar\ndata: '+JSON.stringify(data)+'\n\n');}
@@ -99,9 +109,10 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
   const storedReply=path.match(/^\/api\/player\/bar\/kept-drinks\/([1-9]\d{0,14})$/);
  if(!['/api/player/bar/notifications','/api/player/bar','/api/player/bar/events','/api/player/bar/orders','/api/player/bar/messages','/api/player/bar/cheers','/api/player/bar/preferences','/api/player/bar/bartender','/api/player/bar/touch','/api/player/bar/stow-drink','/api/player/bar/pour','/api/player/bar/sip','/api/player/bar/coaster','/api/player/bar/ranking','/api/player/bar/gifts','/api/player/bar/rounds','/api/player/bar/contacts','/api/player/bar/kept-drinks','/api/player/bar/jukebox'].includes(path)&&!cheersReply&&!hospitalityReply&&!storedReply){send(res,404,{error:'未找到酒吧接口。'});return true;}
   const actor=requireEmployee(req,res);if(!actor)return true;
+  triggerContext.getStore().employeeId=actor.id;
   try{
    if(path==='/api/player/bar/bartender'&&req.method==='POST'){const data=await readBody(req);if(!selectableBartenderIds.includes(data?.bartenderId))throw Error('请选择有效的调酒师。');db.prepare('INSERT INTO bar_bartender_choices(employee_id,block_key,bartender_id) VALUES(?,?,?) ON CONFLICT(employee_id) DO UPDATE SET block_key=excluded.block_key,bartender_id=excluded.bartender_id').run(actor.id,barScheduleAt(clock()).blockKey,data.bartenderId);send(res,200,state(actor.id));broadcast();return true;}
-   if(path==='/api/player/bar/touch'&&req.method==='POST'){const npc=bartenderFor(actor.id);if(!['duyi','jiang-zhengyi'].includes(npc.id))throw Error('当前调酒师不支持触碰台词。');const data=await readBody(req),spoken=npc.id==='duyi'?duyi.touch({employeeId:actor.id,part:data.part,requestId:data.requestId}):{text:jiangTouch(actor.id,data.requestId),charge:0};send(res,200,{...state(actor.id),bartenderLine:spoken.text,touchCharge:spoken.charge,bartenderNotice:npc.id==='jiang-zhengyi'&&['你是哪个部门的？员工编号给我。','……..？……我会联系你的部长。'].includes(dialogueData.originalLine(npc.id,'server','touchMany',spoken.text,()=>dialogue.overrides()))});broadcast();return true;}
+   if(path==='/api/player/bar/touch'&&req.method==='POST'){const npc=bartenderFor(actor.id);if(!['duyi','jiang-zhengyi'].includes(npc.id))throw Error('当前调酒师不支持触碰台词。');const data=await readBody(req),spoken=npc.id==='duyi'?duyi.touch({employeeId:actor.id,part:data.part,requestId:data.requestId}):{text:jiangTouch(actor.id,data.requestId),charge:0};send(res,200,{...state(actor.id),bartenderLine:spoken.text,touchCharge:spoken.charge,bartenderNotice:npc.id==='jiang-zhengyi'&&['你是哪个部门的？员工编号给我。','……..？……我会联系你的部长。'].includes(dialogueData.originalLine(npc.id,'server','touchMany',spoken.text,()=>dialogue.overrides(),getDialogueContext))});broadcast();return true;}
    if(path==='/api/player/bar/stow-drink'&&req.method==='POST'){
     const data=await readBody(req);if(!Number.isSafeInteger(data.orderId)||typeof data.requestId!=='string'||!/^[a-f0-9-]{36}$/.test(data.requestId))throw Error('请选择要收起的饮品。');
     const old=db.prepare('SELECT order_id AS orderId FROM bar_stowed_drinks WHERE employee_id=? AND request_key=?').get(actor.id,data.requestId);
@@ -121,6 +132,7 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
    }
    if(path==='/api/player/bar/sip'&&req.method==='POST'){
     const before=currentOrder(actor.id),npc=bartenderFor(actor.id),priorBoard=['waer','duyi'].includes(npc.id)?drinking.leaderboard().items:null,result=drinking.sip(actor,await readBody(req)),after=currentOrder(actor.id),finished=before?.remainingMl>0&&after?.remainingMl===0&&before.id===after.id,lines=bartenderProfiles[npc.id]?.lines;
+    triggerContext.getStore().eventValues={'{饮品名}':barDrinks.find(drink=>drink.id===before?.drinkId)?.name};
     const strength=barDrinks.find(drink=>drink.id===before?.drinkId)?.serving?.strength||0,selfPaid=finished&&db.prepare('SELECT COALESCE(payer_id,employee_id) AS payerId FROM bar_orders WHERE id=?').get(before.id)?.payerId===actor.id;
     let spoken=selfPaid&&npc.id==='duyi'?duyi.finished({employeeId:actor.id,orderId:before.id,drinkId:before.drinkId,drinkName:barDrinks.find(drink=>drink.id===before.drinkId)?.name||'饮品',otherGuests:shared().guests.filter(guest=>guest.employeeId!==actor.id),topDrinkers:leaderboard().items.slice(0,3)}):selfPaid?{text:pickLine(strength>0?lines?.finishedAlcohol||lines?.finished:lines?.finished)}:null,containmentLine=false;
     if(finished&&npc.id==='afulei'){const contained=isContainment(actor.id),line=pickLine([...lines.finished,...(strength>0?lines.finishedAlcohol:[]),...(contained?lines.containmentFinished:[])]);spoken={text:line};containmentLine=contained&&lines.containmentFinished.includes(line);}
