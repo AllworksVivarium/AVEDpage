@@ -13,6 +13,12 @@ test('two authenticated bar clients receive real presence, poured amounts, drink
  const admin=await login('系统管理员');for(const username of ['bar-one','bar-two'])assert.equal((await request(admin,'/api/admin/employees',{username,password,displayName:username,initialBalance:10000})).status,201);
  const first=await login('Bar-one'),second=await login('Bar-two');
  assert.equal((await fetch(base+'/api/player/bar')).status,401);
+ const dialogueAdmin=await request(admin,'/api/admin/bar-dialogue');assert.equal(dialogueAdmin.status,200);
+ assert.equal((await request(first,'/api/admin/bar-dialogue')).status,403);
+ const textPool=dialogueAdmin.data.pools.find(pool=>pool.id==='jiang-zhengyi/server/touchFirst');
+ const textSaved=await fetch(base+'/api/admin/bar-dialogue',{method:'PUT',headers:{cookie:admin,origin:base,'content-type':'application/json'},body:JSON.stringify({poolId:textPool.id,revision:textPool.revision,lines:[{id:textPool.lines[0].id,text:'HTTP 保存的触碰文本。'}]})});assert.equal(textSaved.status,200);
+ await request(first,'/api/player/bar/bartender',{bartenderId:'jiang-zhengyi'});
+ assert.equal((await request(first,'/api/player/bar/touch',{part:'head',requestId:'12345678-1234-1234-1234-123456789012'})).data.bartenderLine,'HTTP 保存的触碰文本。');
  const musicAdmin=(await request(admin,'/api/admin/bar-music'));assert.equal(musicAdmin.status,200);assert.ok(Array.isArray(musicAdmin.data.items));
  assert.equal((await request(first,'/api/admin/bar-music')).status,403);
  const linked=await request(admin,'/api/admin/bar-music',{title:'测试曲目',url:'https://example.com/music.mp3'});assert.equal(linked.status,201);

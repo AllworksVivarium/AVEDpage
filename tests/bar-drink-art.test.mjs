@@ -104,8 +104,9 @@ test('all author sprites use native vessels; separate glasses match spirits and 
   const file=fileURLToPath(new URL('../public'+drink.image,import.meta.url)),meta=await sharp(file).metadata();assert.deepEqual([meta.width,meta.height,meta.hasAlpha],[drink.width,drink.height,true]);
   const recipe=servingRecipe(drink.id);assert.ok(recipe.strength>0);assert.equal(art.canPour(drink),drink.pourable);
   const serving={id:101,volumeMl:recipe.volume,remainingMl:recipe.volume,bottleMl:recipe.volume,glassMl:0,drinkFrom:'bottle'};
-  const native=art.render(drink,serving,m,String,1,drink.name);assert.ok(native.includes(drink.image));assert.ok(native.includes('bar-drink-liquid'));assert.ok(native.includes('data-sip-motion'));
-  const empty=art.render(drink,{...serving,remainingMl:0,bottleMl:0},m,String,1,drink.name);assert.ok(empty.includes('clip-path:inset(100%'));
+  const opaque=drink.id==='moscow-mule';
+  const native=art.render(drink,serving,m,String,1,drink.name);assert.ok(native.includes(drink.image));assert.equal(native.includes('bar-drink-liquid'),!opaque);assert.ok(native.includes('data-sip-motion'));
+  const empty=art.render(drink,{...serving,remainingMl:0,bottleMl:0},m,String,1,drink.name);assert.equal(empty.includes('clip-path:inset(100%'),!opaque);
   for(const glassId of ['highball','beer-mug']){
    const html=art.render(drink,{...serving,bottleMl:drink.pourable?0:recipe.volume,glassMl:drink.pourable?recipe.volume:0,drinkFrom:drink.pourable?'glass':'bottle'},m,String,1,drink.name,{glassId});
    assert.equal((html.match(/data-sip-motion/g)||[]).length,1);assert.equal((html.match(/data-drink-motion/g)||[]).length,1);
@@ -116,6 +117,41 @@ test('all author sprites use native vessels; separate glasses match spirits and 
  }
  const jelly=barDrinks.find(d=>d.id==='energy-jelly');assert.equal(art.canPour(jelly),false);
  const html=art.render(jelly,{id:2,volumeMl:180,remainingMl:180,bottleMl:180,glassMl:0,drinkFrom:'bottle'},m,String,1,jelly.name,{glassId:'highball'});assert.ok(html.includes('data-vessel="glass"'));assert.match(html,/data-vessel="glass"[^>]*data-fill-ratio="0"/);
+});
+
+test('opaque Moscow Mule keeps its original cup artwork while consumption and sip motion remain accurate',()=>{
+ const window={};vm.runInNewContext(readFileSync(new URL('../public/bar-drink-art.js',import.meta.url),'utf8'),{window});
+ const drink=barDrinks.find(drink=>drink.id==='moscow-mule'),m={width:44,height:44,fullWidth:64,fullHeight:64,x:-10,y:-16};
+ for(const remainingMl of [250,187.5,125,62.5,0]){
+  const html=window.AVEDBarDrinkArt.render(drink,{id:1,volumeMl:250,remainingMl,bottleMl:remainingMl,glassMl:0,drinkFrom:'bottle'},m,String,1,drink.name);
+  assert.ok(html.includes(drink.image));assert.ok(!html.includes('bar-drink-liquid'));assert.ok(!html.includes('clip-path:inset'));
+  assert.ok(html.includes('data-fill-ratio="'+remainingMl/250+'"'));assert.ok(html.includes('data-sip-motion'));assert.ok(html.includes('data-drink-motion'));
+ }
+});
+
+test('citrus floating garnishes disappear together on the first sip and leave a transparent empty cup; rim-mounted garnishes stay',async()=>{
+ const window={};vm.runInNewContext(readFileSync(new URL('../public/bar-drink-art.js',import.meta.url),'utf8'),{window});
+ const m={width:40,height:80,fullWidth:40,fullHeight:80,x:0,y:0};
+ async function pixels(id,remainingMl){
+  const drink=barDrinks.find(drink=>drink.id===id),html=window.AVEDBarDrinkArt.render(drink,{id:1,volumeMl:250,remainingMl,bottleMl:remainingMl,glassMl:0,drinkFrom:'bottle'},m,String,1,drink.name);
+  const encoded=readFileSync(fileURLToPath(new URL('../public'+drink.image,import.meta.url))).toString('base64');
+  const level=Number(html.match(/bar-drink-liquid" style="clip-path:inset\(([\d.]+)%/)[1]),box=drink.contentBox,y=box[1]+box[3]*level/100;
+  const layers=[...html.matchAll(/<svg[^>]*>([\s\S]*?)<\/svg>/g)].map((match,index)=>index===1?'<g clip-path="url(#test-level)">'+match[1]+'</g>':match[1]);
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><defs><clipPath id="test-level"><rect x="0" y="'+y+'" width="32" height="'+Math.max(0,32-y)+'"/></clipPath></defs>'+layers.join('').replaceAll(drink.image,'data:image/png;base64,'+encoded)+'</svg>';
+  const data=await sharp(Buffer.from(svg)).ensureAlpha().raw().toBuffer();
+  return {html,data,at:(x,y)=>[...data.slice((y*32+x)*4,(y*32+x)*4+4)]};
+ }
+ const full=await pixels('citrus-vodka-tonic',250),first=await pixels('citrus-vodka-tonic',187.5),empty=await pixels('citrus-vodka-tonic',0);
+ assert.ok(full.html.includes('bar-drink-floating-garnish'));assert.ok(!first.html.includes('bar-drink-floating-garnish'));assert.ok(!empty.html.includes('bar-drink-floating-garnish'));
+ assert.ok(full.at(21,2)[3]>0);assert.ok(full.at(18,10)[0]>full.at(18,10)[1]*2);
+ for(const frame of [first,empty]){
+  for(let y=0;y<7;y++)for(let x=0;x<32;x++)assert.equal(frame.at(x,y)[3],0,'no garnish should remain above the rim');
+  assert.ok(frame.at(18,10)[3]<60,'the lower cherry must disappear with the upper decoration');
+  assert.deepEqual(frame.at(10,15),full.at(10,15),'the cup wall remains intact');
+ }
+ assert.ok(empty.at(15,20)[3]<60,'only transparent cup interior remains when empty');
+ const rimFull=await pixels('tequila-sunrise',250),rimEmpty=await pixels('tequila-sunrise',0);
+ assert.deepEqual(rimEmpty.at(22,4),rimFull.at(22,4));assert.ok(rimEmpty.at(22,4)[3]>0);
 });
 
 test('new paid variants inherit beer foam and highball ice without adding either to coffee',()=>{

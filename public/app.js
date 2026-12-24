@@ -337,6 +337,7 @@ async function renderTab(tab) {
   try {
     if(tab === 'forumAdmin')await renderForumAdmin();
     else if(tab === 'lifeAdmin')await renderLifeAdmin();
+    else if(tab === 'barDialogue')await renderBarDialogueAdmin();
     else if(tab === 'barMusic')await renderBarMusicAdmin();
     else if(tab === 'ads')await renderAdsAdmin();
     else if(tab === 'robots')await renderCompanyRobots();

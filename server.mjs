@@ -299,7 +299,7 @@ const intrusionTimer=setInterval(()=>payrollIntrusion.runAutomatic(),30000);intr
 captureStockAssets=ids=>playerService.captureStockAssets(ids);captureStockAssets();
 const achievementAlerts=installAchievementAlerts({db,send,readBody,requireEmployee,sessionEmployee});
 const barMusic=installBarMusic({db,send,readBody,requireEmployee,requireAdmin,dataDir,onChange:()=>bar.refresh()});
-const bar=installBar({db,send,readBody,requireEmployee,sessionEmployee,balanceFor,recordLedger,isContainment:isPlayerContainment,getMusic:()=>barMusic.playlist()});
+const bar=installBar({db,send,readBody,requireAdmin,requireEmployee,sessionEmployee,balanceFor,recordLedger,isContainment:isPlayerContainment,getMusic:()=>barMusic.playlist()});
 const derby=installDerby({db,send,readBody,requireEmployee,sessionEmployee,balanceFor,recordLedger,highlights,companyRobots,gameTax});
 const community=installCommunity({db,send,readBody,requireEmployee,requireAdmin,publicProfile,balanceFor,log:playerService.log});
 const lifeSupportTimer=setInterval(()=>{try{community.tickLife();}catch(error){console.error('Life support:',error.message);}},60000);lifeSupportTimer.unref();
