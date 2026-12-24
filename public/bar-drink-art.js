@@ -110,8 +110,8 @@ window.AVEDBarDrinkArt=(()=>{
    const box=boxes[index],x=(contact-bounds.left)/sx,y=(box.top+box.height*Number(cup.dataset.rim||.12)-bounds.top)/sy,ink=cup.closest('.bar-glass').classList.contains('own')?cup.dataset.splashColor:'#b9aea0';
    if(cup.dataset.fillRatio==='0')continue;
    for(let i=0;i<4;i++){
-    const drop=document.createElement('i'),direction=index%2?-1:1,dx=[-9,-4,5,10][i]*direction,rise=[7,12,10,6][i];drop.className='bar-pixel-splash';drop.setAttribute('aria-hidden','true');drop.style.cssText=`left:${Math.round(x)}px;top:${Math.round(y)}px;background:${ink||'#ddc9a4'};width:${i%3===0?2:1}px;height:${i%2?2:1}px`;layer.append(drop);
-    const animation=drop.animate([{transform:'translate(0,0)',opacity:.8},{transform:`translate(${Math.round(dx*.6)}px,${-rise}px)`,opacity:.9,offset:.5},{transform:`translate(${dx}px,3px)`,opacity:0}],{duration:420+i*25,easing:'steps(6,end)'});animation.onfinish=animation.oncancel=()=>drop.remove();
+    const drop=document.createElement('i'),direction=index%2?-1:1,dx=[-12,-6,7,14][i]*direction,rise=[10,18,15,9][i];drop.className='bar-pixel-splash';drop.setAttribute('aria-hidden','true');drop.style.cssText=`left:${Math.round(x)}px;top:${Math.round(y)}px;background:${ink||'#ddc9a4'};width:${i%3===0?3:2}px;height:${i%2?3:2}px`;layer.append(drop);
+    const animation=drop.animate([{transform:'translate(0,0)',opacity:.8},{transform:`translate(${Math.round(dx*.6)}px,${-rise}px)`,opacity:.9,offset:.5},{transform:`translate(${dx}px,3px)`,opacity:0}],{duration:480+i*25,easing:'steps(6,end)'});animation.onfinish=animation.oncancel=()=>drop.remove();
    }
   }
  }

@@ -11,6 +11,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
  const $=selector=>root.querySelector(selector),menu=$('.bar-menu-dialog'),log=$('[data-bar-log]'),messages=$('[data-bar-messages]'),feedback=$('[data-bar-feedback]');
  let open=false,version=0,source=null,snapshot=null,drinks=[],activeGroup=null,returnHash='#/profile',welcomeTimer=0,giftTimer=0,bubbleTimer=0,chatterTimer=0,pendingChatter=false,jiangNoticeAt=null,olderBusy=false,nextBefore=null,paginationStarted=false,selection=null,buying=false,pendingOrder=null,chatBusy=false,layout='',duyiBigCup=false,welcomeShown=false,welcomeFinished=false,lastAlbumTrack=null,currentMusicTrack=null;
  let talkReadyAt=0,talkTimer=0;
+ let cheersMotionUntil=0,cheersLayoutTimer=0;
  const announcedKeptIds=new Set(),pendingKeptLines=[];
  const jiangNoticeLines=[
   time=>`你于 ${time} 在 Sloper 反复触摸值班调酒师。\n\n请与工作人员保持适当距离。`,
@@ -55,6 +56,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
  const dialogueProfiles=AVEDBarDialogue.bindClients(dialogueOverrides,triggerRolls,getDialogueContext);
  const keptDrinkLines=AVEDBarDialogue.bindKept(dialogueOverrides,triggerRolls,getDialogueContext);
  let lastGreeting='',lastChatter='';
+ const chatterHistory=new Map();
  function pickLine(lines,last){if(!lines.length)return '';const pool=lines.filter(line=>!line||line!==last);return pool[Math.floor(Math.random()*pool.length)]??lines[0];}
  function pickSpeech(ordinary,special,last,{exclusive=false}={}){const containment=!!special.length&&(exclusive||!ordinary.length||Math.random()<2/3),text=pickLine(containment?special:ordinary,last);return {text,containment};}
  function keptDrinkSpeech(item){triggerRolls.begin();
@@ -80,13 +82,25 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
   pendingKeptLines.push({id:chosen.id,line});showPendingKeptDrink();
  }
  function localGreeting(){triggerRolls.begin();const dialogue=dialogueProfiles[snapshot?.npc.id];if(!dialogue)return '';const hour=new Date().getHours(),usual=snapshot?.regularDrink,timeLines=dialogue.greetings.find(slot=>hour>=slot.from&&hour<slot.to)?.lines||[];if(!snapshot.selfIsContainment&&window.AVEDContamination?.enabled?.()&&dialogue.pollutionGreetings?.length){const text=pickLine(dialogue.pollutionGreetings,lastGreeting);lastGreeting=text;return {text,containment:true};}let special=snapshot.selfIsContainment?serverDialogue[snapshot.npc.id]?.lines.containmentGreetings||[]:[];if(snapshot.selfIsContainment&&snapshot.npc.shiftId==='night'&&dialogue.nightContainmentGreetings)special=[...special,...dialogue.nightContainmentGreetings];if(snapshot.selfIsContainment&&usual&&dialogue.containmentUsualGreetings)special=[...special,...dialogue.containmentUsualGreetings(usual.name)];const ordinary=[...timeLines,...(usual?dialogue.usualGreetings(usual.name):[])],speech=pickSpeech(ordinary,special,lastGreeting,{exclusive:snapshot.npc.id==='jiang-zhengyi'});lastGreeting=speech.text;return speech;}
- function localChatter(){triggerRolls.begin();
+ function chooseChatter({active=[],ordinary=[],special=[]}){
+  const npc=snapshot?.npc.id,recent=chatterHistory.get(npc)||[];
+  active=[...new Set(active)];ordinary=[...new Set(ordinary)].filter(text=>!active.includes(text));special=[...new Set(special)].filter(text=>!active.includes(text));
+  const all=[...active,...ordinary,...special],fresh=all.filter(text=>!text||!recent.includes(text));
+  const oldest=fresh.length?null:Math.min(...all.map(text=>recent.lastIndexOf(text)));
+  const allowed=text=>fresh.length?fresh.includes(text):recent.lastIndexOf(text)===oldest;
+  active=active.filter(allowed);ordinary=ordinary.filter(allowed);special=special.filter(allowed);
+  const speech=active.length&&(!ordinary.length&&!special.length||Math.random()<2/3)?{text:pickLine(active,lastChatter),containment:false}:pickSpeech(ordinary,special,lastChatter);
+  if(speech.text){chatterHistory.set(npc,[...recent,speech.text].slice(-5));lastChatter=speech.text;}
+  return speech;
+ }
+ function localChatter(){return chooseChatter(chatterPools());}
+ function chatterPools(){triggerRolls.begin();
   const dialogue=dialogueProfiles[snapshot?.npc.id];if(!dialogue)return '';
   const currentDrink=drinks.find(drink=>drink.id===snapshot?.myDrink?.drinkId);
   const rankedMl=Number(snapshot?.leaderboard?.items?.find(item=>item.employeeId===snapshot?.selfId)?.totalMl)||0;
   const conditions={crowd:(snapshot?.onlineCount||0)>=4,alcohol:(snapshot?.myDrink?.remainingMl||0)>0&&Number(currentDrink?.serving?.strength)>0,holding:!!snapshot?.myDrink&&snapshot.myDrink.remainingMl>0&&snapshot.myDrink.sipsTaken===0&&Date.now()-Date.parse(snapshot.myDrink.createdAt)>=120000,containmentPresent:!!snapshot?.guests?.some(guest=>guest.isContainment),employeeWithContainmentPresent:!snapshot?.selfIsContainment&&!!snapshot?.guests?.some(guest=>guest.isContainment),selfContainment:!!snapshot?.selfIsContainment,rank5000:rankedMl>5000,rank10000:rankedMl>10000};
-  const conditional=dialogue.conditionalTalk.filter(item=>conditions[item.when]),ordinary=[...dialogue.smallTalk,...conditional.filter(item=>!item.red).map(item=>item.line),...(dialogue.albumTalk&&currentMusicTrack?.album==='Analog Ambience'?dialogue.albumTalk:[])],baseSpecial=snapshot?.npc.id==='afulei'&&conditions.containmentPresent?dialogue.containmentTalk:[],special=[...baseSpecial,...conditional.filter(item=>item.red).map(item=>item.line)],speech=pickSpeech(ordinary,special,lastChatter);
-  lastChatter=speech.text;return speech;
+  const conditional=dialogue.conditionalTalk.filter(item=>conditions[item.when]),ordinary=[...dialogue.smallTalk,...conditional.filter(item=>!item.red).map(item=>item.line),...(dialogue.albumTalk&&currentMusicTrack?.album==='Analog Ambience'?dialogue.albumTalk:[])],baseSpecial=snapshot?.npc.id==='afulei'&&conditions.containmentPresent?dialogue.containmentTalk:[],special=[...baseSpecial,...conditional.filter(item=>item.red).map(item=>item.line)];
+  return {ordinary,special};
  }
  function greetWhenReady(visit){if(!open||version!==visit)return;if(document.querySelector('dialog[open]')||(snapshot?.npc.image&&!$('.bar-npc').complete)){welcomeTimer=setTimeout(()=>greetWhenReady(visit),400);return;}const greetingDuration=bubble(localGreeting(),3500);welcomeShown=true;paintTalkButton();giftTimer=setTimeout(()=>{if(!open||version!==visit)return;welcomeFinished=true;checkKeptDrinks(true);},greetingDuration||0);}
  function positionPortraitZones(){const portrait=$('.bar-npc'),scene=$('.bar-scene').getBoundingClientRect(),figure=portrait.getBoundingClientRect(),active=open&&!portrait.hidden&&figure.width>0;for(const zone of portraitZones){zone.hidden=!active;if(!active)continue;const part=zone.dataset.portraitPart;zone.setAttribute('aria-label',part==='head'?`摸摸${snapshot.npc.name}的头`:part==='arms'?`碰一下${snapshot.npc.name}的胳膊`:`碰一下${snapshot.npc.name}`);const bounds=part==='head'?[.26,.02,.5,.36]:part==='arms'?[.06,.5,.86,.32]:[0,0,1,.78];zone.style.left=figure.left-scene.left+figure.width*bounds[0]+'px';zone.style.top=figure.top-scene.top+figure.height*bounds[1]+'px';zone.style.width=figure.width*bounds[2]+'px';zone.style.height=figure.height*bounds[3]+'px';}}
@@ -105,7 +119,8 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
   const top=figure.top-scene.top+Math.min(22,figure.height*.08);
   box.style.top=Math.max(edge,Math.min(scene.height-box.offsetHeight-46,top))+'px';
  }
- function bubble(line,duration=3500){const {text,containment}=typeof line==='string'?{text:line,containment:false}:line||{};if(!text)return 0;clearTimeout(bubbleTimer);const box=$('[data-bar-bubble]'),displayText=text.replace(/\*([^*]+)\*(?=\S)/g,'*$1* ');box.dataset.containment=containment?'true':'false';box.replaceChildren(...displayText.split(/(\*[^*]+\*)/g).filter(Boolean).map(part=>{if(part.startsWith('*')&&part.endsWith('*')){const em=document.createElement('em');em.textContent=part.slice(1,-1);return em;}return document.createTextNode(part);}));box.hidden=false;positionBubble();const visibleFor=Math.max(duration*2,Math.min(24000,5000+Array.from(text).length*170));bubbleTimer=setTimeout(()=>{box.hidden=true;showPendingChatter();paintTalkButton();},visibleFor);paintTalkButton();return visibleFor;}
+ function bubbleDuration(text,duration=3500){return Math.round(Math.max(duration*2,Math.min(24000,5000+Array.from(text).length*170))*2/3);}
+ function bubble(line,duration=3500){const {text,containment}=typeof line==='string'?{text:line,containment:false}:line||{};if(!text)return 0;clearTimeout(bubbleTimer);const box=$('[data-bar-bubble]'),displayText=text.replace(/\*([^*]+)\*(?=\S)/g,'*$1* ');box.dataset.containment=containment?'true':'false';box.replaceChildren(...displayText.split(/(\*[^*]+\*)/g).filter(Boolean).map(part=>{if(part.startsWith('*')&&part.endsWith('*')){const em=document.createElement('em');em.textContent=part.slice(1,-1);return em;}return document.createTextNode(part);}));box.hidden=false;positionBubble();const visibleFor=bubbleDuration(text,duration);bubbleTimer=setTimeout(()=>{box.hidden=true;showPendingChatter();paintTalkButton();},visibleFor);paintTalkButton();return visibleFor;}
  function paintTalkButton(){
   clearTimeout(talkTimer);
   const remaining=Math.max(0,talkReadyAt-Date.now());
@@ -117,10 +132,8 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
   chatterTimer=setInterval(()=>{if(open&&!document.hidden&&!menu.open&&snapshot?.npc){pendingChatter=true;showPendingChatter();}},120000);
  }
  function activeTalkSpeech(){
-  triggerRolls.begin();
-  const lines=dialogueProfiles[snapshot?.npc.id]?.activeTalk||[];
-  if(!lines.length)return localChatter();
-  const text=pickLine(lines,lastChatter);lastChatter=text;return {text,containment:false};
+  const pools=chatterPools(),active=dialogueProfiles[snapshot?.npc.id]?.activeTalk||[];
+  return chooseChatter({...pools,active});
  }
  function talkToBartender(){
   if(!open||!snapshot?.npc||!welcomeShown||menu.open||document.hidden||Date.now()<talkReadyAt||!$('[data-bar-bubble]').hidden)return;
@@ -135,8 +148,12 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)showPendingChatter();});
  function clearBubble(){clearTimeout(bubbleTimer);const box=$('[data-bar-bubble]');box.hidden=true;box.dataset.containment='false';box.replaceChildren();paintTalkButton();}
  function paintMusic(){const button=$('[data-bar-music]'),available=!!snapshot?.music?.enabled&&!!snapshot.music.tracks?.length,playing=mayPlayMusic()&&!muted&&available;button.disabled=false;button.setAttribute('aria-label','酒吧声音设置');button.title='酒吧声音设置';button.textContent=playing?'♫':'♪';button.style.opacity='1';$('[data-bar-music-enabled]').checked=!muted;$('[data-bar-music-enabled]').disabled=!available;}
+ function deferCheersLayout(){
+  const remaining=cheersMotionUntil-Date.now();if(remaining<=0)return false;
+  clearTimeout(cheersLayoutTimer);cheersLayoutTimer=setTimeout(()=>{paintGlasses();animateCheers(snapshot?.cheers);},remaining);return true;
+ }
  function paintGlasses(){
-  if(!snapshot)return;const capacity=innerWidth<600?3:innerWidth<1000?5:6,selfId=snapshot.selfId;
+  if(!snapshot||deferCheersLayout())return;const capacity=innerWidth<600?3:innerWidth<1000?5:6,selfId=snapshot.selfId;
   const own=snapshot.myDrink||snapshot.barPreferences?.glassId?{employeeId:selfId,alias:'你的这一杯',isContainment:snapshot.selfIsContainment,glassId:snapshot.barPreferences?.glassId,drink:snapshot.myDrink}:null;
   const interaction=[...(snapshot.cheers||[])].reverse().find(item=>[item.senderId,item.recipientId].includes(selfId))||snapshot.cheersInvites?.[0],partner=interaction&&(interaction.senderId===selfId?interaction.recipientId:interaction.senderId);
   const available=snapshot.guests.filter(x=>x.employeeId!==selfId&&(x.drink||x.glassId)),others=available.slice(0,capacity-(own?1:0));
@@ -169,10 +186,11 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
  }
  function animateCheers(items,{initial=false}={}){
   for(const item of items||[]){
-   if(seenCheers.has(item.id))continue;seenCheers.add(item.id);if(initial)continue;
+   if(seenCheers.has(item.id))continue;if(initial){seenCheers.add(item.id);continue;}
    const glasses=[item.senderId,item.recipientId].map(id=>$(`[data-glass-owner="${id}"] [data-drink-motion]`)).filter(Boolean),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches||document.body.classList.contains('effects-off')||document.hidden;
-   if(!reduce&&glasses.length){const boxes=glasses.map(img=>img.getBoundingClientRect()),centers=boxes.map((box,i)=>box.left+box.width*Number(glasses[i].dataset.rimX||.5)),rims=boxes.map((box,i)=>box.top+box.height*Number(glasses[i].dataset.rim||.12)),middle=centers.reduce((a,b)=>a+b,0)/centers.length,contactY=Math.min(...rims)-12;glasses.forEach((img,i)=>{const side=centers[i]<middle?-1:1,angle=glasses.length===2?-side*9:9,dx=glasses.length===2?middle+side*(boxes[i].width*Number(img.dataset.rimWidth||.9)/2+2)-centers[i]:0,dy=contactY-rims[i];img.animate([{transform:'translate(0,0) rotate(0)'},{transform:`translate(${dx}px,${dy}px) rotate(${angle}deg)`,offset:.4},{transform:`translate(${dx}px,${dy+2}px) rotate(${angle*5/9}deg)`,offset:.6},{transform:'translate(0,0) rotate(0)'}],{duration:950,easing:'ease-in-out'});});const timer=setTimeout(()=>{splashTimers.delete(timer);window.AVEDBarDrinkArt?.splash(root,glasses);},380);splashTimers.add(timer);}
-   if(window.AVEDBarDrinkArt?.clinkSound(glasses))window.AVEDBarClink?.({own:[item.senderId,item.recipientId].includes(snapshot.selfId)});
+   if(glasses.length!==2)continue;seenCheers.add(item.id);
+   const impact=()=>{if(glasses.some(cup=>cup.isConnected===false))return;window.AVEDBarDrinkArt?.splash(root,glasses);if(window.AVEDBarDrinkArt?.clinkSound(glasses))window.AVEDBarClink?.({own:[item.senderId,item.recipientId].includes(snapshot.selfId)});};
+   if(!reduce){cheersMotionUntil=Date.now()+950;const boxes=glasses.map(img=>img.getBoundingClientRect()),centers=boxes.map((box,i)=>box.left+box.width*Number(glasses[i].dataset.rimX||.5)),rims=boxes.map((box,i)=>box.top+box.height*Number(glasses[i].dataset.rim||.12)),middle=centers.reduce((a,b)=>a+b,0)/centers.length,contactY=Math.min(...rims)-12;glasses.forEach((img,i)=>{const side=centers[i]<middle?-1:1,angle=glasses.length===2?-side*9:9,dx=glasses.length===2?middle+side*(boxes[i].width*Number(img.dataset.rimWidth||.9)/2+2)-centers[i]:0,dy=contactY-rims[i];img.animate([{transform:'translate(0,0) rotate(0)'},{transform:`translate(${dx}px,${dy}px) rotate(${angle}deg)`,offset:.4},{transform:`translate(${dx}px,${dy+2}px) rotate(${angle*5/9}deg)`,offset:.6},{transform:'translate(0,0) rotate(0)'}],{duration:950,easing:'ease-in-out'});});const timer=setTimeout(()=>{splashTimers.delete(timer);impact();},380);splashTimers.add(timer);}else if(window.AVEDBarDrinkArt?.clinkSound(glasses))window.AVEDBarClink?.({own:[item.senderId,item.recipientId].includes(snapshot.selfId)});
   }
   if(seenCheers.size>100){const recent=[...seenCheers].slice(-50);seenCheers.clear();recent.forEach(id=>seenCheers.add(id));}
  }
@@ -210,7 +228,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
  function selectDrink(drink){selection=drink;pendingOrder=null;selectedRoundId=!giftTarget&&payment.querySelector('input').checked&&drink.price>0?snapshot?.hostedRound?.id??null:null;$('[data-bar-confirm]').hidden=false;for(const button of root.querySelectorAll('[data-drink]'))button.setAttribute('aria-pressed',String(button.dataset.drink===drink.id));$('[data-bar-order-text]').textContent=drink.name+' '+money(drink.price)+(giftTarget?' 对方接受后扣款，邀请保留 5 分钟':selectedRoundId?' 由 '+snapshot.hostedRound.alias+' 买单':snapshot?.myDrink?' 替换当前酒杯':'');$('[data-bar-buy]').textContent=giftTarget?'发出请客邀请':selectedRoundId?'请我喝这杯':'确认点单 '+money(drink.price);}
  payment.querySelector('input').onchange=()=>{if(selection&&!buying)selectDrink(selection);};
  async function enter({fromRoute=false}={}){
-  if(open||!getUser())return;window.AVEDBarInviteSound?.(true);identity.value=stored('aved_bar_identity_'+getUser().id,'anonymous')==='real'?'real':'anonymous';open=true;const visit=++version;if(!fromRoute){returnHash=location.hash||'#/profile';history.pushState({...history.state,avedBar:true},'','#/bar');window.dispatchEvent(new Event('aved-bar-change'));}else returnHash='#/profile';
+  if(open||!getUser())return;window.AVEDBarClink?.({warmup:true});window.AVEDBarInviteSound?.(true);identity.value=stored('aved_bar_identity_'+getUser().id,'anonymous')==='real'?'real':'anonymous';open=true;const visit=++version;if(!fromRoute){returnHash=location.hash||'#/profile';history.pushState({...history.state,avedBar:true},'','#/bar');window.dispatchEvent(new Event('aved-bar-change'));}else returnHash='#/profile';
   root.hidden=false;document.body.classList.add('bar-room-open');document.documentElement.classList.add('bar-room-root-open');document.querySelector('#inner-app-view').inert=true;root.querySelector('[data-bar-exit]').focus();
   messageStore.clear();messages.dataset.key='';nextBefore=null;paginationStarted=false;layout='';duyiBigCup=false;welcomeShown=false;welcomeFinished=false;pendingChatter=false;announcedKeptIds.clear();pendingKeptLines.length=0;jiangNoticeAt=null;lastAlbumTrack=null;currentMusicTrack=null;snapshot=null;$('[data-bar-glasses]').replaceChildren();tell('');$('[data-bar-menu]').disabled=true;clearBubble();paintMusic();
   try{
@@ -221,7 +239,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
   }catch(error){if(version!==visit)return;tell(error.message);$('[data-bar-online]').textContent='— 人在座';}
  }
  function leave({navigation=true}={}){
-  closeSound();music.stop();if(!open)return;open=false;version++;welcomeShown=false;welcomeFinished=false;pendingChatter=false;pendingKeptLines.length=0;duyiBigCup=false;lastAlbumTrack=null;currentMusicTrack=null;portraitZones.forEach(zone=>zone.hidden=true);personal.close();play.close();hospitality.close();extras.close();source?.close();source=null;clearTimeout(welcomeTimer);clearTimeout(giftTimer);clearTimeout(bubbleTimer);clearTimeout(talkTimer);clearTimeout(cheersTimer);clearInterval(chatterTimer);for(const timer of splashTimers)clearTimeout(timer);splashTimers.clear();root.querySelectorAll('.bar-pixel-splash').forEach(drop=>drop.remove());music.stop();if(menu.open)menu.close();root.hidden=true;document.body.classList.remove('bar-room-open');document.documentElement.classList.remove('bar-room-root-open');document.querySelector('#inner-app-view').inert=false;
+  closeSound();music.stop();if(!open)return;open=false;version++;welcomeShown=false;welcomeFinished=false;pendingChatter=false;pendingKeptLines.length=0;duyiBigCup=false;lastAlbumTrack=null;currentMusicTrack=null;portraitZones.forEach(zone=>zone.hidden=true);personal.close();play.close();hospitality.close();extras.close();source?.close();source=null;clearTimeout(welcomeTimer);clearTimeout(giftTimer);clearTimeout(bubbleTimer);clearTimeout(talkTimer);clearTimeout(cheersLayoutTimer);cheersMotionUntil=0;clearTimeout(cheersTimer);clearInterval(chatterTimer);for(const timer of splashTimers)clearTimeout(timer);splashTimers.clear();root.querySelectorAll('.bar-pixel-splash').forEach(drop=>drop.remove());music.stop();if(menu.open)menu.close();root.hidden=true;document.body.classList.remove('bar-room-open');document.documentElement.classList.remove('bar-room-root-open');document.querySelector('#inner-app-view').inert=false;
   const noticeAt=navigation?jiangNoticeAt:null;jiangNoticeAt=null;
   if(navigation&&location.hash==='#/bar')history.replaceState(history.state,'',returnHash);if(navigation)onExit?.();window.dispatchEvent(new Event('aved-bar-change'));nav.focus();
   if(noticeAt)setTimeout(()=>showJiangNotice(noticeAt),0);
@@ -244,7 +262,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
  };
  async function inviteCheers(guest){
   if(!guest||cheersBusy||cheersAsking||!snapshot?.myDrink&&!snapshot?.barPreferences?.glassId)return;
-  const visit=version;cheersAsking=true;
+  window.AVEDBarClink?.({own:true,warmup:true});const visit=version;cheersAsking=true;
   try{
    if(!await AVEDFeedback.confirm('和'+guest.alias+'碰一杯？',{title:'碰杯',confirmLabel:'邀请碰杯',cancelLabel:'取消'}))return;
    if(!open||visit!==version)return;cheersBusy=true;paintCheers();
@@ -253,7 +271,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
  }
  $('[data-bar-cheers]').onclick=async event=>{
   const button=event.target.closest('[data-cheers-reply]'),id=button?.closest('[data-cheers-id]')?.dataset.cheersId,invite=snapshot?.cheersInvites?.find(item=>item.id===id);if(!button||!invite||cheersBusy)return;
-  const visit=version;cheersBusy=true;paintCheers();
+  window.AVEDBarClink?.({own:true,warmup:true});const visit=version;cheersBusy=true;paintCheers();
   try{await api('/api/player/bar/cheers/'+invite.id,{method:'POST',body:{decision:button.dataset.cheersReply,identityMode:identity.value}});if(open&&visit===version)tell('');}
   catch(error){if(open&&visit===version)tell(error.message);}finally{cheersBusy=false;if(open&&visit===version)paintCheers();}
  };

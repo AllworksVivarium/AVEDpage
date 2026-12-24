@@ -33,11 +33,13 @@ test('energy jelly costs 800 once, retains its serving, and never adds alcohol',
 
 test('free empty glasses are visible to other guests and can clink without buying a drink',async t=>{
  const f=fixture(t);assert.equal((await prefs(f,1,'highball')).status,200);assert.equal((await prefs(f,2,'beer-mug')).status,200);
- assert.equal(f.balanceFor(1),100000);assert.equal((await f.req(1)).data.myDrink,null);assert.ok((await prefs(f,1,'highball')).data.bartenderLine);
+ assert.equal(f.balanceFor(1),100000);assert.equal((await f.req(1)).data.myDrink,null);assert.equal((await prefs(f,1,'highball')).data.bartenderLine,undefined,'reselecting the same cup is not a new cup-choice interaction');
  const one=await f.req(1,'/api/player/bar/events'),two=await f.req(2,'/api/player/bar/events');
  const state=(await f.req(1)).data;assert.equal(state.glassware.length,2);assert.equal(state.guests.find(g=>g.employeeId===2).glassId,'beer-mug');
  const invite=await f.req(1,'/api/player/bar/cheers',{targetId:2,requestId:'glassware-cheers-0001'});assert.equal(invite.status,200);
- assert.equal((await f.req(2,'/api/player/bar/cheers/'+invite.data.id,{decision:'accepted'})).status,200);assert.equal(f.db.prepare('SELECT COUNT(*) n FROM bar_orders').get().n,0);one.end();two.end();
+ assert.equal((await f.req(2,'/api/player/bar/cheers/'+invite.data.id,{decision:'accepted'})).status,200);
+ for(const id of [1,2])assert.ok((await f.req(id)).data.cheers.some(item=>item.id===invite.data.id&&item.senderId===1&&item.recipientId===2));
+ assert.equal(f.db.prepare('SELECT COUNT(*) n FROM bar_orders').get().n,0);one.end();two.end();
 });
 
 test('water pours conserve volume, use server capacities, survive restart and never repeat on retry',async t=>{

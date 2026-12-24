@@ -76,7 +76,7 @@ body.dark-mode .bar-room .bar-bubble[data-containment=true]{color:#ff2020}
 .bar-pour-controls{margin:0 16px 14px;padding-top:10px;border-top:1px solid var(--bar-line);display:grid;gap:8px}
 .bar-pour-controls p{font-size:11px;line-height:1.8;color:var(--bar-muted);margin:0 0 3px}.bar-pour-controls>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .bar-pour-controls [aria-pressed=true]{border-color:var(--bar-gold);color:var(--bar-gold)}
-.bar-pixel-splash{position:absolute;display:block;pointer-events:none;z-index:2;image-rendering:pixelated}
+.bar-pixel-splash{position:absolute;display:block;pointer-events:none;z-index:20;image-rendering:pixelated}
 .bar-glass figcaption{position:absolute;top:calc(100% + 6px);text-align:center;max-width:86px;width:max-content;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;background:#171817c9;padding:2px 5px;color:#b9b6aa;border-bottom:1px solid #827762}
 .bar-glass.own figcaption{color:#e7c98c;border-bottom-color:#d7b675}
 .bar-glass.own.is-enlarged .bar-cup-position{scale:1.18;transform-origin:50% 100%}

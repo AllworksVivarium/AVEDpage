@@ -10,13 +10,13 @@ window.AVEDBarSipSound=(()=>{
   }).catch(()=>{});}catch{}
  };
 })();
-window.AVEDBarClink=function({own=false}={}){
- if(!own&&!window.AVEDBarSound.enabled('others'))return;
+window.AVEDBarClink=(()=>{let context;return function({own=false,warmup=false}={}){
+ if(!warmup&&!own&&!window.AVEDBarSound.enabled('others'))return;
  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
- const context=new C();context.resume().then(()=>{const now=context.currentTime;for(const [index,hz] of [1800,2650,3900].entries()){
-  const wave=context.createOscillator(),gain=context.createGain();wave.type='sine';wave.frequency.value=hz;gain.gain.setValueAtTime(.035/(index+1),now);gain.gain.exponentialRampToValueAtTime(.0001,now+.3);wave.connect(gain);gain.connect(window.AVEDBarSound.output(context,'others',own));wave.start(now);wave.stop(now+.32);
- }setTimeout(()=>context.close().catch(()=>{}),500);}).catch(()=>context.close().catch(()=>{}));
-};
+ try{if(!context||context.state==='closed')context=new C();context.resume().then(()=>{if(warmup)return;const now=context.currentTime;for(const [index,hz] of [1800,2650,3900].entries()){
+  const wave=context.createOscillator(),gain=context.createGain();wave.type='sine';wave.frequency.value=hz;gain.gain.setValueAtTime(.035/(index+1),now);gain.gain.exponentialRampToValueAtTime(.0001,now+.3);wave.connect(gain);gain.connect(window.AVEDBarSound.output(context,'others',own));wave.start(now);wave.stop(now+.32);wave.onended=()=>{wave.disconnect();gain.disconnect();};
+ }}).catch(()=>{});}catch{}
+};})();
 /* Native audio URLs play directly, without routing remote hosts through Web Audio. */
 window.AVEDBarAudio=function({onError=()=>{},canPlay=()=>true,onTrack=()=>{},onPreviewTrack=()=>{},getPreviewHost=()=>null}={}){
  const audio=new Audio();audio.preload='metadata';
