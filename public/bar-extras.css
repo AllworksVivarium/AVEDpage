@@ -34,12 +34,15 @@
 .bar-header .bar-brand.has-song>small{display:none}
 .bar-header .bar-brand .bar-song-notice{display:block;width:100%;max-width:none;min-width:0;min-height:16px;height:16px;padding:0;margin:2px 0 0;border:0;background:transparent;box-shadow:none;overflow:hidden;text-align:left;font:11px/16px var(--type-ui,sans-serif);color:var(--bar-gold);white-space:nowrap}
 .bar-header .bar-brand .bar-song-notice[hidden]{display:none}
-.bar-song-ticker{display:inline-block;white-space:nowrap}
+.bar-song-ticker{display:flex;width:max-content;white-space:nowrap}
+.bar-song-copy{display:block;flex:none;padding-right:48px;box-sizing:content-box}
+.bar-song-copy[aria-hidden]{display:none}
+.bar-song-notice.is-scrolling .bar-song-copy[aria-hidden]{display:block}
 .bar-song-notice.is-scrolling .bar-song-ticker{animation:bar-song-scroll var(--bar-song-duration,18s) linear infinite}
 .bar-song-notice:hover .bar-song-ticker,.bar-song-notice:focus-visible .bar-song-ticker{animation-play-state:paused}
-@keyframes bar-song-scroll{0%,12%{transform:translateX(0)}78%,90%{transform:translateX(var(--bar-song-end))}100%{transform:translateX(0)}}
-@media(prefers-reduced-motion:reduce){.bar-song-notice.is-scrolling .bar-song-ticker{animation:none}.bar-header .bar-brand .bar-song-notice{overflow-x:auto;scrollbar-width:none}}
-.effects-off .bar-song-notice.is-scrolling .bar-song-ticker{animation:none}.effects-off .bar-header .bar-brand .bar-song-notice{overflow-x:auto;scrollbar-width:none}
+@keyframes bar-song-scroll{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.bar-song-notice.is-scrolling .bar-song-ticker{animation:none}.bar-song-notice .bar-song-copy[aria-hidden]{display:none!important}.bar-header .bar-brand .bar-song-notice{overflow-x:auto;scrollbar-width:none}}
+.effects-off .bar-song-notice.is-scrolling .bar-song-ticker{animation:none}.effects-off .bar-song-notice .bar-song-copy[aria-hidden]{display:none!important}.effects-off .bar-header .bar-brand .bar-song-notice{overflow-x:auto;scrollbar-width:none}
 .bar-album-tracks .bar-track-row.is-previewing>button{background:#171217;border-color:#96715c}.bar-album-tracks .bar-track-row.is-previewing .bar-track-number{color:var(--bar-gold)}
 
 /* Keep the song ticker inside a shrinkable grid/flex column. */

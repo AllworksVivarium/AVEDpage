@@ -24,10 +24,10 @@ html.bar-room-root-open{overflow:hidden!important}
 .bar-stage .bar-npc{inset:auto;left:var(--bar-portrait-left,56%);top:var(--bar-portrait-top,5%);width:auto;height:var(--bar-portrait-height,81%);z-index:2;image-rendering:auto;filter:drop-shadow(2px 2px #0003);transform-origin:50% 100%}
 .bar-stage .bar-npc.bar-npc-touched{animation:bar-portrait-touch 400ms ease-out both}
 @keyframes bar-portrait-touch{0%{transform:scale(1)}22%{transform:scale(.97)}57%{transform:scale(1.008)}100%{transform:scale(1)}}
-.bar-portrait-spark{position:absolute;z-index:7;width:12px;height:12px;border-radius:50%;pointer-events:none;background:#fff8d8;box-shadow:0 0 0 4px #f4d99a80,0 0 18px 8px #f5d998a8;transform:translate(-50%,-50%);animation:bar-touch-core 600ms ease-out both}
-.bar-portrait-spark::before{content:"";position:absolute;inset:-9px;border:2px solid #ffedb9;border-radius:50%;box-shadow:0 0 8px #ffe4a8;animation:bar-touch-ring 600ms ease-out both}
-.bar-portrait-spark::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;background:#fff1c7;clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);transform:translate(-50%,-50%);animation:bar-touch-star 600ms ease-out both}
-.bar-touch-charge{position:absolute;z-index:8;pointer-events:none;white-space:nowrap;color:#f3c45b;font:700 15px/1 var(--type-ui,"Noto Sans SC",sans-serif);text-shadow:1px 2px #27180c,0 0 10px #f5c357;transform:translate(-50%,-50%);animation:bar-touch-charge 1.2s ease-out both}
+.bar-portrait-spark{position:absolute;z-index:7;width:8px;height:8px;border-radius:50%;pointer-events:none;background:#efcf8e;box-shadow:0 0 0 2px #d9b76f80,0 0 7px 2px #d9b76f66;transform:translate(-50%,-50%);animation:bar-touch-core 450ms ease-out both}
+.bar-portrait-spark::before{content:"";position:absolute;inset:-6px;border:1px solid #e6c47c;border-radius:50%;animation:bar-touch-ring 450ms ease-out both}
+.bar-portrait-spark::after{content:"";position:absolute;left:50%;top:50%;width:18px;height:18px;background:#dfbd78;clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);transform:translate(-50%,-50%);animation:bar-touch-star 450ms ease-out both}
+.bar-touch-charge{position:absolute;z-index:8;pointer-events:none;white-space:nowrap;color:#ffe28a;font:700 15px/1 var(--type-ui,"Noto Sans SC",sans-serif);text-shadow:1px 1px #49350e,0 0 5px #f9df78b3;transform:translate(-50%,-50%);animation:bar-touch-charge 1.2s ease-out both}
 @keyframes bar-touch-charge{from{opacity:0;translate:0 6px}15%{opacity:1}to{opacity:0;translate:0 -38px}}
 @keyframes bar-touch-core{0%{opacity:0;scale:.5}15%{opacity:1;scale:1}100%{opacity:0;scale:1.6}}
 @keyframes bar-touch-ring{0%{opacity:1;scale:.35}100%{opacity:0;scale:2.3}}
@@ -98,7 +98,6 @@ body.effects-off .bar-stage .bar-npc.bar-npc-touched,body.effects-off .bar-portr
 .bar-chat-header b{font-size:12px;font-weight:500}
 .bar-log{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 12px 14px;scrollbar-width:thin;scrollbar-color:#77725b #20231f;overflow-anchor:none}
 .bar-log [data-bar-more]{display:block;margin:0 auto 14px;font-size:10px;border:none;min-height:28px;color:#ada78f;background:transparent}
-.bar-chat-empty{text-align:center;font-size:12px;color:#898c7c;margin:28px 0;line-height:1.9}
 .bar-message{margin:0 0 11px;border-left:1px solid #515545;padding-left:9px;overflow-wrap:anywhere}
 .bar-message.mine{border-left-color:#ceb57b}.bar-message header{display:flex;align-items:center;gap:8px;font-size:10px;line-height:1.6;color:#a9b69a}.bar-message.mine header{color:#cfba8e}
 .bar-message time{font:9px monospace;color:#828777}.bar-message p{margin:3px 0 0;font-size:13px;line-height:1.65;white-space:pre-wrap;color:#d2d4c5}

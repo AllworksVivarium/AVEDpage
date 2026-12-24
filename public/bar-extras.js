@@ -7,15 +7,16 @@ window.AVEDBarExtras=function({root,api,esc,getSnapshot,getIdentity,apply,onPlay
  const songNotice=document.createElement('button');songNotice.type='button';songNotice.className='bar-song-notice';songNotice.hidden=true;root.querySelector('.bar-brand').append(songNotice);
  songNotice.setAttribute('aria-live','polite');
  let songFrame=0;
- const sizeSong=()=>{cancelAnimationFrame(songFrame);songFrame=requestAnimationFrame(()=>{const line=songNotice.firstElementChild;if(!line)return;const distance=Math.max(0,line.scrollWidth-songNotice.clientWidth);songNotice.classList.toggle('is-scrolling',distance>1);songNotice.style.setProperty('--bar-song-end',-distance+'px');songNotice.style.setProperty('--bar-song-duration',Math.max(12,distance/25+6)+'s');});};
+ const sizeSong=()=>{cancelAnimationFrame(songFrame);songFrame=requestAnimationFrame(()=>{const line=songNotice.querySelector('.bar-song-copy');if(!line)return;const contentWidth=line.scrollWidth-parseFloat(getComputedStyle(line).paddingRight||0);const scrolling=contentWidth>songNotice.clientWidth+1;songNotice.classList.toggle('is-scrolling',scrolling);songNotice.style.setProperty('--bar-song-duration',Math.max(12,line.getBoundingClientRect().width/25)+'s');});};
  const songResize=new ResizeObserver(sizeSong);songResize.observe(songNotice);
  function paintNowPlaying(current){
   const data=getSnapshot(),heard=current?{...data?.music?.tracks?.find(t=>t.id===current.trackId),...current}:playingTrack;
   const key=JSON.stringify([heard?.title,heard?.artist,current?.id,current?.alias,current?.message,current?.isContainment]);
   songNotice.hidden=!heard;root.querySelector('.bar-brand').classList.toggle('has-song',!!heard);
   if(songNotice.dataset.key===key)return;songNotice.dataset.key=key;
-  songNotice.innerHTML=heard?`<span class="bar-song-ticker">♫ ${esc(heard.title)}${heard.artist?' — '+esc(heard.artist):''}${current?' <span class="'+(current.isContainment?'bar-containment-name':'')+'">'+esc(current.alias)+'</span> 点播'+(current.message?' '+esc(current.message):''):''}</span>`:'';
-  songNotice.title=songNotice.textContent;songNotice.setAttribute('aria-label',songNotice.textContent);sizeSong();
+  const copy=heard?`♫ ${esc(heard.title)}${heard.artist?' — '+esc(heard.artist):''}${current?' <span class="'+(current.isContainment?'bar-containment-name':'')+'">'+esc(current.alias)+'</span> 点播'+(current.message?' '+esc(current.message):''):''}`:'';
+  songNotice.innerHTML=heard?`<span class="bar-song-ticker"><span class="bar-song-copy">${copy}</span><span class="bar-song-copy" aria-hidden="true">${copy}</span></span>`:'';
+  songNotice.title=songNotice.querySelector('.bar-song-copy')?.textContent||'';songNotice.setAttribute('aria-label',songNotice.title);sizeSong();
  }
  const keptNotice=document.createElement('button');keptNotice.type='button';keptNotice.className='bar-host-notice';keptNotice.hidden=true;root.querySelector('.bar-chat-header').append(keptNotice);
  const $=(d,s)=>d.querySelector(s),status=(d,text)=>{$(d,'.bar-extra-status').textContent=text;};

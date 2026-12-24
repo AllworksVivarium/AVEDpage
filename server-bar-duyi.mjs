@@ -9,7 +9,7 @@ const waterLater=count=>[`第${count}瓶。`,`嗯。第${count}瓶。`,'您的�
 export const duyiWaterLines={first:waterFirst,second:waterSecond,third:waterThird,later:waterLater};
 
 export const duyiLines={
- containmentGreetings:['哦，是你。一位一如既往“普通”的客人。','是你啊。','我已经收到你要来访的信息了。','想破坏的话请便，请选择我不在值班的班次。这样大家都会轻松一点。','Sloper原则上只欢迎普通员工，遗憾的是我没有原则。','*叹气*为什么不是蔣正一值班……','等我下班了，你想把万业携生掀了都行。','你想知道Sloper的监控死角吗？在那里做什么都没人能追责，有一位匿名顾客很乐意告诉你哦。当然，不是我。'],
+ containmentGreetings:['哦，是你。一位一如既往“普通”的客人。','是你啊。','我已经收到你要来访的信息了。','想破坏的话请便，请选择我不在值班的班次。这样大家都会轻松一点。','Sloper原则上只欢迎普通员工，遗憾的是我没有原则。','*叹气*为什么不是蔣正一值班……','等我下班了，你想把万业携生掀了都行。','你想知道Sloper的监控死角吗？在那里做什么都没人能追责，有一位匿名顾客很乐意告诉你哦。当然，不是我。','欢迎光临。热烈祝贺您在万业携生最尊重收容物之人的当班时刻进入Sloper。'],
  cup:['想喝什么？','喝点什么？','请点单吧。','点吧。'],
  regular:name=>[`不出所料。${name}。`,`${name}。嗯，很好。`,`我猜到了，你会点${name}。`],
  containmentRegular:name=>[`不出所料。${name}。`,`${name}。嗯，很好。`,`我猜到了，你会点${name}。`],
@@ -19,12 +19,15 @@ export const duyiLines={
  same:['又是它。看来相处得不错。','你的选择很稳定。'],
  newDrink:['今天换口味了？','哦。全新选择。'],
  soft:['我全力支持在酒吧只喝无酒精饮料的行为。','终于有人和我站在一边了。请慢用。','明智的选择。'],
- work:['今天要加班？','请。看起来像工作日的味道。'],
+ work:['今天要加班？','请。看起来像工作日的味道。','啊，工作日的味道。祝您摄取的咖啡因能成功战胜生理极限，也祝您的部长能看到这份感天动地的付出。'],
  milk:['要加热吗？','要放糖吗？','真的要在酒吧喝牛奶吗？好吧。'],
  milkNight:['您的晚安牛奶。晚安的部分需要您的配合。'],
- finished:['感觉如何？'],
+ finished:['感觉如何？','看来这杯还算合你胃口。'],
  three:['多喝点。','已经第三杯了。告诉你一声。'],
- five:['你很渴吗？','Sloper什么时候开的竞速喝酒项目？','这个速度，我的冰有点白放了。','……你是在刷某种我没有见过的指标吗？'],
+ five:['你很渴吗？','Sloper什么时候开的竞速喝酒项目？','这个速度，我的冰有点白放了。','……你是在刷某种我没有见过的指标吗？','喝慢点。万一您真在吧台上喝出点什么需要写进事故报告的状况，我可还要花五分钟假装很震惊呢。'],
+ rapidOrder:['如果您只是想通过清空余额来证明自己对万业携生货币体系的信任，其实直接转到我账上会更高效一点。'],
+ rankFirst:['榜首换人了。恭喜。我原本以为这种毫无意义的战斗还会再持续一阵子。','恭喜登顶。用这么多酒精堆出来的第一名，含金量虽然约等于零，但胜在足够直观，非常符合人类对“毫无意义的成就感”的朴素追求。','哦，榜单第一。您真是 Sloper 不可多得的忠实客户，如果Sloper能够评选VIC客户，我一定第一个投您一票。'],
+ waterExtra:['真是了不起的克制力。在琳琅满目的酒单面前，您毫不犹豫地选择了最不需要我动用任何职业技能的那一项，谢谢您体谅我的工作量。真心的。'],
  ten:['*看了看空杯，又看了看你*','*沉默着把所有鸡尾酒都调了一遍*','你赢了。无论你在和什么比赛，你都赢了。','*默默把你的杯子换成了更大的*'],
  repeatDrink:name=>[`您的${name}。`],
  repeatNone:['你在和某个不存在的人拼酒吗？'],
@@ -36,6 +39,7 @@ export const duyiLines={
  arms:['……','袖子弄皱了。','……请和调酒师保持适当的社交距离。'],
  armsFour:['有什么事直接说。'],
  armsSix:['再碰下去，我就要开始收费了。'],
+ paidTouch:['啊，真荣幸，我的存在居然能让您如此爱不释手。','感谢您为 Sloper 的营业额做出的微薄贡献，您每一次充满好奇心的点击，都在让Sloper离发得出工资又近了一小步。','您的手指看起来很有主见，完全不受理智约束；既然这么喜欢按，不如顺便把本月的服务费也一并结清吧。','看来您今天心情很不错，连“挨骂并付钱”这种小众癖好都愿意大方买单了。','真是难得，在万业携生这种地方，居然还有人愿意为毫无实质回报的触碰持续投资，建议申报年度最佳慈善家。','如果您觉得这笔钱花得冤枉，欢迎去投诉我——顺便一提，Sloper乃至整个万业携生的投诉中心也是我在受理。','很遗憾，这笔钱不会进我的口袋。Sloper连发薪水都靠画饼，您这算是替公司做公益了。','您这是在给我的下一次复活提前攒香火钱吗？那我可就心安理得地收下了。','您可以继续，还有很多账户上都有负债。等您把余额点空，我大概会勉强给您一个“非常感动”的眼神。'],
  song:['真是豪掷千金啊。','有品。'],
  album:['很多人认为这首专辑的很多歌都像鬼叫，但我认为它自有一番风味，您觉得呢？','您听不下去可以点播别的歌曲的。这张专辑就是为此而生的。']
 };
@@ -45,15 +49,16 @@ export function installDuyiDialogue({db,clock,balanceFor,recordLedger}){
  CREATE INDEX IF NOT EXISTS bar_duyi_finished_recent ON bar_duyi_finished(employee_id,finished_at DESC);
  CREATE TABLE IF NOT EXISTS bar_duyi_water_lines(order_id INTEGER PRIMARY KEY REFERENCES bar_orders(id) ON DELETE CASCADE,employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,line TEXT NOT NULL);`);
  const touches=new Map();
- function order({employeeId,orderId,drink,regular,containment,realName}){
+ function order({employeeId,orderId,drink,regular,containment,realName,rapid=false}){
   const prior=db.prepare('SELECT drink_id AS drinkId FROM bar_orders WHERE employee_id=? AND id<? ORDER BY id DESC LIMIT 1').get(employeeId,orderId);
   const recent=db.prepare('SELECT 1 FROM bar_orders WHERE employee_id=? AND drink_id=? AND id<? AND created_at>=? LIMIT 1').get(employeeId,drink.id,orderId,new Date(clock()-3*86400000).toISOString());
   const usual=regular?.drinkId===drink.id;
+  if(rapid)return {text:pick(duyiLines.rapidOrder),containment:false};
   if(drink.id==='mineral-water'){
    const earlier=db.prepare('SELECT drink_id AS drinkId,id FROM bar_orders WHERE employee_id=? AND id<? ORDER BY id DESC LIMIT 200').all(employeeId,orderId);
    let count=1;for(const row of earlier){if(row.drinkId!=='mineral-water')break;count++;}
    const previousLines=db.prepare('SELECT line FROM bar_duyi_water_lines WHERE employee_id=? AND order_id<? ORDER BY order_id DESC LIMIT 30').all(employeeId,orderId).map(row=>row.line);
-   const pool=count===1?waterFirst:count===2?[...waterFirst,...waterSecond]:count===3?[...waterFirst,...waterSecond.filter(line=>line!=='第二瓶。'),...waterThird,`您的肝刚才托梦给我，说谢谢您这么爱惜它，${realName}。`]:waterLater(count);
+   const pool=count===1?[...waterFirst,...duyiLines.waterExtra]:count===2?[...waterFirst,...waterSecond]:count===3?[...waterFirst,...waterSecond.filter(line=>line!=='第二瓶。'),...waterThird,`您的肝刚才托梦给我，说谢谢您这么爱惜它，${realName}。`]:waterLater(count);
    const unused=pool.filter(line=>!previousLines.includes(line));const line=pick(unused.length?unused:pool);
    db.prepare('INSERT OR IGNORE INTO bar_duyi_water_lines(order_id,employee_id,line) VALUES(?,?,?)').run(orderId,employeeId,line);
    return {text:line,containment:false};
@@ -94,9 +99,8 @@ export function installDuyiDialogue({db,clock,balanceFor,recordLedger}){
  }
  function touch({employeeId,part,requestId}){
   if(!['head','arms','body'].includes(part)||typeof requestId!=='string'||!/^[a-f0-9-]{36}$/.test(requestId))throw Error('触碰操作无效。');
-  const now=clock(),entry=touches.get(employeeId)||{at:now,events:[],charging:false,requests:new Map()};
+  const now=clock(),entry=touches.get(employeeId)||{at:now,events:[],charging:false,chargedClicks:0,requests:new Map()};
   if(entry.requests.has(requestId))return entry.requests.get(requestId);
-  if(now-entry.at>30*60*1000){entry.events=[];entry.charging=false;entry.requests.clear();}
   entry.at=now;entry.events=entry.events.filter(item=>now-item.at<10000);if(part!=='body')entry.events.push({part,at:now});
   const repeated=entry.events.filter(item=>item.part===part).length;
   const head=part==='head';let line=null,firstWarning=false;
@@ -107,8 +111,8 @@ export function installDuyiDialogue({db,clock,balanceFor,recordLedger}){
    else line=pick(head?[...duyiLines.head,...(repeated>1?duyiLines.headRepeat:[])]:duyiLines.arms);
   }
   let charge=0;
-  // The warning is free. Every subsequent touch costs 100 until the visit ends.
-  if(entry.charging&&!firstWarning){if(balanceFor(employeeId)<100)throw Error('A币不足，无法继续触碰。');recordLedger(employeeId,-100,'Sloper 调酒师触碰费用');charge=100;}
+  // The warning is free. Charge tiers count successful paid touches for this visit.
+  if(entry.charging&&!firstWarning){charge=entry.chargedClicks<10?100:entry.chargedClicks<20?1000:10000;if(balanceFor(employeeId)<charge)throw Error('A币不足，无法继续触碰。');recordLedger(employeeId,-charge,'Sloper 调酒师触碰费用');entry.chargedClicks++;line=pick(duyiLines.paidTouch);}
   const value={text:line,charge};entry.requests.set(requestId,value);if(entry.requests.size>100)entry.requests.delete(entry.requests.keys().next().value);touches.set(employeeId,entry);return value;
  }
  return {order,finished,touch,resetTouch(id){touches.delete(id);}};

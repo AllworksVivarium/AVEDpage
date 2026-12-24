@@ -37,6 +37,21 @@ test('bar purchases use server prices, survive reentry, and never debit a retrie
  f.setTime(Date.parse('2026-11-11T20:00:01Z'));assert.equal(barDay(Date.parse('2026-11-11T20:00:01Z')),'2026-11-12');assert.equal((await f.request(1)).data.myDrink,null);
  assert.equal((await f.request(1,'/api/player/bar/orders','POST',{drinkId:drink.id,requestId:key})).data.myDrink,null);assert.equal(f.balanceFor(1),10000-drink.price);
 });
+test('Afulei uses rapid-order lines from the ninth purchase in five minutes',async t=>{
+ const f=setup(t);
+ await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'afulei'});
+ const rapidLines=['点酒直接打死。','点酒的拉不出屎。','点酒的尿不出尿。','点酒的一出Sloper原地爆炸。','点酒的肚肚爆炸。','点酒的喝酒喝到死。','我退出Sloper了，再见。'];
+ let ninth;
+ for(let i=1;i<=10;i++){
+  const result=await f.request(1,'/api/player/bar/orders','POST',{drinkId:'mineral-water',requestId:`afulei-rapid-order-${String(i).padStart(4,'0')}`});
+  assert.equal(result.status,200);
+  if(i>=9)assert.ok(rapidLines.includes(result.data.bartenderLine));
+  if(i===9)ninth=result;
+ }
+ const retry=await f.request(1,'/api/player/bar/orders','POST',{drinkId:'mineral-water',requestId:'afulei-rapid-order-0009'});
+ assert.equal(retry.data.receipt.id,ninth.data.receipt.id);
+ assert.equal(retry.data.bartenderLine,undefined);
+});
 test('bar presence counts distinct connected accounts and broadcasts each real guest order',async t=>{
  const f=setup(t);
  const first=await f.request(1,'/api/player/bar/events'),duplicate=await f.request(1,'/api/player/bar/events'),other=await f.request(2,'/api/player/bar/events');
@@ -87,7 +102,7 @@ test('bartender containment greetings are private and available across shifts',(
  const night={id:'jiang-zhengyi',name:'蔣正一',shiftId:'night'},late={id:'jiang-zhengyi',name:'蔣正一',shiftId:'late'};
  assert.deepEqual(bartenderForViewer(night,false).containmentGreetings,[]);
  const greetings=bartenderForViewer(night,true).containmentGreetings;
- assert.equal(greetings.length,4);
+ assert.equal(greetings.length,5);
  assert.deepEqual(bartenderForViewer(late,true).containmentGreetings,greetings);
  assert.ok(greetings.includes('……哦。是你。'));
  assert.ok(!greetings.some(line=>/工牌|员工|下班/.test(line)));
@@ -144,8 +159,8 @@ test('Afulei portrait can be previewed without entering the automatic shift rota
  assert.equal(preview.status,200);
  assert.equal(preview.data.npc.name,'阿芙蕾');
  assert.equal(preview.data.npc.image,'/assets/bar/bartender-afulei.png');
- assert.deepEqual(preview.data.bartenderOptions.map(item=>item.id),['jiang-zhengyi','waer','afulei']);
- assert.deepEqual(preview.data.futureBartenders.map(item=>item.name),['碧翠鲁特','独一','观觉']);
+ assert.deepEqual(preview.data.bartenderOptions.map(item=>item.id),['jiang-zhengyi','waer','afulei','duyi']);
+ assert.deepEqual(preview.data.futureBartenders.map(item=>item.name),['碧翠鲁特','观觉']);
  assert.notEqual(scheduled,'afulei');
  assert.equal((await f.request(2)).data.npc.id,scheduled);
 });
@@ -156,7 +171,7 @@ test('Afulei has private containment greetings and her own water and finished-dr
  await f.request(2,'/api/player/bar/bartender','POST',{bartenderId:'afulei'});
  assert.deepEqual((await f.request(1)).data.npc.containmentGreetings,[]);
  const night=(await f.request(2)).data.npc.containmentGreetings;
- assert.equal(night.length,4);
+ assert.equal(night.length,6);
  assert.ok(night.includes('原来你可以喝酒喔？'));
  const cup=(await f.request(1,'/api/player/bar/preferences','POST',{glassId:'highball'})).data;
  assert.ok(['今天没有想喝的吗？','做好狂饮的准备了吗——当然，不想喝也没关系。'].includes(cup.bartenderLine));
@@ -172,14 +187,15 @@ test('Afulei has private containment greetings and her own water and finished-dr
  let finished;
  for(let i=0;i<4;i++)finished=(await f.request(1,'/api/player/bar/sip','POST',{orderId:alcohol.myDrink.id,requestId:'afulei-alcohol-sip-000'+i})).data;
  assert.equal(finished.myDrink.remainingMl,0);
- assert.ok(['再来一杯吗？','酒量可以哦，不过还是比不上我。','现在喝上头了第二天怎么办！','还想喝吗？'].includes(finished.bartenderLine));
+ assert.ok(['再来一杯吗？','酒量可以哦，不过还是比不上我。','现在喝上头了第二天怎么办！','还想喝吗？','不给我好评的全都杀了。'].includes(finished.bartenderLine));
 });
 
 test('Waer speaks once when a self-paid current drink is fully consumed and unfinished profiles stay out of rotation',async t=>{
  const f=setup(t),selected=await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'waer'});
  assert.equal(selected.data.npc.name,'德兰·瓦尔');
- assert.deepEqual(selected.data.futureBartenders.map(item=>[item.name,item.ready]),[['碧翠鲁特',false],['独一',false],['观觉',false]]);
- assert.equal((await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'duyi'})).status,400);
+ assert.deepEqual(selected.data.futureBartenders.map(item=>[item.name,item.ready]),[['碧翠鲁特',false],['观觉',false]]);
+ assert.equal((await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'duyi'})).status,200);
+ assert.equal((await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'waer'})).status,200);
  const ordered=await f.request(1,'/api/player/bar/orders','POST',{drinkId:'mineral-water',requestId:'waer-finish-order-0001'}),id=ordered.data.myDrink.id;
  let last;
  for(let i=0;i<4;i++)last=await f.request(1,'/api/player/bar/sip','POST',{orderId:id,requestId:'waer-finish-sip-000'+i});
@@ -187,4 +203,15 @@ test('Waer speaks once when a self-paid current drink is fully consumed and unfi
  assert.ok(['还要再来一杯吗？','下单三杯送一杯！———骗你的，没有这种好事。:D'].includes(last.data.bartenderLine));
  const retry=await f.request(1,'/api/player/bar/sip','POST',{orderId:id,requestId:'waer-finish-sip-0003'});
  assert.equal(retry.data.bartenderLine,undefined);
+});
+
+test('Duyi touch charges rise by successful click count and duplicate requests never debit twice',async t=>{
+ const f=setup(t);f.db.prepare('UPDATE employees SET balance=500000 WHERE id=1').run();
+ assert.equal((await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'duyi'})).status,200);
+ const touch=i=>f.request(1,'/api/player/bar/touch','POST',{part:'head',requestId:`00000000-0000-0000-0000-${String(i).padStart(12,'0')}`});
+ for(let i=1;i<=6;i++){const response=await touch(i);assert.equal(response.status,200);assert.equal(response.data.touchCharge,0);}
+ for(let i=7;i<=27;i++){const response=await touch(i);assert.equal(response.status,200);assert.equal(response.data.touchCharge,i<=16?100:i<=26?1000:10000);assert.ok(response.data.bartenderLine);}
+ const balance=f.balanceFor(1),retry=await touch(27);
+ assert.equal(retry.data.touchCharge,10000);assert.equal(f.balanceFor(1),balance);assert.equal(balance,479000);
+ assert.equal(f.db.prepare("SELECT COUNT(*) AS n FROM balance_ledger WHERE reason='Sloper 调酒师触碰费用'").get().n,21);
 });
