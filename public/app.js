@@ -56,6 +56,8 @@ function setActive(tab) {
       if(active){x.setAttribute('aria-current','page');x.scrollIntoView({block:'nearest',inline:'nearest'});}
       else x.removeAttribute('aria-current');
     });
+  const mobileNav=document.getElementById('admin-mobile-nav');
+  if(mobileNav)mobileNav.value=tab;
 }
 $("#enter").addEventListener("click", () => show(loginCard));
 $("#back").addEventListener("click", () => show(welcome));
@@ -355,6 +357,21 @@ async function renderTab(tab) {
 document
   .querySelectorAll(".tab")
   .forEach((x) => x.addEventListener("click", () => renderTab(x.dataset.tab)));
+// Native grouped navigation stays easy to operate on touch screens.
+const mobileAdminNav=document.createElement('select');
+mobileAdminNav.id='admin-mobile-nav';mobileAdminNav.setAttribute('aria-label','管理导航');
+for(const group of document.querySelectorAll('#sidebar .admin-nav-group')){
+  const options=document.createElement('optgroup');options.label=group.querySelector('p').textContent;
+  for(const button of group.querySelectorAll('[data-tab]')){
+    const option=document.createElement('option');option.value=button.dataset.tab;option.textContent=button.textContent;option.selected=button.classList.contains('active');options.append(option);
+  }
+  mobileAdminNav.append(options);
+}
+document.getElementById('sidebar').prepend(mobileAdminNav);
+mobileAdminNav.addEventListener('change',()=>{
+  const button=[...document.querySelectorAll('#sidebar [data-tab]')].find(button=>button.dataset.tab===mobileAdminNav.value);
+  button?.click();
+});
 $("#sidebarToggle").addEventListener("click", () => {
   const layout = document.querySelector(".portal-layout");
   const collapsed = layout.classList.toggle("collapsed");

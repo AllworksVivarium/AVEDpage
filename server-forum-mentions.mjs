@@ -37,13 +37,20 @@ export function installForumMentions(db,{nameSQL}={}){
  }
  const visible=`FROM forum_mention_notices n JOIN (${publicSources}) s ON s.sourceKind=n.source_kind AND s.sourceId=n.source_id
   WHERE n.recipient_id=? AND EXISTS(SELECT 1 FROM forum_mention_spans m WHERE m.source_kind=n.source_kind AND m.source_id=n.source_id AND m.recipient_id=n.recipient_id)`;
+ // Robot account names and hidden workshop identities are never search candidates.
+ const publicRobot=`EXISTS(SELECT 1 FROM forum_personas persona WHERE persona.robot_employee_id=e.id AND (
+  EXISTS(SELECT 1 FROM forum_threads t WHERE t.persona_id=persona.id AND t.status='published' AND t.moderation='approved' AND t.deleted_at='') OR
+  EXISTS(SELECT 1 FROM forum_replies r JOIN forum_threads t ON t.id=r.thread_id WHERE r.persona_id=persona.id AND r.status='published' AND r.moderation='approved' AND r.deleted_at='' AND t.status='published' AND t.moderation='approved' AND t.deleted_at='')))`;
  return {
   search(viewer,q,mode){
    if(!['anonymous','real'].includes(mode)||typeof q!=='string'||q.length>32)throw Error('提及检索条件无效。');
    q=q.trim();if(!q)return {items:[],ambiguous:false};
    const field=mode==='real'?'e.display_name':'p.anonymous_name';
-   const rows=db.prepare(`SELECT e.id,${field} AS label,(SELECT COUNT(*) FROM employees other LEFT JOIN profiles op ON op.employee_id=other.id WHERE other.enabled=1 AND other.is_npc=0 AND ${mode==='real'?'other.display_name':'op.anonymous_name'}=${field} COLLATE NOCASE) AS duplicates
-    FROM employees e JOIN profiles p ON p.employee_id=e.id WHERE e.enabled=1 AND e.is_npc=0 AND e.id<>? AND ${field}<>'' AND instr(lower(${field}),lower(?))>0 ORDER BY CASE WHEN ${field}=? THEN 0 ELSE 1 END,${field},e.id LIMIT 8`).all(viewer,q,q);
+   const robots=mode==='anonymous'?` UNION ALL SELECT e.id,r.codename FROM company_robots r JOIN employees e ON e.id=r.employee_id WHERE e.is_npc=1 AND ${publicRobot}`:'';
+   const rows=db.prepare(`WITH candidates AS (
+    SELECT e.id,${field} AS label FROM employees e JOIN profiles p ON p.employee_id=e.id WHERE e.enabled=1 AND e.is_npc=0 ${robots}
+   ), named AS (SELECT *,COUNT(*) OVER (PARTITION BY label COLLATE NOCASE) AS duplicates FROM candidates WHERE label<>'')
+   SELECT * FROM named WHERE id<>? AND instr(lower(label),lower(?))>0 ORDER BY CASE WHEN label=? THEN 0 ELSE 1 END,label,id LIMIT 8`).all(viewer,q,q);
    return {items:rows.filter(r=>r.duplicates===1).map(r=>target(r.id,mode,r.label)),ambiguous:rows.some(r=>r.duplicates>1)};
   },
   prepare(body,spans=[]){
@@ -51,8 +58,8 @@ export function installForumMentions(db,{nameSQL}={}){
    if(spans.some(s=>!s||!Number.isSafeInteger(s.start)||!Number.isSafeInteger(s.end)))throw Error('提及内容无效，请重新选择。');
    let end=-1;return [...spans].sort((a,b)=>a.start-b.start).map(s=>{
     if(!s||!Number.isSafeInteger(s.start)||!Number.isSafeInteger(s.end)||s.start<0||s.start<end||s.end<=s.start||s.end>body.length||typeof s.key!=='string')throw Error('提及内容无效，请重新选择。');
-    const t=db.prepare('SELECT t.*,e.enabled,e.is_npc FROM forum_mention_targets t JOIN employees e ON e.id=t.employee_id WHERE key=?').get(s.key);
-    if(!t||!t.enabled||t.is_npc||body.slice(s.start,s.end)!=='@'+t.label)throw Error('提及对象已不可用，请重新选择。');
+    const t=db.prepare(`SELECT t.*,e.enabled,e.is_npc,EXISTS(SELECT 1 FROM company_robots r WHERE r.employee_id=e.id) AND ${publicRobot} AS publicRobot FROM forum_mention_targets t JOIN employees e ON e.id=t.employee_id WHERE key=?`).get(s.key);
+    if(!t||!(t.enabled&&!t.is_npc||t.is_npc&&t.publicRobot&&t.mode==='anonymous')||body.slice(s.start,s.end)!=='@'+t.label)throw Error('提及对象已不可用，请重新选择。');
     end=s.end;return {start:s.start,end:s.end,key:s.key,recipient:t.employee_id,label:t.label,mode:t.mode};
    });
   },

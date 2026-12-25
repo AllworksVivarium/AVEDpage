@@ -11,6 +11,7 @@ import {installBarCoasters} from './server-bar-coasters.mjs';
 import {installBarHospitality} from './server-bar-hospitality.mjs';
 import {installBarExtras} from './server-bar-extras.mjs';
 import {installDuyiDialogue,duyiBottleSipLine} from './server-bar-duyi.mjs';
+import {installBarStats} from './server-bar-stats.mjs';
 
 export const barDay=barBusinessDay;
 const DAY=86400000;
@@ -51,6 +52,7 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
  CREATE TABLE IF NOT EXISTS bar_waer_finished(order_id INTEGER PRIMARY KEY REFERENCES bar_orders(id) ON DELETE CASCADE,employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,finished_at INTEGER NOT NULL);`);
  if(!db.prepare('PRAGMA table_info(bar_messages)').all().some(column=>column.name==='identity_mode'))db.exec("ALTER TABLE bar_messages ADD COLUMN identity_mode TEXT NOT NULL DEFAULT 'anonymous' CHECK(identity_mode IN ('anonymous','real'))");
  const dialogue=installBarDialogue({db,send,readBody,requireAdmin,onChange:()=>broadcast()});
+ const stats=installBarStats({db,send,readBody,requireEmployee,requireAdmin,names:dialogueData.names,clock});
  const triggerContext=new AsyncLocalStorage();
  const allow=id=>triggerContext.getStore()?.(id)??true;
  const viewProfiles=dialogueData.bindServers(()=>dialogue.overrides());
@@ -74,7 +76,7 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
   const other=guests?.find(guest=>guest.employeeId!==id),otherId=[...streams.values()].find(client=>client.id!==id)?.id;
   return {'{真名}':db.prepare('SELECT display_name FROM employees WHERE id=?').get(id)?.display_name,'{饮品名}':barDrinks.find(drink=>drink.id===order?.drinkId)?.name,'{常喝饮品名}':regular?.name,'{其她客人}':other?.alias||(otherId?name(otherId):undefined),'{瓶数}':waterCountQuery.get(id,id).count,'{留酒人}':storedDrinks.items.find(item=>item.direction==='incoming'&&item.status==='pending')?.senderName};
  }
- const duyi=installDuyiDialogue({db,clock,recordLedger,lines:bartenderProfiles.duyi.lines,water:dialogueData.bindGroup('duyi','water',dialogueData.defaults.water,()=>dialogue.overrides(),allow,getDialogueContext),managedProbability:true,originalLine:(key,text)=>dialogueData.originalLine('duyi','server',key,text,()=>dialogue.overrides(),getDialogueContext)});
+ const duyi=installDuyiDialogue({db,clock,recordLedger,onTouch:charge=>stats.recordTouch('duyi',charge),lines:bartenderProfiles.duyi.lines,water:dialogueData.bindGroup('duyi','water',dialogueData.defaults.water,()=>dialogue.overrides(),allow,getDialogueContext),managedProbability:true,originalLine:(key,text)=>dialogueData.originalLine('duyi','server',key,text,()=>dialogue.overrides(),getDialogueContext)});
  const jiangTouches=new Map();
  function jiangTouch(employeeId,requestId){
   if(typeof requestId!=='string'||!/^[a-f0-9-]{36}$/.test(requestId))throw Error('触碰操作无效。');
@@ -83,7 +85,7 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
   const now=clock();entry.count++;entry.times=entry.times.filter(time=>time>=now-10000);entry.times.push(now);
   const notice=entry.count>8&&entry.times.length>8,lines=bartenderProfiles['jiang-zhengyi'].lines;
   const spoken={text:pickLine(entry.count<=8?lines.touchFirst:notice?lines.touchMany:lines.touchRepeat),charge:0,notice};
-  entry.requests.set(requestId,spoken);if(entry.requests.size>100)entry.requests.delete(entry.requests.keys().next().value);return spoken;
+  stats.recordTouch('jiang-zhengyi');entry.requests.set(requestId,spoken);if(entry.requests.size>100)entry.requests.delete(entry.requests.keys().next().value);return spoken;
  }
  const cheers=createBarCheers({db,clock,dayFor:barDay,name,currentOrder,currentGlass:id=>preferences.get(id).glassId,isOnline:id=>[...streams.values()].some(client=>client.id===id)});
  function prune(){db.prepare('DELETE FROM bar_messages WHERE created_at<?').run(new Date(clock()-5*DAY).toISOString());}
@@ -112,6 +114,7 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
  function broadcast(){if(broadcastTimer||!streams.size)return;broadcastTimer=setTimeout(()=>{broadcastTimer=null;try{if(!streams.size)return;const common=shared();for(const [response,client] of streams)emit(response,state(client.id,common));}catch(error){console.error('Bar update:',error.message);}},200);broadcastTimer.unref();}
  let lastPrune=clock();const timer=setInterval(()=>{try{for(const [response,client] of streams){const actor=sessionEmployee(client.req);if(!actor||actor.id!==client.id){detach(response);response.end();}}if(clock()-lastPrune>3600000){prune();lastPrune=clock();}for(const id of new Set([...streams.values()].map(client=>client.id)))drinking.seen(id);if(streams.size)broadcast();}catch(error){console.error('Bar heartbeat:',error.message);}},heartbeatMs);timer.unref();prune();
  return {currentOrder,history,prune,refresh:broadcast,forgetAccount(id){lastChat.delete(id);for(const [response,client] of streams)if(client.id===id){streams.delete(response);response.end();}broadcast();},close(){clearInterval(timer);if(broadcastTimer)clearTimeout(broadcastTimer);for(const id of new Set([...streams.values()].map(client=>client.id)))drinking.seen(id,{force:true});for(const response of [...streams.keys()])response.end();streams.clear();},handle:(req,res,url)=>triggerContext.run(dialogueData.createTriggerRolls(()=>dialogue.settings(),dialogueRandom),async()=>{
+  if(await stats.handle(req,res,url))return true;
   if(await dialogue.handle(req,res,url))return true;
   const path=url.pathname;if(!path.startsWith('/api/player/bar'))return false;
   const cheersReply=path.match(/^\/api\/player\/bar\/cheers\/([a-f0-9-]{36})$/);

@@ -4,7 +4,7 @@
       async function api(path,{method='GET',body,...options}={}) {
         const data=await AVEDHttp.request(path,{method,...options,body:body?JSON.stringify(body):undefined});
         if(path==='/api/logout')window.AVEDIncomeVoice?.setSession(null);
-        else if(!path.startsWith('/api/session')&&!path.startsWith('/api/player/income-events')&&(method!=='GET'||typeof data.balance==='number'))window.AVEDIncomeVoice?.changed();
+        else if(!path.startsWith('/api/session')&&!path.startsWith('/api/player/income-events')&&path!=='/api/player/bar/interactions'&&(method!=='GET'||typeof data.balance==='number'))window.AVEDIncomeVoice?.changed();
         return data;
       }
       const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

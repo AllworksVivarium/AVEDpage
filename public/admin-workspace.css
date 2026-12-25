@@ -1,5 +1,6 @@
 /* The working terminal uses an archive rail; the public entry is untouched. */
 @layer aved-admin-override {
+ html[data-admin-theme] body #admin-mobile-nav {display:none!important}
   html[data-admin-theme] body .dashboard.admin-mode {
     --admin-nav-width:224px;
     padding-inline:clamp(16px,2.6vw,44px)!important;
@@ -292,4 +293,31 @@
   @media(prefers-reduced-motion:reduce) {
     html[data-admin-theme] body .dashboard.admin-mode * {scroll-behavior:auto!important}
   }
+}
+
+@layer aved-admin-override {
+ html[data-admin-theme] body .bar-stats-dialog {width:min(820px,calc(100% - 24px))!important;max-width:calc(100% - 24px)!important;box-sizing:border-box}
+ html[data-admin-theme] body .bar-stats-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+ html[data-admin-theme] body .bar-stats-card {padding:12px;border:1px solid var(--admin-line);min-width:0}
+ html[data-admin-theme] body .bar-stats-card h4 {margin:0 0 12px}
+ html[data-admin-theme] body .bar-stats-card dl {margin:0;display:grid;gap:6px}
+ html[data-admin-theme] body .bar-stats-card dl>div {display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+ html[data-admin-theme] body .bar-stats-card dd {margin:0;font-variant-numeric:tabular-nums}
+ @media(max-width:800px){
+  html[data-admin-theme],html[data-admin-theme] body,html[data-admin-theme] body .shell {width:100%!important;min-width:0!important;max-width:none!important;box-sizing:border-box}
+  html[data-admin-theme] body .dashboard.admin-mode {width:100%!important;min-width:0!important;max-width:none!important;padding-inline:12px!important;box-sizing:border-box}
+  html[data-admin-theme] body .dashboard.admin-mode :is(.portal-layout,.portal-main,#panel,.app-header,.app-footer) {width:100%!important;min-width:0!important;max-width:none!important;box-sizing:border-box}
+  html[data-admin-theme] body .dashboard.admin-mode .portal-layout {grid-template-columns:minmax(0,1fr)!important}
+  html[data-admin-theme] body .dashboard.admin-mode .app-header {flex-wrap:wrap!important;gap:8px!important;height:auto!important;min-height:62px!important}
+  html[data-admin-theme] body .dashboard.admin-mode .sidebar {min-width:0!important;max-width:100%!important;box-sizing:border-box}
+  html[data-admin-theme] body .dashboard.admin-mode .portal-layout.collapsed .sidebar {display:block!important}
+  html[data-admin-theme] body .dashboard.admin-mode #admin-mobile-nav {display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;min-height:46px!important;margin:8px 0!important;padding:10px 12px!important;border:1px solid var(--admin-line)!important;border-radius:0!important;box-sizing:border-box}
+  html[data-admin-theme] body .dashboard.admin-mode .sidebar:has(#admin-mobile-nav) .tabs {display:none!important}
+  html[data-admin-theme] body .dashboard.admin-mode :is(.admin-form,.employee-create,.employee-attribute-grid,.employee-basic-grid) {grid-template-columns:minmax(0,1fr)!important;min-width:0!important;max-width:100%!important}
+  html[data-admin-theme] body .dashboard.admin-mode :is(.table-wrap,.employee-import-preview) {min-width:0!important;max-width:100%!important;overflow-x:auto!important}
+  html[data-admin-theme] body :is(.admin-dialog,.dossier-editor-dialog) {min-width:0!important;width:calc(100% - 24px)!important;max-width:calc(100% - 24px)!important;box-sizing:border-box}
+  html[data-admin-theme] body :is(.admin-dialog-body,.employee-edit-form,.employee-balance-form,.community-form,.bar-dialogue-audience) {min-width:0!important;max-width:100%!important;box-sizing:border-box}
+  html[data-admin-theme] body .bar-dialogue-row {flex-wrap:wrap}
+  html[data-admin-theme] body .bar-dialogue-row textarea {flex-basis:calc(100% - 48px)}
+ }
 }

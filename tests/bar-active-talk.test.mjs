@@ -35,7 +35,7 @@ function fixture({dedicated=[],visibleFor=10000}={}){
  let now=100000,nextTimer=0,fallbacks=0;const timers=new Map(),shown=[],button={},box={hidden:true};
  const overrides={'duyi/client/activeTalk':dedicated.map((text,index)=>({id:'default-'+index,text}))};
  const triggerRolls=dialogue.createTriggerRolls(()=>({}));
- const context={open:true,welcomeShown:true,snapshot:{npc:{id:'duyi'}},menu:{open:false},document:{hidden:false},pendingChatter:true,talkReadyAt:0,talkTimer:0,chatterTimer:0,lastChatter:'',chatterHistory:new Map(),Date:{now:()=>now},Math:{floor:Math.floor,min:Math.min,max:Math.max,random:()=>0},
+ const context={interactionStats:null,open:true,welcomeShown:true,snapshot:{npc:{id:'duyi'}},menu:{open:false},document:{hidden:false},pendingChatter:true,talkReadyAt:0,talkTimer:0,chatterTimer:0,lastChatter:'',chatterHistory:new Map(),Date:{now:()=>now},Math:{floor:Math.floor,min:Math.min,max:Math.max,random:()=>0},
   triggerRolls,dialogueProfiles:dialogue.bindClients(()=>overrides,triggerRolls),
   $:selector=>selector==='[data-bar-talk]'?button:box,
   setTimeout:(fn,delay)=>{const id=++nextTimer;timers.set(id,{fn,at:now+delay});return id;},clearTimeout:id=>timers.delete(id),

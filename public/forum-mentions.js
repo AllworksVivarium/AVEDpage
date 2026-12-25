@@ -10,7 +10,7 @@
   document.addEventListener('click',e=>{if(openPicker&&!openPicker.contains(e.target))openPicker.close();});
   function attach(field){
    if(fields.has(field))return fields.get(field);
-   if(field.id!=='forum-detail-reply-text'){
+   if(!['forum-detail-reply-text','new-topic-content'].includes(field.id)){
     const state={previous:field.value,spans:[],close(){},sync(){this.spans=moveSpans(this.previous,field.value,this.spans);this.previous=field.value;}};
     fields.set(field,state);field.addEventListener('input',()=>state.sync());
     field.closest('form')?.addEventListener('reset',()=>queueMicrotask(()=>{state.spans=[];state.previous=field.value;}));

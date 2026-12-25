@@ -10,7 +10,7 @@ export function duyiBottleSipLine(drink,drinkFrom,random=randomInt,lines=duyiLin
  return lines.bottledBeer.length?lines.bottledBeer[random(lines.bottledBeer.length)]:null;
 }
 
-export function installDuyiDialogue({db,clock,recordLedger,lines:duyiLines=dialogueData.defaults.duyi,water=duyiWaterLines,originalLine=(key,text)=>text,managedProbability=false}){
+export function installDuyiDialogue({db,clock,recordLedger,lines:duyiLines=dialogueData.defaults.duyi,water=duyiWaterLines,originalLine=(key,text)=>text,managedProbability=false,onTouch=()=>{}}){
  db.exec(`CREATE TABLE IF NOT EXISTS bar_duyi_finished(order_id INTEGER PRIMARY KEY REFERENCES bar_orders(id) ON DELETE CASCADE,employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,drink_id TEXT NOT NULL,finished_at INTEGER NOT NULL);
  CREATE INDEX IF NOT EXISTS bar_duyi_finished_recent ON bar_duyi_finished(employee_id,finished_at DESC);
  CREATE TABLE IF NOT EXISTS bar_duyi_water_lines(order_id INTEGER PRIMARY KEY REFERENCES bar_orders(id) ON DELETE CASCADE,employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,line TEXT NOT NULL);`);
@@ -80,7 +80,7 @@ export function installDuyiDialogue({db,clock,recordLedger,lines:duyiLines=dialo
   // Clicks 10–12 warn across all portrait zones; the thirteenth click starts charging.
   if(entry.charging&&!justActivated&&entry.warningClicks<2){entry.warningClicks++;line=pick(head?duyiLines.headSix:duyiLines.armsSix);}
   else if(entry.charging&&entry.warningClicks>=2){charge=entry.chargedClicks<15?100:entry.chargedClicks<40?1000:10000;recordLedger(employeeId,-charge,'Sloper 调酒师触碰费用');line=entry.chargedClicks===0?pick(duyiLines.firstPaidTouch):pick(duyiLines.paidTouch);entry.chargedClicks++;}
-  const value={text:line,charge};entry.requests.set(requestId,value);if(entry.requests.size>100)entry.requests.delete(entry.requests.keys().next().value);touches.set(employeeId,entry);return value;
+  const value={text:line,charge};entry.requests.set(requestId,value);if(entry.requests.size>100)entry.requests.delete(entry.requests.keys().next().value);touches.set(employeeId,entry);onTouch(charge);return value;
  }
  return {order,finished,touch,resetTouch(id){touches.delete(id);}};
 }
