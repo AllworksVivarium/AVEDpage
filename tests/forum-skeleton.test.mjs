@@ -10,7 +10,7 @@ class Element {
  append(child){this.children.push(child);}
  contains(el){return this.children.includes(el);}
  querySelector(key){if(!this.nodes.has(key))this.nodes.set(key,new Element());return this.nodes.get(key);}
- scrollIntoView(){} getBoundingClientRect(){return {height:118};}
+ querySelectorAll(){return [];} scrollIntoView(){} getBoundingClientRect(){return {height:118};}
 }
 function fixture(){
  const timers=new Map();let next=0;
@@ -72,7 +72,7 @@ test('reply request failures, navigation and cached refresh clean up their place
 });
 
 
-test('forum category filter survives paging and sorting, restores on failure and resets per session',async()=>{
+test('forum category filter survives feed sorting, restores on failure and resets per session',async()=>{
  const {context,document}=fixture(),pending=[];let bar;
  document.getElementById('new-forum-topic-form').before=el=>bar=el;
  context.window.AVEDForumPager=()=>({el:new Element(),render(){}});
@@ -84,7 +84,7 @@ test('forum category filter survives paging and sorting, restores on failure and
  assert.equal(select.children.length,4);assert.equal(composer.children.length,3);assert.equal(composer.value,'1');
  const first=ui.load({categoryId:2});assert.equal(new URLSearchParams(pending[0].path.split('?')[1]).get('category'),'2');
  pending[0].resolve({items:[],total:0,categories,categoryId:2,sort:'activity'});await first;assert.equal(select.value,'2');
- const page=ui.load({page:2,sort:'newest'}),query=new URLSearchParams(pending[1].path.split('?')[1]);assert.equal(query.get('category'),'2');assert.equal(query.get('page'),'2');assert.equal(query.get('sort'),'newest');
+ const page=ui.load({sort:'newest'}),query=new URLSearchParams(pending[1].path.split('?')[1]);assert.equal(query.get('category'),'2');assert.equal(query.get('page'),null);assert.equal(query.get('cursor'),null);assert.equal(query.get('sort'),'newest');
  pending[1].resolve({items:[],total:0,categories,categoryId:2,sort:'newest'});await page;
  select.value='3';const failed=ui.load({categoryId:3});pending[2].reject(Error('offline'));await failed;assert.equal(select.value,'2');
  const published=ui.published(3);assert.equal(new URLSearchParams(pending[3].path.split('?')[1]).get('category'),'3');pending[3].resolve({items:[],total:0,categories,categoryId:3});await published;

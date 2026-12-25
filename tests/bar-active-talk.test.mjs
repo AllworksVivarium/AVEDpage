@@ -89,3 +89,10 @@ test('closed rooms, greetings, open menus and existing speech block manual conve
  }
  const f=fixture();f.context.talkToBartender();f.box.hidden=true;f.context.snapshot.npc.id='waer';f.context.talkToBartender();assert.equal(f.shown.length,1);
 });
+
+
+test('an empty bartender disables active talk and schedules no automatic speech',()=>{
+ const f=fixture();f.context.snapshot.npc={id:'none'};f.context.paintTalkButton();assert.equal(f.button.disabled,true);
+ f.context.talkToBartender();assert.equal(f.shown.length,0);assert.equal(f.fallbacks,0);
+ f.context.scheduleChatter();for(const timer of [...f.timers.values()])if(timer.interval)timer.fn();assert.equal(f.shown.length,0);
+});

@@ -1,34 +1,61 @@
-window.AVEDForumBrowser=function({api,getUser,onData,onError}){
+window.AVEDForumBrowser=function({api,getUser,onData,onError,enabled=()=>true,showList=()=>{}}){
  const form=document.getElementById('new-forum-topic-form'),list=document.getElementById('forum-threads-list-container');
- const bar=document.createElement('div');bar.className='forum-browse-tools';bar.innerHTML='<form class="forum-search"><input type="search" maxlength="100" aria-label="搜索帖子" placeholder="搜索标题或正文"><button type="submit" class="community-button">搜索</button></form><div class="forum-browse-actions"><label>分类 <select aria-label="帖子分类"><option value="0">全部分类</option></select></label><label>排序 <select aria-label="帖子排序"><option value="activity">最新回复</option><option value="newest">最新发帖</option></select></label><button type="button" class="community-button" data-compose aria-expanded="false" aria-controls="new-forum-topic-form">发帖</button></div>';
+ const bar=document.createElement('div');bar.className='forum-browse-tools';bar.innerHTML='<form id="forum-search-panel" class="forum-search" hidden><input type="search" maxlength="100" aria-label="搜索帖子" placeholder="搜索标题或正文"><button type="submit" class="community-button">搜索</button></form><div class="forum-browse-actions"><label>分类 <select aria-label="帖子分类"><option value="0">全部分类</option></select></label><label>排序 <select aria-label="帖子排序"><option value="activity">最新回复</option><option value="newest">最新发帖</option><option value="hot">热门</option></select></label><button type="button" class="community-button" data-scope="saved" aria-pressed="false">我的收藏</button></div>';
  form.before(bar);form.hidden=true;
- const input=bar.querySelector('input'),category=bar.querySelector('[aria-label=帖子分类]'),sort=bar.querySelector('[aria-label=帖子排序]'),categoryInput=document.getElementById('new-topic-category'),compose=bar.querySelector('[data-compose]');
- let state={page:1,pages:1,q:'',sort:'activity',categoryId:0,total:0},request=0,busy=false,touched=false,hasData=false,seedBusy=false,failedPatch=null;
- const pagers=[window.AVEDForumPager({label:'帖子顶部翻页',onPage:p=>load({page:p},true)}),window.AVEDForumPager({label:'帖子底部翻页',onPage:p=>load({page:p},true)})];list.before(pagers[0].el);list.after(pagers[1].el);
+ const refresh=document.getElementById('forum-refresh-skeleton-btn');
+ const searchToggle=document.createElement('button');searchToggle.type='button';searchToggle.className='community-button forum-toolbar-toggle';searchToggle.textContent='搜索';searchToggle.setAttribute('aria-expanded','false');searchToggle.setAttribute('aria-controls','forum-search-panel');
+ const compose=document.createElement('button');compose.type='button';compose.className='community-button forum-toolbar-toggle';compose.dataset.compose='';compose.textContent='发帖';compose.setAttribute('aria-expanded','false');compose.setAttribute('aria-controls','new-forum-topic-form');
+ refresh.after(searchToggle,compose);
+ const searchPanel=bar.querySelector('form');bar.before(searchPanel);
+ const input=searchPanel.querySelector('input'),category=bar.querySelector('[aria-label=帖子分类]'),sort=bar.querySelector('[aria-label=帖子排序]'),categoryInput=document.getElementById('new-topic-category');
+ const initial=()=>({page:1,pages:1,q:'',sort:'activity',scope:'all',categoryId:0,total:0,nextCursor:null});
+ let state=initial(),items=[],request=0,busy=false,touched=false,hasData=false,seedBusy=false,failed=null;
  const status=document.createElement('p');status.className='forum-load-status';status.setAttribute('role','status');list.before(status);
- const retry=document.createElement('button');retry.type='button';retry.className='community-button forum-load-retry';retry.textContent='重新加载帖子';retry.hidden=true;retry.onclick=()=>load(failedPatch||{});status.after(retry);
+ const retry=document.createElement('button');retry.type='button';retry.className='community-button forum-load-retry';retry.textContent='重新加载帖子';retry.hidden=true;retry.onclick=()=>{if(failed)load(failed.patch,failed.scroll,failed.append);};status.after(retry);
+ const footer=document.createElement('div');footer.className='forum-feed-footer';footer.innerHTML='<button type="button" class="community-button">加载更多</button><p role="status" hidden>已显示全部帖子</p>';list.after(footer);
+ const more=footer.querySelector('button'),end=footer.querySelector('p');more.onclick=()=>load({},false,true);
  const loading=window.AVEDForumSkeleton?.({target:list,placeholder:document.getElementById('forum-skeleton-container')});
- function updateCategories(items){
-  if(!Array.isArray(items))return;
-  const option=(value,text)=>{const el=document.createElement('option');el.value=String(value);el.textContent=text;return el;};
-  const selected=form.hidden?'':categoryInput.value;
-  category.replaceChildren(option(0,'全部分类'),...items.map(c=>option(c.id,c.name)));category.value=String(state.categoryId);
-  categoryInput.replaceChildren(...items.map(c=>option(c.id,c.name)));
-  categoryInput.value=items.some(c=>String(c.id)===selected)?selected:String(state.categoryId||items[0]?.id||'');categoryInput.disabled=!items.length;
+ const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)&&enabled()&&hasData&&!busy&&!failed&&state.nextCursor)load({},false,true);},{rootMargin:'0px 0px 180px 0px'}):null;observer?.observe(more);
+ function updateCategories(categories){
+  if(!Array.isArray(categories))return;
+  const option=(value,text)=>{const el=document.createElement('option');el.value=String(value);el.textContent=text;return el;},selected=form.hidden?'':categoryInput.value;
+  category.replaceChildren(option(0,'全部分类'),...categories.map(c=>option(c.id,c.name)));category.value=String(state.categoryId);
+  categoryInput.replaceChildren(...categories.map(c=>option(c.id,c.name)));categoryInput.value=categories.some(c=>String(c.id)===selected)?selected:String(state.categoryId||categories[0]?.id||'');categoryInput.disabled=!categories.length;
  }
- function paint(){for(const p of pagers){p.el.hidden=state.pages<=1;p.render(state,busy);}sort.disabled=busy;category.disabled=busy;bar.querySelector('[type=submit]').disabled=busy;list.setAttribute('aria-busy',String(busy));}
- function closeComposer(){form.hidden=true;compose.textContent='发帖';compose.setAttribute('aria-expanded','false');}
- compose.onclick=()=>{form.hidden=!form.hidden;compose.textContent=form.hidden?'发帖':'收起编辑';compose.setAttribute('aria-expanded',String(!form.hidden));if(!form.hidden)document.getElementById('new-topic-title').focus();};
- bar.querySelector('form').onsubmit=e=>{e.preventDefault();load({page:1,q:input.value.trim()},true);};sort.onchange=()=>load({page:1,sort:sort.value},true);category.onchange=()=>load({page:1,categoryId:Number(category.value)},true);
- async function load(patch={},scroll=false){
-  const owner=getUser()?.id;if(!owner)return;touched=true;seedBusy=false;const wanted={...state,...patch},token=++request;busy=true;retry.hidden=true;status.textContent=hasData&&!Object.keys(patch).length?'正在刷新帖子…':'正在加载帖子…';loading?.start({replace:!hasData||Object.keys(patch).length>0});paint();
-  try{const d=await api('/api/player/forum?'+new URLSearchParams({page:wanted.page,sort:wanted.sort,q:wanted.q,category:wanted.categoryId||''}));if(token!==request||getUser()?.id!==owner)return;state={...state,...d};hasData=true;updateCategories(d.categories);sort.value=state.sort;onData(d);status.textContent=d.total?'共 '+d.total+' 个主题':wanted.q?'没有找到符合条件的帖子':'暂无帖子。';if(scroll)bar.scrollIntoView({block:'start',behavior:'instant'});}
-  catch(error){if(token===request&&getUser()?.id===owner){failedPatch=patch;status.textContent='帖子加载失败。';retry.hidden=false;sort.value=state.sort;category.value=String(state.categoryId);onError(error.message);}}
+ function paint(){
+  sort.disabled=busy;category.disabled=busy;searchPanel.querySelector('[type=submit]').disabled=busy;list.setAttribute('aria-busy',String(busy));
+  for(const button of bar.querySelectorAll('[data-scope]')){button.disabled=busy;button.setAttribute('aria-pressed',String(state.scope===button.dataset.scope));}
+  more.hidden=!hasData||!state.nextCursor;more.disabled=busy;more.textContent=busy?'正在加载帖子…':'加载更多';end.hidden=!hasData||!!state.nextCursor||!items.length;
+ }
+ function closeComposer(){form.hidden=true;compose.setAttribute('aria-expanded','false');}
+ compose.onclick=()=>{showList();form.hidden=!form.hidden;compose.setAttribute('aria-expanded',String(!form.hidden));if(!form.hidden)document.getElementById('new-topic-title').focus();};
+ searchToggle.onclick=()=>{showList();searchPanel.hidden=!searchPanel.hidden;searchToggle.setAttribute('aria-expanded',String(!searchPanel.hidden));if(!searchPanel.hidden)input.focus();};
+ searchPanel.onsubmit=e=>{e.preventDefault();load({q:input.value.trim()},true);};sort.onchange=()=>load({sort:sort.value},true);category.onchange=()=>load({categoryId:Number(category.value)},true);
+ for(const button of bar.querySelectorAll('[data-scope]'))button.onclick=()=>load({scope:state.scope===button.dataset.scope?'all':button.dataset.scope},true);
+ function accept(d,append){
+  state={...state,...d};hasData=true;failed=null;
+  if(append){const seen=new Set(items.map(item=>String(item.id)));items=items.concat(d.items.filter(item=>!seen.has(String(item.id))));}else items=d.items;
+  updateCategories(d.categories);sort.value=state.sort;onData({...d,items,append});status.textContent=d.total?'共 '+d.total+' 个主题':state.q?'没有找到符合条件的帖子':'暂无帖子。';
+ }
+ async function load(patch={},scroll=false,append=false){
+  const owner=getUser()?.id;if(!owner||append&&(busy||!state.nextCursor))return;
+  touched=true;seedBusy=false;const wanted={...state,...patch,page:1},cursor=append?state.nextCursor:null,token=++request;busy=true;failed=null;retry.hidden=true;
+  if(!append){status.textContent=hasData&&!Object.keys(patch).length?'正在刷新帖子…':'正在加载帖子…';loading?.start({replace:!hasData||Object.keys(patch).length>0});}paint();
+  try{
+   const query=new URLSearchParams({sort:wanted.sort,q:wanted.q,category:wanted.categoryId||'',scope:wanted.scope});if(cursor)query.set('cursor',cursor);
+   const d=await api('/api/player/forum?'+query);if(token!==request||getUser()?.id!==owner)return;
+   accept(d,append);if(scroll)bar.scrollIntoView({block:'start',behavior:'instant'});
+  }catch(error){if(token===request&&getUser()?.id===owner){failed={patch,scroll,append};status.textContent='帖子加载失败。';retry.hidden=false;sort.value=state.sort;category.value=String(state.categoryId);onError(error.message);}}
   finally{if(token===request){busy=false;loading?.end();paint();}}
  }
- return {load,closeComposer,published:categoryId=>{categoryInput.value=String(categoryId);return load({page:1,categoryId:state.categoryId?categoryId:0});},hasData:()=>hasData,
+ paint();
+ return {load,closeComposer,updatePreference(id,prefs){
+   const item=items.find(item=>String(item.id)===String(id));if(!item)return;Object.assign(item,prefs);
+   if(state.scope==='saved'&&!item.saved){items=items.filter(item=>String(item.id)!==String(id));state.total=Math.max(0,state.total-1);}
+   onData({...state,items,append:false});status.textContent=state.total?'共 '+state.total+' 个主题':'暂无帖子。';paint();
+  },published:categoryId=>{categoryInput.value=String(categoryId);return load({categoryId:state.categoryId?categoryId:0});},hasData:()=>hasData,
   beginSeed(){if(touched||busy)return;seedBusy=true;busy=true;status.textContent='正在加载帖子…';loading?.start();paint();},
-  endSeed(error){if(!seedBusy)return;seedBusy=false;busy=false;loading?.end();if(error){status.textContent='帖子加载失败。';retry.hidden=false;}paint();},
-  seed(d){if(touched)return;state={...state,...d};hasData=true;updateCategories(d.categories);sort.value=state.sort;onData(d);status.textContent=d.total?'共 '+d.total+' 个主题':'暂无帖子。';this.endSeed();paint();},
-  reset(){request++;busy=false;touched=false;seedBusy=false;hasData=false;loading?.end();retry.hidden=true;state={page:1,pages:1,q:'',sort:'activity',categoryId:0,total:0};input.value='';sort.value='activity';updateCategories([]);status.textContent='';closeComposer();paint();}};
+  endSeed(error){if(!seedBusy)return;seedBusy=false;busy=false;loading?.end();if(error){failed={patch:{},scroll:false,append:false};status.textContent='帖子加载失败。';retry.hidden=false;}paint();},
+  seed(d){if(touched)return;accept(d,false);this.endSeed();paint();},
+  reset(){request++;busy=false;touched=false;seedBusy=false;hasData=false;items=[];failed=null;loading?.end();retry.hidden=true;state=initial();input.value='';searchPanel.hidden=true;searchToggle.setAttribute('aria-expanded','false');sort.value='activity';updateCategories([]);status.textContent='';closeComposer();paint();}};
 };

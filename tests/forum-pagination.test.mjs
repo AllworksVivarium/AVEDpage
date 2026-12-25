@@ -16,11 +16,11 @@ test('forum paging, searching and comment-targeted unread receipts',async t=>{
  const base='http://127.0.0.1:'+port;let ready=false;
  for(let i=0;i<70;i++){if(child.exitCode!==null)break;try{ready=(await fetch(base+'/api/health')).ok;if(ready)break;}catch{}await new Promise(r=>setTimeout(r,100));}assert.ok(ready,errors);
  async function login(identifier,password,remember=false){const r=await fetch(base+'/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({identifier,password,remember})});assert.equal(r.status,200);if(remember)assert.match(r.headers.get('set-cookie'),/Max-Age=604800/);return r.headers.get('set-cookie').split(';')[0];}
- const admin=await login('community-admin','community-review-123');
+ const admin=await login('监察员','community-review-123');
  const request=async(cookie,path,method='GET',body)=>{const r=await fetch(base+path,{method,headers:{cookie,origin:base,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return {status:r.status,data:await r.json()};};
  const a=(p,m,b)=>request(admin,p,m,b);
 
- const create=async(username,displayName,identityKind='player_employee')=>{const r=await a('/api/admin/employees','POST',{username,displayName,password:'employee123',identityKind,positionTitle:identityKind==='planning_member'?'叙事编辑':'成员',initialBalance:10000});assert.equal(r.status,201,JSON.stringify(r.data));return {id:r.data.id,cookie:await login(username,'employee123')};};
+ const create=async(username,displayName,identityKind='player_employee')=>{const r=await a('/api/admin/employees','POST',{username,displayName,password:'employee123',identityKind,positionTitle:identityKind==='planning_member'?'叙事编辑':'成员',initialBalance:10000});assert.equal(r.status,201,JSON.stringify(r.data));return {id:r.data.id,cookie:await login(displayName,'employee123')};};
  const owner=await create('topic-owner','主题作者'),reader=await create('topic-reader','读者'),planner=await create('topic-planner','编排员','planning_member');
  const as=(user,path,method='GET',body)=>request(user.cookie,path,method,body);
  const post=(user,thread,body,extra={})=>as(user,'/api/player/forum'+(thread?'/'+thread:''),'POST',{title:'测试主题',body,...extra});
@@ -28,12 +28,30 @@ test('forum paging, searching and comment-targeted unread receipts',async t=>{
  const oldest=await createTopic('目标话题','长正文'+'很'.repeat(500));
  for(let i=0;i<24;i++)await createTopic('分页主题 '+i);
  const newest=(await as(reader,'/api/player/forum?page=1')).data;
- assert.equal(newest.sort,'activity');assert.equal(newest.total,25);assert.equal(newest.pages,3);assert.equal(newest.items.length,10);
+ assert.equal(newest.sort,'activity');assert.equal(newest.total,25);assert.equal(newest.pages,2);assert.equal(newest.items.length,15);
  const second=(await as(reader,'/api/player/forum?page=2')).data;
  assert.equal(second.items.length,10);assert.ok(second.items.every(x=>!newest.items.some(y=>y.id===x.id)));
- const last=(await as(reader,'/api/player/forum?page=999')).data;assert.equal(last.page,3);assert.equal(last.items.length,5);
+ const last=(await as(reader,'/api/player/forum?page=999')).data;assert.equal(last.page,2);assert.equal(last.items.length,10);
+ assert.equal(newest.pageSize,15);assert.ok(newest.nextCursor);
+ const tail=(await as(reader,'/api/player/forum?cursor='+encodeURIComponent(newest.nextCursor))).data;
+ assert.equal(tail.items.length,10);assert.equal(tail.nextCursor,null);
+ assert.equal(new Set([...newest.items,...tail.items].map(t=>t.id)).size,25,'continuous loading never repeats a topic');
+ const arrived=await createTopic('游标建立后的新帖子');
+ const stableTail=(await as(reader,'/api/player/forum?cursor='+encodeURIComponent(newest.nextCursor))).data;
+ assert.deepEqual(stableTail.items.map(t=>t.id),tail.items.map(t=>t.id),'new top entries do not shift the next batch');
+ assert.ok(!stableTail.items.some(t=>t.id===arrived));
+ assert.equal((await as(reader,'/api/player/forum?sort=hot&cursor='+encodeURIComponent(newest.nextCursor))).status,400,'a cursor cannot cross sort modes');
+ assert.equal((await as(reader,'/api/player/forum/'+oldest+'/preferences','PUT',{saved:'yes'})).status,400);
+ assert.equal((await as(reader,'/api/player/forum/999999/preferences','PUT',{saved:true})).status,400);
+ let prefs=await as(reader,'/api/player/forum/'+oldest+'/preferences','PUT',{saved:true});
+ assert.deepEqual(prefs.data,{saved:1});
+ assert.equal((await as(reader,'/api/player/forum?scope=saved')).data.items[0].id,oldest);
+ assert.equal((await as(owner,'/api/player/forum?scope=saved')).data.total,0,'saved topics stay private to their account');
+ assert.equal((await as(reader,'/api/player/forum/'+oldest)).data.thread.saved,1);
+ await as(reader,'/api/player/forum/'+oldest+'/preferences','PUT',{saved:false});
+ assert.equal((await as(reader,'/api/player/forum?scope=saved')).data.total,0);
  const search=(await as(reader,'/api/player/forum?q='+encodeURIComponent('长正文'))).data;
- assert.equal(search.total,1);assert.equal(search.items[0].id,oldest);assert.ok(search.items[0].body.length<=100);assert.equal(search.items[0].preview,true);assert.equal('imageData' in search.items[0],false);
+ assert.equal(search.total,1);assert.equal(search.items[0].id,oldest);assert.ok(search.items[0].body.length<=240);assert.equal(search.items[0].preview,true);assert.equal('imageData' in search.items[0],false);
  assert.equal((await as(reader,'/api/player/forum?sort=bogus')).status,400);
  assert.equal(search.items[0].viewCount,0,'old topics start with no fabricated views');
  assert.equal((await as(reader,'/api/player/forum/'+oldest+'/view','POST',{})).data.viewCount,1);
@@ -49,8 +67,9 @@ test('forum paging, searching and comment-targeted unread receipts',async t=>{
  let inbox=(await as(reader,'/api/player/forum/notifications')).data;
  assert.equal(inbox.unread,2);assert.ok(inbox.items.every(x=>x.kind==='reply'));
  await post(reader,oldest,'自己回复自己',{replyToId:parent});assert.equal((await as(reader,'/api/player/forum/notifications')).data.unread,2);
+ assert.equal((await as(reader,'/api/player/forum?sort=hot')).data.items[0].id,oldest,'real replies contribute to popular ordering');
  const target=(await as(reader,'/api/player/forum/'+oldest+'?reply='+addressed)).data;
- assert.equal(target.page,2);assert.ok(target.items.some(x=>x.id===addressed));assert.ok(target.items.length<=20);
+ assert.equal(target.page,2);assert.ok(target.items.some(x=>x.id===addressed));assert.ok(target.items.length<=15);
  const quoted=target.items.find(x=>x.id===addressed);assert.equal(quoted.replyToFloor,1);assert.equal(quoted.replyToId,parent);assert.equal(quoted.floor,26);
  const context=(await as(reader,'/api/player/forum/'+oldest+'?reply='+parent+'&context=1')).data;
  assert.equal(context.items.length,1);assert.equal(context.items[0].body,'我在别人主题里的评论');

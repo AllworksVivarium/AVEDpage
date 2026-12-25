@@ -5,15 +5,15 @@ import {runInNewContext} from 'node:vm';
 
 test('switching accounts clears the old inbox immediately and ignores late responses',async()=>{
  class Element{
-  constructor(){this.children=[];this.dataset={};this.innerHTML='';this.textContent='';this.classList={contains:()=>false};}
+  constructor(){this.children=[];this.style={};this.elements={};this.value='';this.dataset={};this.innerHTML='';this.textContent='';this.classList={contains:()=>false};}
   append(el){this.children.push(el);}prepend(el){this.children.unshift(el);}
-  after(){}setAttribute(){}addEventListener(){}replaceChildren(){this.children=[];}
+  before(){}after(){}setAttribute(){}addEventListener(){}replaceChildren(){this.children=[];}
   close(){}querySelector(selector){if(selector==='.forum-persona-row')return null;return this.parts?.[selector]||(this.parts??={},this.parts[selector]=new Element());}
  }
  const elements=new Map(),get=id=>elements.get(id)||(elements.set(id,new Element()),elements.get(id));
  const tools=get('view-forum').querySelector('.forum-action-toolbar'),timers=[],requests=[];
  let user={id:1};
- const context={window:{},MutationObserver:class{observe(){}},setInterval:callback=>timers.push(callback),document:{hidden:false,getElementById:get,querySelector:()=>get('nav'),createElement:()=>new Element(),addEventListener(){}}};
+ const context={window:{addEventListener(){}},MutationObserver:class{observe(){}},setInterval:callback=>timers.push(callback),requestAnimationFrame:cb=>cb(),document:{hidden:false,getElementById:get,querySelector:()=>get('nav'),createElement:()=>new Element(),addEventListener(){}}};
  runInNewContext(readFileSync(new URL('../public/forum-social.js',import.meta.url),'utf8'),context);
  context.window.AVEDForumSocial({api:path=>new Promise(resolve=>requests.push({id:user.id,path,resolve})),esc:String,getUser:()=>user,getThread:()=>null,getReply:()=>null,openThread(){},showToast(){},refreshForum(){}});
  const button=tools.children[0],tick=timers[0];
@@ -36,8 +36,8 @@ test('switching accounts clears the old inbox immediately and ignores late respo
 function inboxFixture(){
  const elements=new Map(),targets=new Map(),calls=[],timers=[],warnings=[];
  class Element{
-  constructor(){this.children=[];this.dataset={};this.listeners={};this.open=false;this.innerHTML='';this.textContent='';this.classList={contains:()=>false,add(){},remove(){}};}
-  append(el){this.children.push(el);}prepend(el){this.children.unshift(el);}after(){}setAttribute(){}replaceChildren(){}
+  constructor(){this.children=[];this.style={};this.elements={};this.value='';this.dataset={};this.listeners={};this.open=false;this.innerHTML='';this.textContent='';this.classList={contains:()=>false,add(){},remove(){}};}
+  append(el){this.children.push(el);}prepend(el){this.children.unshift(el);}before(){}after(){}setAttribute(){}replaceChildren(){}
   addEventListener(type,callback){this.listeners[type]=callback;}
   showModal(){this.open=true;}close(){this.open=false;}scrollIntoView(){}
   querySelector(selector){if(selector==='.forum-persona-row')return null;if(selector.startsWith('[data-reply-id='))return targets.get(Number(selector.match(/\d+/)[0]))||null;return (this.parts??={})[selector]??=(new Element());}
@@ -49,7 +49,7 @@ function inboxFixture(){
   {notificationId:14,unread:1,kind:'reply',threadId:7,replyId:22,through:14,count:1,title:'合并的帖子',authorName:'乙',excerpt:'第二条直接回复',floor:22}
  ]};
  const control={openResult:true,missingTarget:false,onOpen:null};
- const context={window:{},MutationObserver:class{observe(){}},setInterval:cb=>timers.push(cb),requestAnimationFrame:cb=>cb(),document:{hidden:false,getElementById:get,querySelector:()=>get('nav'),createElement:()=>new Element(),addEventListener(){}}};
+ const context={window:{addEventListener(){}},MutationObserver:class{observe(){}},setInterval:cb=>timers.push(cb),requestAnimationFrame:cb=>cb(),document:{hidden:false,getElementById:get,querySelector:()=>get('nav'),createElement:()=>new Element(),addEventListener(){}}};
  runInNewContext(readFileSync(new URL('../public/forum-social.js',import.meta.url),'utf8'),context);
  const api=async(path,options)=>{calls.push({path,body:options?.body});return path.endsWith('/notifications')?notices:{ok:true};};
  const ui=context.window.AVEDForumSocial({api,esc:String,getUser:()=>user,getThread:()=>thread,getReply:()=>null,getContext:()=>null,

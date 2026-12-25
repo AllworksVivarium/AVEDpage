@@ -16,7 +16,7 @@ export const barDay=barBusinessDay;
 const DAY=86400000;
 const bartenderProfiles=dialogueData.defaults.server;
 const bartenderIds=['jiang-zhengyi','waer'];
-const selectableBartenderIds=[...bartenderIds,'afulei','duyi'];
+const selectableBartenderIds=[...bartenderIds,'afulei','duyi','none'];
 const shiftBlocks=[
  {from:0,to:5,shiftId:'night'},
  {from:5,to:11,shiftId:'morning'},
@@ -89,12 +89,14 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
  }
  function bartenderFor(id){
   const duty=barScheduleAt(clock()),choice=db.prepare('SELECT block_key AS blockKey,bartender_id AS bartenderId FROM bar_bartender_choices WHERE employee_id=?').get(id);
-  const bartender=bartenderProfiles[choice?.blockKey===duty.blockKey&&selectableBartenderIds.includes(choice.bartenderId)?choice.bartenderId:duty.bartenderId];
+  const selected=choice?.blockKey===duty.blockKey&&selectableBartenderIds.includes(choice.bartenderId)?choice.bartenderId:duty.bartenderId;
+  if(selected==='none')return {id:'none',name:'无人',image:'',shiftId:duty.shiftId,containmentGreetings:[]};
+  const bartender=bartenderProfiles[selected];
   return {...bartenderForViewer({id:bartender.id,name:bartender.name,image:bartender.image,shiftId:duty.shiftId},false),containmentGreetings:isContainment(id)?viewProfiles[bartender.id].lines.containmentGreetings||[]:[]};
  }
  const nameFlags=invite=>({...invite,senderIsContainment:isContainment(invite.senderId),recipientIsContainment:isContainment(invite.recipientId)});
  const hospitalityState=id=>{const personal=hospitality.personal(id);return {...personal,gifts:personal.gifts.map(gift=>{const marked=nameFlags(gift),{senderId,recipientId,...safe}=marked;return {...safe,direction:recipientId===id?'incoming':'outgoing'};}),lastRound:personal.lastRound?withIdentity(personal.lastRound):null};};
- const state=(id,common=shared())=>{const storedDrinks=extras.personal(id),order=currentOrder(id,common.day),regular=extras.usual(id);return {...common,dialogueVariables:dialogueVariables(id,{order,regular,storedDrinks,guests:common.guests}),npc:bartenderFor(id),bartenderOptions:selectableBartenderIds.map(key=>({id:key,name:bartenderProfiles[key].name})),futureBartenders:['bicuillute','guanjue'].map(key=>({id:key,name:bartenderProfiles[key].name,ready:false})),selfId:id,selfIsContainment:isContainment(id),myDrink:order,balance:balanceFor(id),hospitality:hospitalityState(id),storedDrinks,regularDrink:regular,hasCoasterMessages:!!db.prepare('SELECT 1 FROM bar_coasters WHERE updated_at>=? LIMIT 1').get(clock()-30*DAY),cheersInvites:cheers.personal(id).map(nameFlags),barPreferences:preferences.get(id),drinking:drinking.status(id)};};
+ const state=(id,common=shared())=>{const storedDrinks=extras.personal(id),order=currentOrder(id,common.day),regular=extras.usual(id);return {...common,dialogueVariables:dialogueVariables(id,{order,regular,storedDrinks,guests:common.guests}),npc:bartenderFor(id),bartenderOptions:selectableBartenderIds.map(key=>({id:key,name:key==='none'?'无人':bartenderProfiles[key].name})),futureBartenders:['bicuillute','guanjue'].map(key=>({id:key,name:bartenderProfiles[key].name,ready:false})),selfId:id,selfIsContainment:isContainment(id),myDrink:order,balance:balanceFor(id),hospitality:hospitalityState(id),storedDrinks,regularDrink:regular,hasCoasterMessages:!!db.prepare('SELECT 1 FROM bar_coasters WHERE updated_at>=? LIMIT 1').get(clock()-30*DAY),cheersInvites:cheers.personal(id).map(nameFlags),barPreferences:preferences.get(id),drinking:drinking.status(id)};};
  const online=id=>[...streams.values()].some(client=>client.id===id);
  function detach(response){const client=streams.get(response);if(!client)return false;streams.delete(response);if(!online(client.id)){drinking.seen(client.id,{force:true});duyi.resetTouch(client.id);jiangTouches.delete(client.id);}return true;}
  function emit(response,data){if(response.destroyed||response.writableLength>262144){detach(response);response.destroy();return;}response.write('event: bar\ndata: '+JSON.stringify(data)+'\n\n');}
@@ -111,7 +113,7 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
   const actor=requireEmployee(req,res);if(!actor)return true;
   triggerContext.getStore().employeeId=actor.id;
   try{
-   if(path==='/api/player/bar/bartender'&&req.method==='POST'){const data=await readBody(req);if(!selectableBartenderIds.includes(data?.bartenderId))throw Error('请选择有效的调酒师。');db.prepare('INSERT INTO bar_bartender_choices(employee_id,block_key,bartender_id) VALUES(?,?,?) ON CONFLICT(employee_id) DO UPDATE SET block_key=excluded.block_key,bartender_id=excluded.bartender_id').run(actor.id,barScheduleAt(clock()).blockKey,data.bartenderId);send(res,200,state(actor.id));broadcast();return true;}
+   if(path==='/api/player/bar/bartender'&&req.method==='POST'){const data=await readBody(req),bartenderId=data?.bartenderId===''?'none':data?.bartenderId;if(!selectableBartenderIds.includes(bartenderId))throw Error('请选择有效的调酒师。');db.prepare('INSERT INTO bar_bartender_choices(employee_id,block_key,bartender_id) VALUES(?,?,?) ON CONFLICT(employee_id) DO UPDATE SET block_key=excluded.block_key,bartender_id=excluded.bartender_id').run(actor.id,barScheduleAt(clock()).blockKey,bartenderId);send(res,200,state(actor.id));broadcast();return true;}
    if(path==='/api/player/bar/touch'&&req.method==='POST'){const npc=bartenderFor(actor.id);if(!['duyi','jiang-zhengyi'].includes(npc.id))throw Error('当前调酒师不支持触碰台词。');const data=await readBody(req),spoken=npc.id==='duyi'?duyi.touch({employeeId:actor.id,part:data.part,requestId:data.requestId}):{text:jiangTouch(actor.id,data.requestId),charge:0};send(res,200,{...state(actor.id),bartenderLine:spoken.text,touchCharge:spoken.charge,bartenderNotice:npc.id==='jiang-zhengyi'&&['你是哪个部门的？员工编号给我。','……..？……我会联系你的部长。'].includes(dialogueData.originalLine(npc.id,'server','touchMany',spoken.text,()=>dialogue.overrides(),getDialogueContext))});broadcast();return true;}
    if(path==='/api/player/bar/stow-drink'&&req.method==='POST'){
     const data=await readBody(req);if(!Number.isSafeInteger(data.orderId)||typeof data.requestId!=='string'||!/^[a-f0-9-]{36}$/.test(data.requestId))throw Error('请选择要收起的饮品。');

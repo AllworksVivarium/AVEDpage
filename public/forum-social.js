@@ -1,7 +1,7 @@
 (function(){
  let workshopLoad;
  window.AVEDLoadForumWorkshop=()=>workshopLoad||(workshopLoad=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='/forum-workshop.js?v=forum-mentions-20261123';script.onload=()=>resolve(window.AVEDForumWorkshop);script.onerror=()=>{script.remove();workshopLoad=null;reject(Error('通讯编排暂时无法加载，请重试。'));};document.head.append(script);}));
- window.AVEDForumSocial=function({api,esc,getUser,getThread,openThread,getReply,getContext,showToast,refreshForum,getReplyRevision=()=>0,onRepliesChanged=()=>{},onStockRisk=()=>{}}){
+ window.AVEDForumSocial=function({api,esc,getUser,getThread,openThread,getReply,getContext,showToast,refreshForum,getReplyRevision=()=>0,onRepliesChanged=()=>{},onStockRisk=()=>{},getDraftExtra=()=>({}),setDraftExtra=()=>{}}){
   const view=document.getElementById('view-forum'),tools=view.querySelector('.forum-action-toolbar'),nav=document.querySelector('[data-nav="forum"]');
   const inboxButton=document.createElement('button');inboxButton.type='button';inboxButton.className='community-button forum-inbox-button';inboxButton.textContent='消息提醒';tools.prepend(inboxButton);
   const toolbarBack=document.createElement('button');toolbarBack.type='button';toolbarBack.id='forum-toolbar-back';toolbarBack.className='community-button';toolbarBack.textContent='← 返回';toolbarBack.setAttribute('aria-label','返回帖子列表');toolbarBack.hidden=true;toolbarBack.onclick=()=>document.getElementById('forum-global-back')?.click();inboxButton.after(toolbarBack);
@@ -11,9 +11,46 @@
   let syncTimer=null,queuedSync=false;
   const presence=window.AVEDForumPresence?.({view,onChange:changed=>{clearTimeout(syncTimer);syncTimer=setTimeout(()=>{if(changed){if(busy)queuedSync=true;else poll(true);}else poll();},changed?250:500);}});
   const forms=['new-forum-topic-form','forum-detail-reply-form'].map(id=>document.getElementById(id));
-  const quote=document.createElement('div');quote.className='forum-compose-quote';quote.hidden=true;forms[1].prepend(quote);
-  function cancelReply(){replyTarget=null;quote.hidden=true;quote.replaceChildren();}
-  function replyTo(item){if(!item)return;replyTarget=item;quote.innerHTML=`<div>回复 <b>${esc(item.anonymousName)} ${item.floor} 楼</b><button type="button" aria-label="取消指定回复">×</button></div><p>${esc(item.body.slice(0,120))}</p>`;quote.hidden=false;quote.querySelector('button').onclick=cancelReply;const input=document.getElementById('forum-detail-reply-text');input.focus({preventScroll:true});quote.scrollIntoView({block:'nearest',behavior:'smooth'});}
+  const replyForm=forms[1],input=document.getElementById('forum-detail-reply-text'),home=document.createElement('div');home.className='forum-reply-home';replyForm.before(home);
+  const quote=document.createElement('div');quote.className='forum-compose-quote';quote.hidden=true;replyForm.prepend(quote);
+  const drafts=new Map();let draftKey=null,expandedId=null,threadContext=null;
+  const storage=()=>{try{return window.sessionStorage;}catch{return null;}};
+  const keyFor=item=>getUser()&&getThread()?'aved.forum.reply-draft:'+getUser().id+':'+getThread().id+':'+(item?.id||0):null;
+  function grow(){input.style.height='auto';input.style.height=Math.max(42,input.scrollHeight+input.offsetHeight-input.clientHeight)+'px';}
+  function saveDraft(){
+   if(!draftKey)return;
+   const leading=input.value.length-input.value.trimStart().length,mentions=(window.AVEDForumMentionController?.payload(input)||[]).map(m=>({...m,start:m.start+leading,end:m.end+leading}));
+   const draft={body:input.value,mentions,real:!!replyForm.querySelector('[data-forum-real]')?.checked,personaId:replyForm.elements.personaId?.value||'',...getDraftExtra()};if(!draft.body&&!draft.imageData){clearDraft();return;}drafts.set(draftKey,draft);
+   try{storage()?.setItem(draftKey,JSON.stringify({...draft,imageData:undefined}));}catch{}
+  }
+  function clearDraft(key=draftKey){if(!key)return;drafts.delete(key);try{storage()?.removeItem(key);}catch{}}
+  function restoreDraft(){
+   let draft=drafts.get(draftKey);if(!draft&&draftKey)try{draft=JSON.parse(storage()?.getItem(draftKey)||'null');}catch{}
+   input.value=draft?.body||'';window.AVEDForumMentionController?.seed(input,draft?.mentions||[]);setDraftExtra(draft||{});
+   const real=replyForm.querySelector('[data-forum-real]');if(real)real.checked=!!draft?.real;
+   const identity=replyForm.querySelector('[name=identityMode]');if(identity)identity.value=draft?.real?'real':'anonymous';
+   if(replyForm.elements.personaId){replyForm.elements.personaId.value=draft?.personaId||'';replyForm.elements.personaId.dispatchEvent(new Event('change'));}
+   grow();requestAnimationFrame(grow);
+  }
+  function paintQuote(){quote.hidden=!replyTarget;quote.innerHTML=replyTarget?`<div>回复 <b>${esc(replyTarget.anonymousName)} ${replyTarget.floor} 楼</b><button type="button" aria-label="取消指定回复">×</button></div>`:'';if(replyTarget)quote.querySelector('button').onclick=cancelReply;}
+  function cancelReply(){saveDraft();threadContext=getUser()&&getThread()?getUser().id+':'+getThread().id:null;replyTarget=null;draftKey=keyFor(null);home.after(replyForm);paintQuote();restoreDraft();}
+  function threadChanged(){const next=getUser()&&getThread()?getUser().id+':'+getThread().id:null;if(next===threadContext)return;saveDraft();threadContext=next;replyTarget=null;expandedId=null;draftKey=keyFor(null);home.after(replyForm);paintQuote();restoreDraft();}
+  function expand(row){
+   const id=row?.dataset.replyId||null;expandedId=expandedId===id?null:id;
+   for(const item of view.querySelectorAll('.forum-reply-entry')){const open=item.dataset.replyId===expandedId;item.setAttribute('aria-expanded',String(open));const controls=item.querySelector('[data-reply-controls]');if(controls)controls.hidden=!open;}
+  }
+  function replyTo(item){if(!item)return;saveDraft();replyTarget=item;draftKey=keyFor(item);paintQuote();restoreDraft();const row=view.querySelector('[data-reply-id="'+item.id+'"]');if(row){expandedId=String(item.id);row.setAttribute('aria-expanded','true');const controls=row.querySelector('[data-reply-controls]');if(controls)controls.hidden=false;row.after(replyForm);}else home.after(replyForm);input.focus({preventScroll:true});replyForm.scrollIntoView({block:'nearest',behavior:'instant'});}
+  function beforeReplies(){home.after(replyForm);}
+  function afterReplies(){
+   for(const row of view.querySelectorAll('.forum-reply-entry')){const open=row.dataset.replyId===expandedId;row.setAttribute('aria-expanded',String(open));const controls=row.querySelector('[data-reply-controls]');if(controls)controls.hidden=!open;}
+   const row=replyTarget&&view.querySelector('[data-reply-id="'+replyTarget.id+'"]');if(row)row.after(replyForm);grow();
+  }
+  input.rows=1;input.addEventListener('input',()=>{grow();saveDraft();});replyForm.addEventListener('change',saveDraft);window.addEventListener('pagehide',saveDraft);
+  view.addEventListener('click',e=>{
+   if(e.target.closest('button,a,input,textarea,select,dialog,img,form')||window.getSelection()?.toString())return;
+   const row=e.target.closest('.forum-reply-entry');if(row)expand(row);
+  });
+  view.addEventListener('keydown',e=>{const row=e.target.closest('.forum-reply-entry');if(!row||e.target!==row||!['Enter',' '].includes(e.key))return;e.preventDefault();expand(row);});
   view.addEventListener('click',async e=>{
    const b=e.target.closest('[data-forum-reply]');if(b)replyTo(getReply(Number(b.dataset.forumReply)));
    const q=e.target.closest('[data-forum-quote]');if(!q||q.disabled)return;
@@ -60,6 +97,6 @@
   let oldThread=null;
   const observer=new MutationObserver(()=>{const user=getUser();poll();if(!user)return;if(!view.classList.contains('hidden')){if(!forms[0].dataset.personasLoaded||forms[0].dataset.personasLoaded!==String(user.id)){forms[0].dataset.personasLoaded=String(user.id);loadPeople();}const thread=getThread()?.id||null;if(thread!==oldThread){oldThread=thread;cancelReply();}}});observer.observe(document.getElementById('inner-app-view'),{attributes:true,attributeFilter:['class']});observer.observe(view,{attributes:true,attributeFilter:['class']});
   if(!presence)document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});setInterval(()=>poll(),30000);
-  return {cancelReply,compose(form){return {personaId:form.elements.personaId?.value?Number(form.elements.personaId.value):null,replyToId:form===forms[1]?replyTarget?.id||null:null};},afterPublish(form,personaId){cancelReply();if(form.elements.personaId){form.elements.personaId.value=personaId||'';form.elements.personaId.dispatchEvent(new Event('change'));}poll(true);},reveal};
+  return {cancelReply,threadChanged,beforeReplies,afterReplies,draftKey:()=>draftKey,clearDraft,compose(form){return {personaId:form.elements.personaId?.value?Number(form.elements.personaId.value):null,replyToId:form===forms[1]?replyTarget?.id||null:null};},afterPublish(form,personaId){if(form===replyForm){clearDraft();grow();}else cancelReply();if(form.elements.personaId){form.elements.personaId.value=personaId||'';form.elements.personaId.dispatchEvent(new Event('change'));}poll(true);},reveal};
  };
 })();

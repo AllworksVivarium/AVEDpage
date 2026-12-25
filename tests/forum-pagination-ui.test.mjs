@@ -41,3 +41,19 @@ test('pager keeps previous-page text when a text effect adds a span before the p
  pager.render({page:1,pages:6});assert.equal(prev.disabled,true);assert.equal(prev.textContent,'上一页');
  pager.render({page:6,pages:6});assert.equal(next.disabled,true);assert.equal(prev.disabled,false);
 });
+
+
+test('publishing a reply keeps the current page, preserves reactions, and mounts the confirmed reply near its parent',async()=>{
+ class Element{constructor(){this.dataset={};this.children=[];this.innerHTML='';}before(){}after(){}setAttribute(k,v){this[k]=v;}replaceChildren(...nodes){this.children=nodes;}append(n){this.children.push(n);}scrollIntoView(){throw Error('publishing must not scroll to a different page');}}
+ const container=new Element(),requests=[],hooks=[];
+ const context={window:{AVEDForumPager:()=>({el:new Element(),render(){}})},URLSearchParams,document:{createElement:()=>new Element()}};
+ const source=readFileSync(new URL('../public/forum-replies.js',import.meta.url),'utf8');runInNewContext(source.slice(source.indexOf('window.AVEDForumReplies=')),context);
+ const ui=context.window.AVEDForumReplies({api:path=>new Promise(resolve=>requests.push({path,resolve})),container,count:new Element(),renderItem:r=>r.body+':'+(r.reactions?.length||0),enabled:()=>true,onThread(){},onBeforeRender:()=>hooks.push('before'),onAfterRender:()=>hooks.push('after'),onError:e=>assert.fail(e)});
+ const opened=ui.open(1);requests[0].resolve({thread:{id:1},items:[{id:1,body:'parent',reactions:[]},{id:2,body:'next',reactions:[]}],page:1,pages:2,total:18,changesCursor:18});await opened;
+ ui.updateReactions(1,[{id:'check',count:1,mine:1}]);
+ const posted=ui.showPublished(19,1);assert.match(requests[1].path,/reply=19&context=1/);
+ requests[1].resolve({thread:{id:1},items:[{id:19,body:'confirmed reply',reactions:[]}],page:2,pages:2,total:19,changesCursor:19});assert.equal(await posted,true);
+ assert.deepEqual(container.children.map(el=>Number(el.dataset.replyId)),[1,19,2]);assert.equal(ui.get(1).reactions.length,1);assert.equal(ui.get(19).body,'confirmed reply');assert.deepEqual(hooks,['before','after','before','after']);
+ const refresh=ui.refresh();assert.match(requests[2].path,/page=1/,'publishing never changes the selected page');requests[2].resolve({thread:{id:1},notModified:true,page:1,pages:2,total:19,changesCursor:19});await refresh;
+ assert.equal(container.children.length,3,'a not-modified poll keeps the confirmed inline reply');
+});

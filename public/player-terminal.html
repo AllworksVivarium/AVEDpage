@@ -988,7 +988,6 @@
               <div class="forum-compose-footer">
                 <div class="forum-compose-tools">
                   <input id="new-topic-image-input" type="file" accept="image/*" class="hidden">
-                  <button type="button" data-forum-emoji-target="new-topic-content" aria-haspopup="dialog" aria-controls="forum-emoji-dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="3" y="3" width="18" height="18"/><path d="M8 8v2m8-2v2M7 14q5 6 10 0"/></svg>表情</button>
                   <button id="new-topic-upload-trigger-btn" type="button" class="inner-card-alt cursor-pointer">上传图片（需审核）</button>
                   <span id="new-topic-image-hint" class="forum-image-filename ui-help-note"></span>
                 </div>
@@ -1026,13 +1025,12 @@
               <!-- 帖子内跟帖表单（同样合并为单一图片上传按钮） -->
               <form id="forum-detail-reply-form" class="space-y-3 pt-3 border-t border-[var(--inner-border-soft)] font-mono-tech">
                 <div class="text-xs font-bold">跟帖内容</div>
-                <textarea id="forum-detail-reply-text" rows="2" maxlength="2000" placeholder="输入跟帖内容..." required
+                <textarea id="forum-detail-reply-text" rows="1" maxlength="2000" placeholder="输入跟帖内容..." required
                   class="w-full px-3 py-2 border border-[var(--inner-border-soft)] bg-white text-black text-xs"></textarea>
                 <div class="forum-compose-footer forum-reply-actions">
                   <div class="forum-compose-tools">
                   <input id="forum-detail-reply-image" type="file" accept="image/*" class="hidden">
-                  <button type="button" data-forum-emoji-target="forum-detail-reply-text" aria-haspopup="dialog" aria-controls="forum-emoji-dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="3" y="3" width="18" height="18"/><path d="M8 8v2m8-2v2M7 14q5 6 10 0"/></svg>表情</button>
-                  <button id="reply-upload-trigger-btn" type="button" title="上传图片需管理员审核" class="inner-card-alt">本地附图</button>
+                  <button id="reply-upload-trigger-btn" type="button" title="上传图片需管理员审核" class="community-button">上传图片</button>
                   </div>
                   <div class="forum-compose-send">
                   <button type="submit" class="press-cta inner-btn-primary">回帖</button>

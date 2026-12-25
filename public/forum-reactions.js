@@ -1,5 +1,5 @@
 /* Pixel reactions share no reacting account names, avatars or identity references. */
-window.AVEDForumReactions=function({api,esc,getUser,getThread,onBalance,showToast}){
+window.AVEDForumReactions=function({api,esc,getUser,getThread,onBalance,showToast,onChange=()=>{}}){
  const {art,icon}=window.AVEDForumReactionArt;
  const view=document.getElementById('view-forum'),dialog=document.createElement('dialog');dialog.className='community-dialog forum-reaction-dialog';dialog.setAttribute('aria-label','留下反应');dialog.innerHTML='<header><h2>留下反应</h2><button type="button" aria-label="关闭反应选择">×</button></header><div class="forum-reaction-options"></div><form class="forum-reaction-confirm"><p data-reaction-description></p><small>每种反应限一次。</small><button type="submit" disabled>选择反应</button><p role="alert" data-reaction-error></p></form>';view.append(dialog);
  const topic=view.querySelector('#forum-detail-main-post');topic.tabIndex=0;topic.setAttribute('aria-haspopup','dialog');
@@ -21,20 +21,21 @@ window.AVEDForumReactions=function({api,esc,getUser,getThread,onBalance,showToas
  dialog.addEventListener('cancel',event=>{event.stopPropagation();if(busy)event.preventDefault();else version++;});
  dialog.addEventListener('click',event=>{const b=event.target.closest('[data-pick-reaction]');if(b&&!b.disabled&&!busy){selected=catalog.find(x=>x.id===b.dataset.pickReaction);paint();}});
  view.addEventListener('click',event=>{
+  const trigger=event.target.closest('[data-forum-react]');if(trigger){open(trigger.dataset.forumReact,Number(trigger.dataset.forumReactId));return;}
   const row=event.target.closest('[data-reactions-kind]');if(row){const b=event.target.closest('button');if(b)open(row.dataset.reactionsKind,Number(row.dataset.reactionsId),b.dataset.reaction);return;}
   if(event.target.closest('button,a,input,textarea,select,dialog,img')||window.getSelection()?.toString())return;
-  const reply=event.target.closest('.forum-reply-entry'),topic=event.target.closest('#forum-detail-main-post');if(reply)open('reply',Number(reply.dataset.replyId));else if(topic&&getThread())open('thread',getThread().id);
+  const reply=event.target.closest('.forum-reply-entry'),topic=event.target.closest('#forum-detail-main-post');if(reply)return;else if(topic&&getThread())open('thread',getThread().id);
  });
  view.addEventListener('keydown',event=>{
   if(event.key!=='Enter'&&event.key!==' ')return;
   const post=event.target.closest('.forum-reply-entry,#forum-detail-main-post');if(!post||event.target!==post)return;
-  event.preventDefault();if(post.dataset.replyId)open('reply',Number(post.dataset.replyId));else if(getThread())open('thread',getThread().id);
+  event.preventDefault();if(post.dataset.replyId)return;else if(getThread())open('thread',getThread().id);
  });
  dialog.querySelector('form').onsubmit=async event=>{
   event.preventDefault();if(busy||!selected||getUser()?.id!==owner)return;busy=true;paint();const chosen={...target},reaction=selected.id;dialog.querySelector('[data-reaction-error]').textContent='';
   try{const result=await api('/api/player/forum/reactions',{method:'POST',body:{kind:chosen.kind,targetId:chosen.id,reaction,confirmed:true}});if(getUser()?.id!==owner)return;
    view.querySelector(`[data-reactions-kind="${chosen.kind}"][data-reactions-id="${chosen.id}"]`)?.replaceWith(document.createRange().createContextualFragment(markup(chosen.kind,chosen.id,result.reactions)));
-   onBalance(result.balance);dialog.close();showToast(result.charged?'反应已留下。':'你已经留下过这个反应。');
+   onChange(chosen.kind,chosen.id,result.reactions);onBalance(result.balance);dialog.close();showToast(result.charged?'反应已留下。':'你已经留下过这个反应。');
   }catch(error){dialog.querySelector('[data-reaction-error]').textContent=error.message;}finally{busy=false;if(dialog.open)paint();}
  };
  return {markup};

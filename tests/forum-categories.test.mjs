@@ -17,13 +17,13 @@ test('forum categories: admin catalog, single-category publishing, filtering and
  const base='http://127.0.0.1:'+port;let ready=false;
  for(let i=0;i<70;i++){if(child.exitCode!==null)break;try{ready=(await fetch(base+'/api/health')).ok;if(ready)break;}catch{}await new Promise(r=>setTimeout(r,100));}assert.ok(ready,errors);
  async function login(identifier,password,remember=false){const r=await fetch(base+'/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({identifier,password,remember})});assert.equal(r.status,200);if(remember)assert.match(r.headers.get('set-cookie'),/Max-Age=604800/);return r.headers.get('set-cookie').split(';')[0];}
- const admin=await login('community-admin','community-review-123');
+ const admin=await login('监察员','community-review-123');
  const request=async(cookie,path,method='GET',body)=>{const r=await fetch(base+path,{method,headers:{cookie,origin:base,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return {status:r.status,data:await r.json()};};
  const a=(p,m,b)=>request(admin,p,m,b);
 
 
  const made=await a('/api/admin/employees','POST',{username:'category-reader',displayName:'分类测试员',password:'employee123',initialBalance:0});assert.equal(made.status,201);
- const reader=await login('category-reader','employee123'),p=(path,method,body)=>request(reader,path,method,body);
+ const reader=await login('分类测试员','employee123'),p=(path,method,body)=>request(reader,path,method,body);
  const catalog=(await p('/api/player/forum/categories')).data.items;
  assert.deepEqual(catalog.map(c=>c.name),['员工日常','组队招募','出谋划策']);
  const [daily,recruit,ideas]=catalog;
@@ -58,7 +58,7 @@ test('forum categories: admin catalog, single-category publishing, filtering and
  assert.equal((await p('/api/player/state?section=forum')).data.forum.categories.length,4);
  assert.equal((await a('/api/admin/forum')).data.items.find(t=>t.id===first.data.id).categoryId,daily.id);
  const aved=await a('/api/admin/employees','POST',{username:'AVED',displayName:'管理员',password:'employee123',identityKind:'planning_member',positionTitle:'叙事编辑',initialBalance:0});assert.equal(aved.status,201);
- const avedCookie=await login('AVED','employee123');
+ const avedCookie=await login('管理员','employee123');
  const robot=await a('/api/admin/company-robots','POST',{codename:'分类机器人',balance:0,purpose:'story'});assert.equal(robot.status,200);
  const persona=(await request(avedCookie,'/api/player/forum/personas')).data.items[0];
  const workshop=await request(avedCookie,'/api/player/forum/workshop','POST',{requestId:'category-workshop-001',title:'线索标题',categoryId:extra.data.id,lines:[{personaId:persona.id,body:'线索正文'}]});assert.equal(workshop.status,201);

@@ -30,7 +30,7 @@ export function installForumReplies(db,{decorate=item=>item}={}){
  return (threadId,viewer,q)=>{
   const revision=db.prepare('SELECT revision FROM forum_reply_clock WHERE id=1').get().revision;
   if(q.has('page')||q.has('reply')){
-   let page=number(q,'page')||1;const target=number(q,'reply'),pageSize=20;
+   let page=number(q,'page')||1;const target=number(q,'reply'),pageSize=15;
    const visible="thread_id=? AND status='published' AND deleted_at=''";
    const total=db.prepare('SELECT COUNT(*) AS n FROM forum_replies WHERE '+visible).get(threadId).n,pages=Math.max(1,Math.ceil(total/pageSize));
    if(target){

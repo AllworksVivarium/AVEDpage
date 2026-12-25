@@ -170,7 +170,7 @@ test('Afulei portrait can be previewed without entering the automatic shift rota
  assert.equal(preview.status,200);
  assert.equal(preview.data.npc.name,'阿芙蕾');
  assert.equal(preview.data.npc.image,'/assets/bar/bartender-afulei.png');
- assert.deepEqual(preview.data.bartenderOptions.map(item=>item.id),['jiang-zhengyi','waer','afulei','duyi']);
+ assert.deepEqual(preview.data.bartenderOptions.map(item=>item.id),['jiang-zhengyi','waer','afulei','duyi','none']);
  assert.deepEqual(preview.data.futureBartenders.map(item=>item.name),['碧翠鲁特','观觉']);
  assert.notEqual(scheduled,'afulei');
  assert.equal((await f.request(2)).data.npc.id,scheduled);
@@ -263,4 +263,17 @@ test('Duyi bottle lines require a direct sip from bottled beer or bottled liquor
  assert.equal(poured.data.myDrink.drinkFrom,'glass');
  const glassSip=(await f.request(1,'/api/player/bar/sip','POST',{orderId:order.myDrink.id,requestId:'duyi-glass-sip-0001'})).data;
  assert.equal(glassSip.bartenderLine,undefined);
+});
+
+
+test('an empty bartender choice is private, persists on reentry, stays silent, and can be switched back',async t=>{
+ const f=setup(t),scheduled=(await f.request(2)).data.npc.id;
+ const empty=await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'none'});assert.equal(empty.status,200);
+ assert.equal(empty.data.npc.id,'none');assert.equal(empty.data.npc.image,'');assert.deepEqual(empty.data.npc.containmentGreetings,[]);
+ assert.ok(empty.data.bartenderOptions.some(item=>item.id==='none'&&item.name==='无人'));assert.equal((await f.request(2)).data.npc.id,scheduled);
+ f.restart();assert.equal((await f.request(1)).data.npc.id,'none');
+ assert.equal((await f.request(1,'/api/player/bar/touch','POST',{part:'head',requestId:'00000000-0000-4000-8000-000000000001'})).status,400);
+ const order=await f.request(1,'/api/player/bar/orders','POST',{drinkId:'mineral-water',requestId:'empty-bartender-order-0001'});assert.equal(order.status,200);assert.equal(order.data.npc.id,'none');assert.equal(order.data.bartenderLine,undefined);
+ assert.equal((await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'waer'})).data.npc.id,'waer');
+ assert.equal((await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:''})).data.npc.id,'none');
 });

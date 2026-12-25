@@ -16,13 +16,13 @@ test('forum replies, private notifications, real avatars and authorized persona 
  const base='http://127.0.0.1:'+port;let ready=false;
  for(let i=0;i<70;i++){if(child.exitCode!==null)break;try{ready=(await fetch(base+'/api/health')).ok;if(ready)break;}catch{}await new Promise(r=>setTimeout(r,100));}assert.ok(ready,errors);
  async function login(identifier,password,remember=false){const r=await fetch(base+'/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({identifier,password,remember})});assert.equal(r.status,200);if(remember)assert.match(r.headers.get('set-cookie'),/Max-Age=604800/);return r.headers.get('set-cookie').split(';')[0];}
- const admin=await login('community-admin','community-review-123');
+ const admin=await login('监察员','community-review-123');
  const request=async(cookie,path,method='GET',body)=>{const r=await fetch(base+path,{method,headers:{cookie,origin:base,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return {status:r.status,data:await r.json()};};
  const a=(p,m,b)=>request(admin,p,m,b);
 
- const create=async(username,displayName,identityKind='player_employee')=>{const r=await a('/api/admin/employees','POST',{username,displayName,password:'employee123',identityKind,positionTitle:identityKind==='planning_member'?'叙事编辑':'成员',initialBalance:10000});assert.equal(r.status,201,JSON.stringify(r.data));return {id:r.data.id,cookie:await login(username,'employee123')};};
+ const create=async(username,displayName,identityKind='player_employee')=>{const r=await a('/api/admin/employees','POST',{username,displayName,password:'employee123',identityKind,positionTitle:identityKind==='planning_member'?'叙事编辑':'成员',initialBalance:10000});assert.equal(r.status,201,JSON.stringify(r.data));return {id:r.data.id,cookie:await login(displayName,'employee123')};};
  const owner=await create('topic-owner','主题作者'),reader=await create('topic-reader','读者'),planner=await create('AVED','系统管理员','planning_member');
- const ordinaryPlanner=await create('topic-planner','AVED','planning_member'),lowercase=await create('aved','系统管理员');
+ const ordinaryPlanner=await create('topic-planner','AVED','planning_member'),lowercase=await create('aved','小写账号');
  const as=(user,path,method='GET',body)=>request(user.cookie,path,method,body);
  const post=(user,thread,body,extra={})=>as(user,'/api/player/forum'+(thread?'/'+thread:''),'POST',{title:'测试主题',body,...extra});
  const img='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWN49+4dAAWYAst8ZjACAAAAAElFTkSuQmCC';

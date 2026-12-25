@@ -1,3 +1,17 @@
+function barDialogueTextExport(data,npcId){
+ const npc=data.bartenders.find(item=>item.id===npcId);if(!npc)throw Error('调酒师不存在。');
+ const sections=[npc.name+' 调酒师台词',''];
+ for(const pool of data.pools.filter(item=>item.npc===npcId)){
+  const probability=pool.trigger?.probability??1;
+  sections.push('【'+(pool.label||pool.key)+'】','分类编号：'+pool.id,'触发条件：'+(pool.label||pool.key),'触发方式：'+(probability===1?'满足条件时必定触发':'满足条件时概率触发（'+Number((probability*100).toFixed(4))+'%）'));
+  if(pool.variables?.length)sections.push('可用变量：'+pool.variables.join('、'));
+  if(pool.lines.length)pool.lines.forEach((line,index)=>sections.push(String(index+1)+'. '+line.text));else sections.push('（无台词）');
+  sections.push('');
+ }
+ sections.push('【通用占位符】',...(data.placeholders||[]).map(item=>item.token+'：'+item.description));
+ return sections.join('\r\n');
+}
+
 function groupBarDialoguePools(pools){
  const duyiOnly=new Set(['purchase','purchaseAlcohol','purchaseCocktail','newDrink','work','milkNight','three','five','bottledBeer','waterExtra','ten','repeatNone','repeatRival','head','headRepeat','headFour','headSix','arms','armsFour','armsSix','paidTouch','firstPaidTouch']);
  pools=pools.filter(pool=>pool.npc==='duyi'||!(pool.scope==='water'||pool.scope==='server'&&duyiOnly.has(pool.key)||pool.scope==='client'&&pool.key==='coasterTalk'));
@@ -27,7 +41,7 @@ async function renderBarDialogueAdmin(){
  const placeholderHelp='<details data-admin-collapse open><summary>通用占位符</summary><ul>'+data.placeholders.map(item=>'<li><code>'+esc(item.token)+'</code>：'+esc(item.description)+'</li>').join('')+'</ul><p class="ui-help-note">所有台词分类均可使用；未列出的花括号内容保留原文。</p></details>';
  let selected=data.bartenders[0].id;
  const drafts=new Map(),dirty=new Set(),expandedGroups=new Map();
- panel.innerHTML='<section class="bar-dialogue-admin"><h3>调酒师文本</h3><label>调酒师<select data-dialogue-npc>'+data.bartenders.map(npc=>'<option value="'+esc(npc.id)+'">'+esc(npc.name)+'</option>').join('')+'</select></label>'+placeholderHelp+'<div data-dialogue-pools></div></section>';
+ panel.innerHTML='<section class="bar-dialogue-admin"><h3>调酒师文本</h3><label>调酒师<select data-dialogue-npc>'+data.bartenders.map(npc=>'<option value="'+esc(npc.id)+'">'+esc(npc.name)+'</option>').join('')+'</select></label><div class="community-filters"><button type="button" class="small-action" data-dialogue-export>TXT全文导出</button></div>'+placeholderHelp+'<div data-dialogue-pools></div></section>';
  const root=panel.firstElementChild,list=root.querySelector('[data-dialogue-pools]');
  function rows(pool){return drafts.get(pool.id)??pool.lines.map(line=>({...line}));}
  function render(){
@@ -88,6 +102,14 @@ async function renderBarDialogueAdmin(){
    details.open=dirty.has(pool.id);draw();parents.get(pool.id).append(form);
   }
  }
+ root.querySelector('[data-dialogue-export]').onclick=async event=>{
+  const button=event.currentTarget,npcId=selected;button.disabled=true;
+  try{
+   const current=await api('/api/admin/bar-dialogue'),text=barDialogueTextExport(current,npcId),npc=current.bartenders.find(item=>item.id===npcId);
+   const url=URL.createObjectURL(new Blob(['\uFEFF',text],{type:'text/plain;charset=utf-8'})),link=document.createElement('a');
+   link.href=url;link.download=npc.name.replace(/[\\/:*?"<>|]/g,'_')+'-台词全文.txt';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(error){AVEDFeedback.alert(error.message);}finally{button.disabled=false;}
+ };
  root.querySelector('[data-dialogue-npc]').onchange=event=>{selected=event.target.value;render();};
  const warn=event=>{if(dirty.size){event.preventDefault();event.returnValue='';}};
  window.addEventListener('beforeunload',warn);

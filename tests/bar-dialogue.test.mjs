@@ -170,7 +170,7 @@ test('server edit routes change real touch and containment greeting responses an
  const request=async(path,method='GET',body,admin=false)=>{const res=new EventEmitter();res.end=()=>{};await bar.handle({method,body,admin},res,new URL('http://localhost'+path));return res;};
  let catalog=(await request('/api/admin/bar-dialogue','GET',undefined,true)).data;
  const player=(await request('/api/player/bar')).data;
- assert.deepEqual(player.bartenderOptions.map(npc=>npc.id),['jiang-zhengyi','waer','afulei','duyi']);
+ assert.deepEqual(player.bartenderOptions.map(npc=>npc.id),['jiang-zhengyi','waer','afulei','duyi','none']);
  for(const bartenderId of ['bicuillute','guanjue'])assert.equal((await request('/api/player/bar/bartender','POST',{bartenderId})).status,400);
  for(const [id,text] of [['jiang-zhengyi/server/touchFirst','改后的首次触碰。'],['jiang-zhengyi/server/containmentGreetings','改后的收容问候。'],['duyi/server/song','改后的点歌文本。']]){
   const pool=catalog.pools.find(pool=>pool.id===id);assert.equal((await request('/api/admin/bar-dialogue','PUT',{poolId:id,revision:0,lines:[{id:pool.lines[0].id,text}]},true)).status,200);
@@ -216,4 +216,18 @@ test('clearing all Duyi first-water candidates keeps an order silent instead of 
  await f.save('duyi/water/first',[]);
  const duyi=installDuyiDialogue({db:f.db,clock:()=>Date.parse('2026-12-24T00:00:00Z'),recordLedger(){},lines:dialogue.bindServers(()=>f.service.overrides()).duyi.lines,water:dialogue.bindGroup('duyi','water',dialogue.defaults.water,()=>f.service.overrides())});
  assert.equal(duyi.order({employeeId:1,orderId:1,drink:{id:'mineral-water'}}).text,null);
+});
+
+
+test('full TXT export includes current saved trigger settings and every line without changing stored text',async t=>{
+ const f=fixture(t),text='  *保留动作* 管理端当前文本。\n下一行 {真名} 与空格。  ';
+ await f.save('duyi/client/smallTalk',[text]);await f.save('duyi/server/song',[]);
+ await f.request('PATCH',{poolId:'duyi/client/smallTalk',revision:0,mode:'chance',confirmed:true});
+ const before=f.db.prepare('SELECT * FROM bar_dialogue_pools ORDER BY pool_id').all(),context={};
+ vm.runInNewContext(readFileSync(new URL('../public/admin-bar-dialogue.js',import.meta.url),'utf8'),context);
+ const catalog=f.service.catalog(),exported=context.barDialogueTextExport(catalog,'duyi');
+ assert.ok(exported.startsWith(dialogue.names.duyi+' 调酒师台词'));assert.ok(exported.includes(text));assert.ok(exported.includes('概率触发（50%）'));assert.ok(exported.includes('（无台词）'));
+ for(const pool of catalog.pools.filter(pool=>pool.npc==='duyi')){assert.ok(exported.includes('分类编号：'+pool.id));assert.ok(exported.includes('触发条件：'+(pool.label||pool.key)));for(const line of pool.lines)assert.ok(exported.includes(line.text));}
+ assert.ok(!exported.includes('分类编号：waer/'));assert.ok(exported.includes('【通用占位符】'));
+ assert.deepEqual(f.db.prepare('SELECT * FROM bar_dialogue_pools ORDER BY pool_id').all(),before);assert.throws(()=>context.barDialogueTextExport(catalog,'invalid'));
 });
