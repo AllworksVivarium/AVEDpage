@@ -11,8 +11,9 @@ test('background visibility leaves the current recording intact; next songs and 
  vm.runInContext(readFileSync(new URL('../public/bar-audio.js',import.meta.url),'utf8'),context);
  const gate=source.match(/const mayPlayMusic=\(\)=>[^;]+;/)?.[0];assert.ok(gate);
  vm.runInContext(gate+'const music=AVEDBarAudio({canPlay:mayPlayMusic});globalThis.player=music;',context);
- const start=source.indexOf(' function syncMusic()'),end=source.indexOf(' const sceneObserver=',start);assert.ok(start>=0&&end>start);
+ const start=source.indexOf(' function syncMusic()'),end=source.indexOf(' let chargeAudioContext=',start);assert.ok(start>=0&&end>start);
  vm.runInContext(source.slice(start,end),context);
+ const navigation=source.split('\n').find(line=>line.includes("for(const event of ['hashchange','popstate','aved-bar-change'])"));assert.ok(navigation);vm.runInContext(navigation,context);
  const player=context.player;try{
   player.configure({enabled:true,tracks:[{id:1,url:'/one.mp3'},{id:2,url:'/two.mp3'}]});await player.play();const first=audio[0].src;
   context.document.hidden=true;listeners.visibilitychange?.();assert.equal(audio[0].paused,false);assert.equal(audio[0].plays,1);assert.equal(audio[0].src,first);

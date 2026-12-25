@@ -9,7 +9,8 @@ window.AVEDBarPlay=function({root,api,esc,getSnapshot,getIdentity,apply,onError}
  let generation=0,busy=false,coasterBusy=false,coasterMessage=null,pendingSip=null,pendingPour=null,pendingStow=null,coasterLoaded=false,visualsOff=false,lastLevel=0,recoveryTimer=0,conditionReceivedAt=0,conditionKey=null;
  try{visualsOff=localStorage.getItem('aved_bar_drunk_visuals')==='off';}catch{}
  const drunkStatus=status=>{const elapsed=Math.max(0,Date.now()-conditionReceivedAt),units=status?.intoxicationUnits===undefined?(status?.weightedUnits||0):Math.max(0,status.intoxicationUnits-elapsed*(status.recoveryUnitsPerMs||0)),ratio=units/Math.max(1,status?.thresholdUnits||20000),level=ratio>=2.4?3:ratio>=1.6?2:ratio>=1?1:0;return {...status,level,levelLabel:['清醒','微醺','醉意渐浓','酩酊'][level]};};
- const seenSips=new Set(),error=(dialog,message)=>{const box=dialog.querySelector('.bar-play-error');box.textContent=message;box.hidden=!message;};
+ let ownMotion=null;
+ const predictedSips=new Set(),seenSips=new Set(),error=(dialog,message)=>{const box=dialog.querySelector('.bar-play-error');box.textContent=message;box.hidden=!message;};
  function show(dialog){for(const opened of root.querySelectorAll('dialog[open]'))if(opened!==dialog)opened.close();error(dialog,'');if(!dialog.open)dialog.showModal();}
  function paintEffects(status){
   const level=Math.max(0,Math.min(3,Number(status?.level)||0));lastLevel=level;root.dataset.drunk=String(visualsOff?0:level);root.dataset.drunkSuppressed=String(visualsOff);toggle.hidden=level===0;toggle.textContent=visualsOff?'醉意效果':'清醒视图';toggle.setAttribute('aria-pressed',String(visualsOff));
@@ -30,24 +31,35 @@ window.AVEDBarPlay=function({root,api,esc,getSnapshot,getIdentity,apply,onError}
   action.querySelector('[data-bar-from-bottle]').textContent=pouch?'吃一口':'直接喝';
   const direct=root.querySelector('[data-bar-drink-button]');direct.disabled=sipDisabled;direct.textContent=sipLabel;direct.title=drink?`${drink.remainingMl||0} / ${drink.volumeMl||0} ${unit}`:'先点一杯酒';
  }
+ function drawMotion(motion){
+  if(motion.orderId&&getSnapshot()?.myDrink?.id!==motion.orderId)return;
+  if(document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches||document.body.classList.contains('effects-off'))return;
+  const elapsed=Math.max(0,Date.now()-motion.started);if(elapsed>=motion.duration)return;
+  const specs=motion.kind==='sip'?[[`[data-glass-owner="${motion.employeeId}"] [data-sip-motion], [data-glass-owner="${motion.employeeId}"] [data-drink-motion]`,[{transform:'translateY(0)'},{transform:'translateY(-22px)',offset:.25},{transform:'translateY(-22px)',offset:.78},{transform:'translateY(0)'}]]]:[['.bar-glass.own .bar-source-container',[{transform:'translate(0,0) rotate(0)'},{transform:'translate(9px,-28px) rotate(24deg)',offset:.25},{transform:'translate(9px,-28px) rotate(24deg)',offset:.8},{transform:'translate(0,0) rotate(0)'}]],['.bar-glass.own .bar-cup-position',[{transform:'translateY(0)'},{transform:'translateY(-16px)',offset:.25},{transform:'translateY(-16px)',offset:.8},{transform:'translateY(0)'}]]];
+  for(let i=0;i<specs.length;i++){const [selector,frames]=specs[i],node=root.querySelector(selector);if(!node||motion.nodes[i]===node)continue;motion.nodes[i]=node;const animation=node.animate(frames,{duration:motion.duration,easing:'ease-in-out'});animation.currentTime=elapsed;}
+ }
+ function sipMotion(employeeId,remember=false){const motion={kind:'sip',employeeId,orderId:remember?getSnapshot()?.myDrink?.id:null,started:Date.now(),duration:1400,nodes:[]};if(remember)ownMotion=motion;drawMotion(motion);}
+ function pourMotion(started){ownMotion={kind:'pour',orderId:getSnapshot()?.myDrink?.id,started,duration:1700,nodes:[]};drawMotion(ownMotion);}
  function animateSips(items,{initial=false}={}){
-  for(const item of items||[]){if(seenSips.has(item.id))continue;seenSips.add(item.id);if(initial)continue;if(item.employeeId===getSnapshot()?.selfId)window.AVEDBarSipSound?.();if(matchMedia('(prefers-reduced-motion: reduce)').matches||document.body.classList.contains('effects-off'))continue;const sprite=root.querySelector(`[data-glass-owner="${item.employeeId}"] [data-sip-motion]`)||root.querySelector(`[data-glass-owner="${item.employeeId}"] [data-drink-motion]`);if(sprite)sprite.animate([{transform:'translateY(0)'},{transform:'translateY(-22px)',offset:.25},{transform:'translateY(-22px)',offset:.78},{transform:'translateY(0)'}],{duration:1400,easing:'ease-in-out'});}
+  for(const item of items||[]){if(seenSips.has(item.id))continue;seenSips.add(item.id);if(initial)continue;if(item.employeeId===getSnapshot()?.selfId){if(predictedSips.delete(item.requestId))continue;window.AVEDBarSipSound?.();}sipMotion(item.employeeId);}
   if(seenSips.size>150){const keep=[...seenSips].slice(-60);seenSips.clear();keep.forEach(id=>seenSips.add(id));}
  }
  const drinkOnce=async()=>{
-  const data=getSnapshot(),drink=data?.myDrink;if(busy||!(drink?.remainingMl>0))return;window.AVEDBarSipSound?.(true);const visit=generation;busy=true;paintAction();error(action,'');
+  const data=getSnapshot(),drink=data?.myDrink;if(busy||!(drink?.remainingMl>0))return;window.AVEDBarSipSound?.(true);const visit=generation,started=Date.now();busy=true;paintAction();error(action,'');
   if(pendingSip?.orderId!==drink.id)pendingSip={orderId:drink.id,requestId:crypto.randomUUID(),identityMode:getIdentity()};
+  if(!predictedSips.has(pendingSip.requestId)){predictedSips.add(pendingSip.requestId);while(predictedSips.size>100)predictedSips.delete(predictedSips.values().next().value);window.AVEDBarSipSound?.();sipMotion(data.selfId,true);}if(action.open)action.close();
   try{const updated=await api('/api/player/bar/sip',{method:'POST',body:pendingSip});pendingSip=null;if(visit!==generation)return;apply(updated);onError?.('');if(action.open)action.close();}
   catch(problem){if(visit===generation){if(action.open)error(action,problem.message);else onError?.(problem.message);}if(!['NETWORK','TIMEOUT','INVALID_RESPONSE'].includes(problem.code))pendingSip=null;}
-  finally{setTimeout(()=>{if(visit===generation){busy=false;paintAction();}},1450);}
+  finally{setTimeout(()=>{if(visit===generation){busy=false;paintAction();}},Math.max(0,1450-(Date.now()-started)));}
  };
  async function pourOnce(actionType='pour',source=null){
-  const drink=getSnapshot()?.myDrink;if(busy||!drink)return;const visit=generation,pourDuration=1700;let success=false;busy=true;paintAction();error(action,'');
+  const drink=getSnapshot()?.myDrink;if(busy||!drink)return;const visit=generation,started=Date.now(),pourDuration=1700;let success=false;busy=true;paintAction();error(action,'');
   if(!pendingPour||pendingPour.orderId!==drink.id||pendingPour.action!==actionType||pendingPour.source!==source)pendingPour={orderId:drink.id,action:actionType,source,requestId:crypto.randomUUID()};
-  try{const updated=await api('/api/player/bar/pour',{method:'POST',body:pendingPour});pendingPour=null;if(visit!==generation)return false;apply(updated);success=true;
-   if(actionType==='pour'){action.close();onError?.('已倒入 '+updated.pourReceipt.amountMl+' mL。');if(!document.hidden&&!document.body.classList.contains('effects-off')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const bottle=root.querySelector('.bar-glass.own .bar-source-container'),cup=root.querySelector('.bar-glass.own .bar-cup-position');if(bottle)bottle.animate([{transform:'translate(0,0) rotate(0)'},{transform:'translate(9px,-28px) rotate(24deg)',offset:.25},{transform:'translate(9px,-28px) rotate(24deg)',offset:.8},{transform:'translate(0,0) rotate(0)'}],{duration:pourDuration,easing:'ease-in-out'});if(cup)cup.animate([{transform:'translateY(0)'},{transform:'translateY(-16px)',offset:.25},{transform:'translateY(-16px)',offset:.8},{transform:'translateY(0)'}],{duration:pourDuration,easing:'ease-in-out'});}}
-  }catch(problem){if(visit===generation)error(action,problem.message);if(!['NETWORK','TIMEOUT','INVALID_RESPONSE'].includes(problem.code))pendingPour=null;}
-  finally{await new Promise(resolve=>setTimeout(resolve,actionType==='pour'?pourDuration+50:150));if(visit===generation){busy=false;paintAction();}}
+  if(actionType==='pour'){action.close();pourMotion(started);}
+   try{const updated=await api('/api/player/bar/pour',{method:'POST',body:pendingPour});pendingPour=null;if(visit!==generation)return false;apply(updated);success=true;
+   if(actionType==='pour')onError?.('已倒入 '+updated.pourReceipt.amountMl+' mL。');
+  }catch(problem){if(visit===generation){if(action.open)error(action,problem.message);else onError?.(problem.message);}if(!['NETWORK','TIMEOUT','INVALID_RESPONSE'].includes(problem.code))pendingPour=null;}
+  finally{await new Promise(resolve=>setTimeout(resolve,Math.max(0,(actionType==='pour'?pourDuration+50:150)-(Date.now()-started))));if(visit===generation){busy=false;paintAction();}}
   return success&&visit===generation;
  }
  async function drinkFrom(source){
@@ -93,5 +105,5 @@ window.AVEDBarPlay=function({root,api,esc,getSnapshot,getIdentity,apply,onError}
  setBoard(false);
  for(const button of root.querySelectorAll('[data-bar-coaster]'))button.onclick=openCoaster;
  for(const button of root.querySelectorAll('[data-bar-ranking]'))button.onclick=openRanking;
- return {sip:drinkOnce,openAction(){paintAction();show(action);},receive(data,options={}){const nextCondition=JSON.stringify([data.drinking?.intoxicationAt,data.drinking?.intoxicationUnits,data.drinking?.recoveryUnitsPerMs]);if(nextCondition!==conditionKey){conditionKey=nextCondition;conditionReceivedAt=Date.now();}if(!recoveryTimer)recoveryTimer=setInterval(()=>{if(!document.hidden){paintEffects(drunkStatus(getSnapshot()?.drinking));if(action.open)paintAction();}},2000);paintAction();paintEffects(drunkStatus(data.drinking));if(ranking.open)paintRanking(data.leaderboard);if(!board.hidden)paintBoard(data.leaderboard);animateSips(data.recentSips,options);},close(){clearInterval(recoveryTimer);recoveryTimer=0;conditionKey=null;generation++;busy=false;coasterBusy=false;coasterLoaded=false;pendingSip=null;pendingPour=null;pendingStow=null;for(const dialog of [action,coaster,ranking])if(dialog.open)dialog.close();setBoard(false);root.dataset.drunk='0';}};
+ return {sip:drinkOnce,openAction(){paintAction();show(action);},receive(data,options={}){const nextCondition=JSON.stringify([data.drinking?.intoxicationAt,data.drinking?.intoxicationUnits,data.drinking?.recoveryUnitsPerMs]);if(nextCondition!==conditionKey){conditionKey=nextCondition;conditionReceivedAt=Date.now();}if(!recoveryTimer)recoveryTimer=setInterval(()=>{if(!document.hidden){paintEffects(drunkStatus(getSnapshot()?.drinking));if(action.open)paintAction();}},2000);paintAction();paintEffects(drunkStatus(data.drinking));if(ranking.open)paintRanking(data.leaderboard);if(!board.hidden)paintBoard(data.leaderboard);animateSips(data.recentSips,options);if(ownMotion)drawMotion(ownMotion);},close(){clearInterval(recoveryTimer);recoveryTimer=0;conditionKey=null;generation++;ownMotion=null;busy=false;coasterBusy=false;coasterLoaded=false;pendingSip=null;pendingPour=null;pendingStow=null;for(const dialog of [action,coaster,ranking])if(dialog.open)dialog.close();setBoard(false);root.dataset.drunk='0';}};
 };

@@ -27,7 +27,7 @@
       const safe=!options.method||options.method==='GET';
       const {cacheTtlMs=ttlFor(path),...transport}=options;
       // Presence, input sync and aggregate counters do not change cached reference data.
-      if(!safe){if(!['/api/player/bar/interactions','/api/player/forum/notifications','/api/player/games/sky/input-sync','/api/player/card-table/input-sync'].includes(path)){generation++;cache.clear();pending.clear();}return perform(path,transport);}
+      if(!safe){if(!['/api/player/bar/interactions','/api/player/bar/touch','/api/player/forum/notifications','/api/player/games/sky/input-sync','/api/player/card-table/input-sync'].includes(path)){generation++;cache.clear();pending.clear();}return perform(path,transport);}
       // Only low-frequency reference endpoints are eligible, never balances or market state.
       const ttl=Math.min(ttlFor(path),Math.max(0,Number(cacheTtlMs)||0)),key=JSON.stringify([path,transport]);
       const hit=cache.get(key);

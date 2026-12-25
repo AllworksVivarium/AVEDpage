@@ -21,6 +21,14 @@ async function fixture(t){
  return {request,catalog,advance:ms=>{now+=ms;},touch:async(actor=1,key=randomUUID())=>(await request('/api/player/bar/touch','POST',{part:'head',requestId:key},actor)).data};
 }
 
+test('compact touch receipts contain authoritative settlement without rebuilding the room snapshot',async t=>{
+ const f=await fixture(t),key=randomUUID();
+ const data=(await f.request('/api/player/bar/touch','POST',{part:'head',requestId:key,compact:true,bartenderId:'jiang-zhengyi'})).data;
+ assert.equal(data.npcId,'jiang-zhengyi');assert.equal(typeof data.balance,'number');assert.ok(data.stateVersion>0);assert.equal(data.bartenderLine,'前八次');
+ for(const field of ['guests','items','music','leaderboard','dialogueOverrides'])assert.equal(field in data,false,field);
+ const duplicate=(await f.request('/api/player/bar/touch','POST',{part:'head',requestId:key,compact:true,bartenderId:'jiang-zhengyi'})).data;assert.equal(duplicate.bartenderLine,data.bartenderLine);assert.equal(duplicate.balance,data.balance);
+});
+
 test('Jiang uses the first pool through eight touches; slow later touches never request a departure notice',async t=>{
  const f=await fixture(t);
  for(let i=1;i<=18;i++){

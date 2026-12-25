@@ -95,4 +95,28 @@ test('forum paging, searching and comment-targeted unread receipts',async t=>{
  const afterDelete=(await as(reader,'/api/player/forum/'+oldest+'?reply='+addressed)).data.items.find(x=>x.id===addressed);
  assert.equal(afterDelete.floor,26);assert.equal(afterDelete.replyToId,null);
  assert.equal((await as(reader,'/api/player/forum/'+oldest+'?reply='+parent+'&context=1')).status,400);
+ const moderator=await create('AVED','论坛值班员'),impostor=await create('not-aved','AVED');
+ const targetThread=await createTopic('删除范围验证'),otherThread=await createTopic('必须保留的另一个主题');
+ const targetReply=(await post(reader,targetThread,'将被删除的回复')).data.id;
+ const survivingReply=(await post(reader,targetThread,'必须保留的回复')).data.id;
+ const view=(await as(moderator,'/api/player/forum/'+targetThread+'?page=1')).data;
+ assert.equal(view.thread.canDelete,true);assert.ok(view.items.every(item=>item.canDelete===true));
+ assert.equal((await as(reader,'/api/player/forum/'+targetThread+'?page=1')).data.thread.canDelete,false);
+ for(const user of [owner,reader,impostor]){
+  assert.equal((await as(user,'/api/player/forum/'+targetThread,'DELETE')).status,403);
+  assert.equal((await as(user,'/api/player/forum/'+targetThread+'/replies/'+targetReply,'DELETE')).status,403);
+ }
+ assert.equal((await a('/api/player/forum/'+targetThread,'DELETE')).status,403,'administrator status alone is not AVED');
+ assert.equal((await as(moderator,'/api/player/forum/'+otherThread+'/replies/'+targetReply,'DELETE')).status,404,'reply must belong to the URL thread');
+ const removed=await as(moderator,'/api/player/forum/'+targetThread+'/replies/'+targetReply,'DELETE');
+ assert.equal(removed.status,200);assert.equal(removed.data.kind,'reply');
+ const remaining=(await as(reader,'/api/player/forum/'+targetThread+'?page=1')).data;
+ assert.equal(remaining.thread.id,targetThread);assert.deepEqual(remaining.items.map(item=>item.id),[survivingReply]);
+ assert.equal((await as(moderator,'/api/player/forum/'+targetThread+'/replies/'+targetReply,'DELETE')).status,404);
+ assert.equal((await as(moderator,'/api/player/forum/'+targetThread,'DELETE')).data.kind,'thread');
+ assert.equal((await as(reader,'/api/player/forum/'+targetThread)).status,400);
+ assert.equal((await as(reader,'/api/player/forum/'+otherThread)).status,200);
+ assert.ok(!(await as(reader,'/api/player/forum')).data.items.some(item=>item.id===targetThread));
+ const preserved=new DatabaseSync(join(folder,'wanyehui.db'));
+ assert.equal(preserved.prepare('SELECT body FROM forum_replies WHERE id=?').get(survivingReply).body,'必须保留的回复','soft deletion preserves the audit record');preserved.close();
 });

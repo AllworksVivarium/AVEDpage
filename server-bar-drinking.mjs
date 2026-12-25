@@ -92,7 +92,7 @@ export function installBarDrinking({db,clock,preferences,name}){
     if(serving.strength>0){const condition=intoxication(actor.id,now);db.prepare('INSERT INTO bar_intoxication(employee_id,units,updated_at) VALUES(?,?,?) ON CONFLICT(employee_id) DO UPDATE SET units=excluded.units,updated_at=excluded.updated_at').run(actor.id,Math.min(condition.thresholdUnits*3,condition.intoxicationUnits+amount*serving.strength),now);}
     receipt={id:Number(result.lastInsertRowid),orderId:order.id,amountMl:amount};
     isNew=true;
-   }db.exec('COMMIT');if(isNew){boardCache=null;orderCache.delete(actor.id);dailyCache.delete(actor.id);recentEvents.push({id:receipt.id,employeeId:actor.id,source:currentOrder(actor.id).drinkFrom,at:clock()});}
+   }db.exec('COMMIT');if(isNew){boardCache=null;orderCache.delete(actor.id);dailyCache.delete(actor.id);recentEvents.push({id:receipt.id,requestId:data.requestId,employeeId:actor.id,source:currentOrder(actor.id).drinkFrom,at:clock()});}
   }catch(error){db.exec('ROLLBACK');throw error;}
   return {receipt,myDrink:currentOrder(actor.id),drinking:status(actor.id)};
  }

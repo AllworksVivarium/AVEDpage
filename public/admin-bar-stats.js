@@ -1,9 +1,10 @@
-window.AVEDAdminBarStats=function({heading,api,esc}){
- let clicks=0,last=0,dialog=null;
+window.AVEDAdminBarStats=function({container,api,esc}){
+ let dialog=null;
+ const entry=document.createElement('button');entry.type='button';entry.className='small-action';entry.dataset.barBackdoor='';entry.hidden=true;entry.style.width='40px';entry.style.height='32px';container.append(entry);
  function open(){
   if(dialog?.open)return;
-  dialog=document.createElement('dialog');dialog.className='admin-dialog bar-stats-dialog';dialog.setAttribute('aria-label','调酒师互动统计');
-  dialog.innerHTML='<header><h3>调酒师互动统计</h3><button type="button" data-stats-close>关闭</button></header><form><label>口令<input type="password" name="code" inputmode="numeric" autocomplete="off" required></label><button type="submit">查看</button><p role="status"></p></form><div data-stats-results></div>';
+  dialog=document.createElement('dialog');dialog.className='admin-dialog bar-stats-dialog';dialog.setAttribute('aria-label','请输入密码');
+  dialog.innerHTML='<header><h3>请输入密码</h3><button type="button" data-stats-close>关闭</button></header><form><label>口令<input type="password" name="code" inputmode="numeric" autocomplete="off" required></label><button type="submit">查看</button><p role="status"></p></form><div data-stats-results></div>';
   document.body.append(dialog);dialog.querySelector('[data-stats-close]').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{dialog.remove();dialog=null;},{once:true});
   const form=dialog.querySelector('form'),results=dialog.querySelector('[data-stats-results]'),status=form.querySelector('[role=status]');
   form.onsubmit=async event=>{
@@ -16,6 +17,6 @@ window.AVEDAdminBarStats=function({heading,api,esc}){
   };
   dialog.showModal();form.elements.code.focus();
  }
- function activate(){const now=Date.now();clicks=now-last>4000?1:clicks+1;last=now;if(clicks>=5){clicks=0;open();}}
- heading.tabIndex=0;heading.addEventListener('click',activate);heading.addEventListener('keydown',event=>{if(['Enter',' '].includes(event.key)){event.preventDefault();activate();}});
+ entry.onclick=()=>{if(!entry.hidden)open();};
+ return {select(npcId){entry.hidden=npcId!=='duyi';if(entry.hidden&&dialog?.open)dialog.close();}};
 };

@@ -21,7 +21,9 @@ window.AVEDBarClink=(()=>{let context;return function({own=false,warmup=false}={
 window.AVEDBarAudio=function({onError=()=>{},canPlay=()=>true,onTrack=()=>{},onPreviewTrack=()=>{},getPreviewHost=()=>null}={}){
  const audio=new Audio();audio.preload='metadata';
  let settings={enabled:true,tracks:[]},key='',volume=.35,wanted=false,lastId=null,generation=0,timer=0,clockBase=0,clockAt=0,finishedRequest=null;const failed=new Set();let previewAudio=null,previewing=false;
- function reset(){generation++;clearTimeout(timer);audio.onended=audio.onerror=audio.oncanplay=audio.onloadedmetadata=null;audio.pause();audio.removeAttribute('src');audio.load();onTrack(null);}
+ let announcedTrack=null;
+ function announce(track){if(announcedTrack?.id===track?.id)return;announcedTrack=track;onTrack(track);}
+ function reset(){generation++;clearTimeout(timer);audio.onended=audio.onerror=audio.oncanplay=audio.onloadedmetadata=null;audio.pause();audio.removeAttribute('src');audio.load();announce(null);}
  function unavailable(){wanted=false;reset();onError();}
  function advance(){
   if(previewing)return Promise.resolve();
@@ -29,7 +31,7 @@ window.AVEDBarAudio=function({onError=()=>{},canPlay=()=>true,onTrack=()=>{},onP
   const time=clockBase+Date.now()-clockAt,request=settings.request&&settings.request.id!==finishedRequest&&settings.request.startsAt<=time&&settings.request.endsAt>time?settings.request:null,requested=request&&choices.find(t=>t.id===request.trackId),different=choices.filter(track=>track.id!==lastId),pool=different.length?different:choices,track=requested||pool[Math.floor(Math.random()*pool.length)],run=++generation;lastId=track.id;clearTimeout(timer);
   const skip=()=>{if(run!==generation||!wanted)return;failed.add(track.id);advance();};
   audio.onerror=skip;audio.onended=()=>{if(run===generation&&wanted){clearTimeout(timer);failed.clear();if(requested){finishedRequest=request.id;const remaining=request.endsAt-(clockBase+Date.now()-clockAt);if(remaining>0){timer=setTimeout(()=>{if(run===generation&&wanted)advance();},remaining+20);return;}}advance();}};audio.oncanplay=()=>{if(run!==generation)return;if(!canPlay()){controller.stop();return;}clearTimeout(timer);};audio.onloadedmetadata=()=>{if(run!==generation||!requested)return;const offset=Math.max(0,(clockBase+Date.now()-clockAt-request.startsAt)/1000);if(Number.isFinite(audio.duration)&&offset<audio.duration)audio.currentTime=offset;};
-  audio.src=track.url;audio.volume=volume;timer=setTimeout(skip,15000);onTrack(track);
+  audio.src=track.url;audio.volume=volume;timer=setTimeout(skip,15000);announce(track);
   return audio.play().catch(error=>{if(run!==generation)return;if(error.name==='NotAllowedError')unavailable();else skip();});
  }
  const controller={

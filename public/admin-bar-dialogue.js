@@ -43,9 +43,10 @@ async function renderBarDialogueAdmin(){
  const drafts=new Map(),dirty=new Set(),expandedGroups=new Map();
  panel.innerHTML='<section class="bar-dialogue-admin"><h3>调酒师文本</h3><label>调酒师<select data-dialogue-npc>'+data.bartenders.map(npc=>'<option value="'+esc(npc.id)+'">'+esc(npc.name)+'</option>').join('')+'</select></label><div class="community-filters"><button type="button" class="small-action" data-dialogue-export>TXT全文导出</button></div>'+placeholderHelp+'<div data-dialogue-pools></div></section>';
  const root=panel.firstElementChild,list=root.querySelector('[data-dialogue-pools]');
- window.AVEDAdminBarStats?.({heading:root.querySelector('h3'),api,esc});
+ const statsEntry=window.AVEDAdminBarStats?.({container:root,api,esc});
  function rows(pool){return drafts.get(pool.id)??pool.lines.map(line=>({...line}));}
  function render(){
+  statsEntry?.select(selected);
   list.replaceChildren();
   const groups=groupBarDialoguePools(data.pools.filter(pool=>pool.npc===selected)),parents=new Map();
   for(const group of groups){

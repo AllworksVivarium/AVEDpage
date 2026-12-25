@@ -2,6 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
+
+test('stopping outside the room cannot recurse through the playback-queue change callback',async()=>{
+ class Audio{pause(){}removeAttribute(){}load(){}play(){return Promise.resolve();}}
+ const window={};vm.runInNewContext(readFileSync(new URL('../public/bar-audio.js',import.meta.url),'utf8'),{window,Audio,setTimeout,clearTimeout});
+ let inside=true,player,changes=0;const settings={tracks:[{id:1,url:'/existing-room-audio.mp3'}]};
+ player=window.AVEDBarAudio({canPlay:()=>inside,onTrack:()=>{changes++;if(player)player.configure(settings);}});
+ player.configure(settings);await player.play();assert.equal(changes,1);
+ inside=false;assert.doesNotThrow(()=>player.stop());assert.equal(changes,2);player.stop();assert.equal(changes,2,'an already stopped player emits no additional track event');
+});
 test('local preview highlights follow actual playback and ignore stale audio events',async()=>{
  const f=fixture();f.setInside(true);
  try{

@@ -37,6 +37,7 @@ window.AVEDForumReplies=function({api,container,count,renderItem,onThread,onLoad
   get(id){return state?.nodes.get(Number(id))?.item||state?.context.get(Number(id));},
   open(id,replyId){if(state?.id!==String(id)){state={id:String(id),nodes:new Map(),context:new Map(),posted:new Map(),pageItems:[],page:1,pages:1,total:0,cursor:0,loaded:false,busy:false};container.replaceChildren();}return replyId?request('reveal',replyId):state.loaded?Promise.resolve(true):request();},
   refresh(){return request();},
+  deleted(id){state?.posted.delete(Number(id));state?.context.delete(Number(id));return request('page',state?.page||1);},
   updateReactions(id,reactions){const node=state?.nodes.get(Number(id));if(node){node.item.reactions=reactions;node.html=renderItem(node.item);}},
   async showPublished(id,afterId){
    const s=state;if(!s||!enabled())return false;
