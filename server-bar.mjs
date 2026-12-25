@@ -76,7 +76,15 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
  }
  const duyi=installDuyiDialogue({db,clock,recordLedger,lines:bartenderProfiles.duyi.lines,water:dialogueData.bindGroup('duyi','water',dialogueData.defaults.water,()=>dialogue.overrides(),allow,getDialogueContext),managedProbability:true,originalLine:(key,text)=>dialogueData.originalLine('duyi','server',key,text,()=>dialogue.overrides(),getDialogueContext)});
  const jiangTouches=new Map();
- function jiangTouch(employeeId,requestId){if(typeof requestId!=='string'||!/^[a-f0-9-]{36}$/.test(requestId))throw Error('触碰操作无效。');let entry=jiangTouches.get(employeeId);if(!entry){entry={count:0,requests:new Map()};jiangTouches.set(employeeId,entry);}if(entry.requests.has(requestId))return entry.requests.get(requestId);entry.count++;const lines=bartenderProfiles['jiang-zhengyi'].lines,line=entry.count===1?pickLine(lines.touchFirst):pickLine(entry.count>8?lines.touchMany:lines.touchRepeat);entry.requests.set(requestId,line);if(entry.requests.size>100)entry.requests.delete(entry.requests.keys().next().value);return line;}
+ function jiangTouch(employeeId,requestId){
+  if(typeof requestId!=='string'||!/^[a-f0-9-]{36}$/.test(requestId))throw Error('触碰操作无效。');
+  let entry=jiangTouches.get(employeeId);if(!entry){entry={count:0,times:[],requests:new Map()};jiangTouches.set(employeeId,entry);}
+  if(entry.requests.has(requestId))return entry.requests.get(requestId);
+  const now=clock();entry.count++;entry.times=entry.times.filter(time=>time>=now-10000);entry.times.push(now);
+  const notice=entry.count>8&&entry.times.length>8,lines=bartenderProfiles['jiang-zhengyi'].lines;
+  const spoken={text:pickLine(entry.count<=8?lines.touchFirst:notice?lines.touchMany:lines.touchRepeat),charge:0,notice};
+  entry.requests.set(requestId,spoken);if(entry.requests.size>100)entry.requests.delete(entry.requests.keys().next().value);return spoken;
+ }
  const cheers=createBarCheers({db,clock,dayFor:barDay,name,currentOrder,currentGlass:id=>preferences.get(id).glassId,isOnline:id=>[...streams.values()].some(client=>client.id===id)});
  function prune(){db.prepare('DELETE FROM bar_messages WHERE created_at<?').run(new Date(clock()-5*DAY).toISOString());}
  const withIdentity=item=>({...item,isContainment:!!item.employeeId&&isContainment(item.employeeId)});
@@ -114,7 +122,7 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
   triggerContext.getStore().employeeId=actor.id;
   try{
    if(path==='/api/player/bar/bartender'&&req.method==='POST'){const data=await readBody(req),bartenderId=data?.bartenderId===''?'none':data?.bartenderId;if(!selectableBartenderIds.includes(bartenderId))throw Error('请选择有效的调酒师。');db.prepare('INSERT INTO bar_bartender_choices(employee_id,block_key,bartender_id) VALUES(?,?,?) ON CONFLICT(employee_id) DO UPDATE SET block_key=excluded.block_key,bartender_id=excluded.bartender_id').run(actor.id,barScheduleAt(clock()).blockKey,bartenderId);send(res,200,state(actor.id));broadcast();return true;}
-   if(path==='/api/player/bar/touch'&&req.method==='POST'){const npc=bartenderFor(actor.id);if(!['duyi','jiang-zhengyi'].includes(npc.id))throw Error('当前调酒师不支持触碰台词。');const data=await readBody(req),spoken=npc.id==='duyi'?duyi.touch({employeeId:actor.id,part:data.part,requestId:data.requestId}):{text:jiangTouch(actor.id,data.requestId),charge:0};send(res,200,{...state(actor.id),bartenderLine:spoken.text,touchCharge:spoken.charge,bartenderNotice:npc.id==='jiang-zhengyi'&&['你是哪个部门的？员工编号给我。','……..？……我会联系你的部长。'].includes(dialogueData.originalLine(npc.id,'server','touchMany',spoken.text,()=>dialogue.overrides(),getDialogueContext))});broadcast();return true;}
+   if(path==='/api/player/bar/touch'&&req.method==='POST'){const npc=bartenderFor(actor.id);if(!['duyi','jiang-zhengyi'].includes(npc.id))throw Error('当前调酒师不支持触碰台词。');const data=await readBody(req),spoken=npc.id==='duyi'?duyi.touch({employeeId:actor.id,part:data.part,requestId:data.requestId}):jiangTouch(actor.id,data.requestId);send(res,200,{...state(actor.id),bartenderLine:spoken.text,touchCharge:spoken.charge,bartenderNotice:npc.id==='jiang-zhengyi'&&!!spoken.notice});broadcast();return true;}
    if(path==='/api/player/bar/stow-drink'&&req.method==='POST'){
     const data=await readBody(req);if(!Number.isSafeInteger(data.orderId)||typeof data.requestId!=='string'||!/^[a-f0-9-]{36}$/.test(data.requestId))throw Error('请选择要收起的饮品。');
     const old=db.prepare('SELECT order_id AS orderId FROM bar_stowed_drinks WHERE employee_id=? AND request_key=?').get(actor.id,data.requestId);

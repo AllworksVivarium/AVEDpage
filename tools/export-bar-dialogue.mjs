@@ -7,6 +7,7 @@ import dialogue from '../public/bar-dialogue.js';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const {client:dialogueProfiles,server:bartenderProfiles}=dialogue.defaults;
 const trigger={
+ touchFirst:'进入酒吧后累计八次以内触碰',touchRepeat:'进入酒吧后累计超过八次触碰',touchMany:'进入酒吧后累计触碰超过八次，且十秒内触碰超过八次（离开后收到通报）',
  usualGreeting:'进门：已有常喝饮品时，加入时间问候候选',usualGreetings:'进门：已有常喝饮品时，加入时间问候候选',containmentUsualGreetings:'进门：收容身份且有常喝饮品；红字',pollutionGreetings:'进门：员工开启污染模式；红字',nightContainmentGreetings:'进门：收容身份且当班时间块为夜班；红字',
  smallTalk:'定时闲聊：页面可见、酒单关闭，约每两分钟',conditionalTalk:'定时闲聊：满足各句 when 条件后加入候选',coasterTalk:'定时闲聊：杯垫上有留言',albumTalk:'定时闲聊：正在播放 Analog Ambience',containmentTalk:'定时闲聊：场上有收容身份；红字',
  head:'点击立绘头部',arms:'点击立绘胳膊',water:'购买矿泉水',repeatWater:'连续再次购买矿泉水',soft:'购买对应软饮料',milk:'购买原味牛奶',coffee:'购买咖啡',energy:'购买能量饮料',rapidOrder:'上一杯仍在且一口未喝，五分钟内再次点单',rapidOrderOverEight:'五分钟内成功点单超过八杯；从第九杯起每次点单从此池抽取，覆盖普通点单台词',same:'连续购买同一饮品',
