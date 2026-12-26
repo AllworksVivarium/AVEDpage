@@ -29,6 +29,7 @@ function barDialogueTextExport(data,npcId){
 
 function groupBarDialoguePools(pools){
  // Only continuous water counting and paid touch are intrinsically Duyi-only.
+ pools=pools.filter(pool=>!(pool.npc==='duyi'&&pool.scope==='server'&&['headSix','bodySix'].includes(pool.key)));
  pools=pools.filter(pool=>pool.npc==='duyi'||!(pool.scope==='water'||['paidTouch','firstPaidTouch'].includes(pool.key)));
  const categories=[['entry','进门时间问候'],['usual','常喝饮品'],['chatter','闲聊互动'],['order','点单反馈'],['water','矿泉水互动'],['drinking','饮用反馈'],['cup','选杯互动'],['kept','收到留酒'],['touch','立绘触碰'],['song','音乐互动']];
  const drinking=new Set(['finished','finishedAlcohol','containmentFinished','threeFinished','three','five','ten','repeatNone','repeatRival','rankFirst','bottledBeer']);
@@ -70,7 +71,7 @@ async function renderBarDialogueAdmin(){
    const section=document.createElement('details');section.className='bar-dialogue-group';section.setAttribute('data-admin-collapse','');section.dataset.dialogueGroup=group.id;
    const summary=document.createElement('summary');summary.textContent=group.label;section.append(summary);
    if(selected==='duyi'&&group.id==='touch'){
-    const note=document.createElement('p');note.className='ui-help-note';note.textContent='头部、胳膊、身体合并计算十秒内触碰次数；达到第10次后进入共用的收费前提醒，第10～12次提醒，第13次起收费。';section.append(note);
+    const note=document.createElement('p');note.className='ui-help-note';note.textContent='头部、胳膊、身体合并计数；最近10秒内第11～12次提醒，第13次起收费。首次收费前，超出10秒的触碰不再计数。';section.append(note);
    }
    const groupKey=selected+'/'+group.id;section.open=group.audiences.some(audience=>audience.pools.some(pool=>dirty.has(pool.id)))||(expandedGroups.get(groupKey)??group.id==='entry');section.ontoggle=()=>expandedGroups.set(groupKey,section.open);
    for(const audience of group.audiences){
@@ -79,7 +80,7 @@ async function renderBarDialogueAdmin(){
     const triggers=document.createElement('div');triggers.className='bar-dialogue-triggers';if(group.audiences.length>1)subsection.append(heading);subsection.append(triggers);section.append(subsection);
     if(selected==='duyi'&&group.id==='touch'){
      for(const [prefix,title] of [['head','头部台词'],['arms','胳膊台词'],['body','身体台词'],['paid','收费台词']]){
-      const pools=audience.pools.filter(pool=>prefix==='paid'?['firstPaidTouch','paidTouch'].includes(pool.key):pool.key.startsWith(prefix));if(!pools.length)continue;
+      const pools=audience.pools.filter(pool=>prefix==='paid'?['armsSix','firstPaidTouch','paidTouch'].includes(pool.key):pool.key.startsWith(prefix)&&pool.key!=='armsSix');if(!pools.length)continue;
       const block=document.createElement('section'),titleNode=document.createElement('h5'),content=document.createElement('div');block.className='bar-dialogue-touch-part';titleNode.textContent=title;content.className='bar-dialogue-triggers';block.append(titleNode,content);triggers.append(block);for(const pool of pools)parents.set(pool.id,content);
      }
     }else for(const pool of audience.pools)parents.set(pool.id,triggers);

@@ -2,10 +2,11 @@
 (function(root){
  function predict(state,at){
   const next={events:[...(state?.events||[])].filter(time=>at-time<10000),charging:!!state?.charging,warningClicks:state?.warningClicks||0,chargedClicks:state?.chargedClicks||0};
+  if(next.chargedClicks===0){next.charging=false;next.warningClicks=0;}
   next.events.push(at);let activated=false,charge=0;
-  if(!next.charging&&next.events.length>=10){next.charging=true;activated=true;}
+  if(!next.charging&&next.events.length>=11){next.charging=true;next.warningClicks=next.events.length-10;activated=next.events.length<=12;}
   if(next.charging&&!activated&&next.warningClicks<2)next.warningClicks++;
-  else if(next.charging&&next.warningClicks>=2){charge=next.chargedClicks<15?100:next.chargedClicks<40?1000:10000;next.chargedClicks++;}
+  else if(next.charging&&!activated&&next.warningClicks>=2){charge=next.chargedClicks<15?100:next.chargedClicks<40?1000:10000;next.chargedClicks++;}
   return {state:next,charge};
  }
  function create({api,active,authorized=active,onBalance,onLine,onCharge,onError,now=Date.now,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))}){

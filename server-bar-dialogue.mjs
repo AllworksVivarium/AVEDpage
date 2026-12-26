@@ -31,14 +31,14 @@ function mergeDialoguePool(db,migration,source,target,legacyExtra){
 
 const labels={
  musicPreference:'追加：偏好乐曲互动（顾客有偏好单曲时加入闲聊候选）',
- ears:'触碰耳朵',body:'触碰身体',bodyFour:'十秒内第五至九次触碰身体',bodySix:'十秒内第十至十二次触碰身体',
+ ears:'触碰耳朵',body:'触碰身体',bodyFour:'十秒内第五至十次触碰身体',bodySix:'十秒内第十一至十二次触碰身体',
  pollutionGreetings:'员工开启污染模式时进门（红字）',smallTalk:'定时闲聊',activeTalk:'玩家主动搭话',usualGreetings:'有常喝饮品时进门',nightContainmentGreetings:'收容身份在夜班进门（红字）',albumTalk:'播放 Analog Ambience 时闲聊',containmentUsualGreetings:'收容身份且有常喝饮品时进门（红字）',
- water:'购买矿泉水',repeatWater:'连续再次购买矿泉水',same:'连续购买同一饮品',rapidOrder:'上一杯一口未喝，五分钟内再次点单',rapidOrder20:'上次点单后二十秒内再次点单',threeFinished:'五分钟内喝完第三杯',soft:'购买对应软饮料',energy:'购买能量饮料',milk:'购买原味牛奶',coffee:'购买咖啡',cup:'没有饮品时选择杯子',containmentCup:'收容身份，没有饮品时选择杯子（红字）',finished:'喝完自己购买的当前饮品',containmentFinished:'收容身份喝完饮品（红字）',song:'点歌成功',containmentSong:'收容身份点歌（红字）',touchFirst:'进入酒吧后累计八次以内触碰',touchRepeat:'进入酒吧后累计超过八次触碰',touchMany:'进入酒吧后累计触碰超过八次，且十秒内触碰超过八次（离开后收到通报）',regular:'购买常喝饮品',containmentRegular:'收容身份购买常喝饮品（红字）',containmentGreetings:'收容身份进门（红字）',head:'触碰头部',arms:'触碰胳膊',rankFirst:'饮酒后超过原榜首，成为酒量榜第一',songNocturne:'点播 Nocturne for Dramoir',songAnalog:'点播 Analog Ambience',finishedAlcohol:'喝完自己购买的酒精饮品',containmentPurchase:'收容身份购买饮品（红字）',containmentRegularNamed:'收容身份购买常喝饮品，填入真名（红字）',containmentTalk:'场上有收容身份时闲聊（红字）',rapidOrderOverEight:'五分钟内成功点单超过八杯',purchase:'购买一般饮品',purchaseAlcohol:'购买酒精饮品',purchaseCocktail:'购买鸡尾酒',newDrink:'首次点单至少两天后，且近三天未点该饮品',work:'购买咖啡或能量果冻',milkNight:'22:00–03:59 购买原味牛奶',three:'五分钟内喝完第三杯',five:'五分钟内喝完第五杯，且不全是矿泉水',bottledBeer:'直接对瓶喝瓶装啤酒或烈酒，概率触发',ten:'五分钟内喝完第十杯，且不全是矿泉水',repeatNone:'五分钟内喝完第十一杯起，且场上没有其她客人',repeatRival:'五分钟内喝完第十一杯起，且场上有酒量榜前三客人',headRepeat:'十秒内第二至四次触碰头部的额外候选',headFour:'十秒内第五至九次触碰头部',headSix:'十秒内第十至十二次触碰头部',armsFour:'十秒内第五至九次触碰胳膊',armsSix:'十秒内第十至十二次触碰胳膊',paidTouch:'首次收费之后的成功收费触碰',firstPaidTouch:'第十三次触碰，首次成功收费'
+ water:'购买矿泉水',repeatWater:'连续再次购买矿泉水',same:'连续购买同一饮品',rapidOrder:'上一杯一口未喝，五分钟内再次点单',rapidOrder20:'上次点单后二十秒内再次点单',threeFinished:'五分钟内喝完第三杯',soft:'购买对应软饮料',energy:'购买能量饮料',milk:'购买原味牛奶',coffee:'购买咖啡',cup:'没有饮品时选择杯子',containmentCup:'收容身份，没有饮品时选择杯子（红字）',finished:'喝完自己购买的当前饮品',containmentFinished:'收容身份喝完饮品（红字）',song:'点歌成功',containmentSong:'收容身份点歌（红字）',touchFirst:'进入酒吧后累计八次以内触碰',touchRepeat:'进入酒吧后累计超过八次触碰',touchMany:'进入酒吧后累计触碰超过八次，且十秒内触碰超过八次（离开后收到通报）',regular:'购买常喝饮品',containmentRegular:'收容身份购买常喝饮品（红字）',containmentGreetings:'收容身份进门（红字）',head:'触碰头部',arms:'触碰胳膊',rankFirst:'饮酒后超过原榜首，成为酒量榜第一',songNocturne:'点播 Nocturne for Dramoir',songAnalog:'点播 Analog Ambience',finishedAlcohol:'喝完自己购买的酒精饮品',containmentPurchase:'收容身份购买饮品（红字）',containmentRegularNamed:'收容身份购买常喝饮品，填入真名（红字）',containmentTalk:'场上有收容身份时闲聊（红字）',rapidOrderOverEight:'五分钟内成功点单超过八杯',purchase:'购买一般饮品',purchaseAlcohol:'购买酒精饮品',purchaseCocktail:'购买鸡尾酒',newDrink:'首次点单至少两天后，且近三天未点该饮品',work:'购买咖啡或能量果冻',milkNight:'22:00–03:59 购买原味牛奶',three:'五分钟内喝完第三杯',five:'五分钟内喝完第五杯，且不全是矿泉水',bottledBeer:'直接对瓶喝瓶装啤酒或烈酒，概率触发',ten:'五分钟内喝完第十杯，且不全是矿泉水',repeatNone:'五分钟内喝完第十一杯起，且场上没有其她客人',repeatRival:'五分钟内喝完第十一杯起，且场上有酒量榜前三客人',headRepeat:'十秒内第二至四次触碰头部的额外候选',headFour:'十秒内第五至十次触碰头部',headSix:'十秒内第十一至十二次触碰头部',armsFour:'十秒内第五至十次触碰胳膊',armsSix:'十秒内第十一至十二次触碰胳膊',paidTouch:'首次收费之后的成功收费触碰',firstPaidTouch:'第十三次触碰，首次成功收费'
 };
 function label(item){
  if(item.npc==='duyi'&&item.scope==='server'){
   const part={head:'头部',arms:'胳膊',body:'身体'},match=/^(head|arms|body)(Repeat|Four|Six)?$/.exec(item.key);
-  if(match){const stage={base:'基础池：十秒内合计第1～4次',Repeat:'追加：十秒内合计第2～4次',Four:'十秒内合计第5～9次',Six:'收费前提醒：共用第10～12次'};return part[match[1]]+'｜'+stage[match[2]||'base'];}
+  if(match){const stage={base:'基础池：十秒内合计第1～4次',Repeat:'追加：十秒内合计第2～4次',Four:'十秒内合计第5～10次',Six:'收费前提醒：共用第11～12次'};return part[match[1]]+'｜'+stage[match[2]||'base'];}
   if(item.key==='firstPaidTouch')return '所有部位共用｜首次成功收费（第13次）';
   if(item.key==='paidTouch')return '所有部位共用｜后续成功收费';
  }
@@ -86,8 +86,9 @@ export function installBarDialogue({db,send,readBody,requireAdmin,onChange=()=>{
   let condition=(labels[item.key]||label(item)).replace(/^(基础池|追加|替换基础池|替换员工池)[：:]\s*/,'');
   if(item.npc==='duyi'&&item.scope==='server'){
    const part=/^(head|arms|body)(Repeat|Four|Six)?$/.exec(item.key);
-   if(part){const name={head:'头部',arms:'胳膊',body:'身体'}[part[1]],stage={base:'未进入收费提醒，十秒内所有部位合计第1～4次',Repeat:'未进入收费提醒，十秒内所有部位合计第2～4次',Four:'未进入收费提醒，十秒内所有部位合计第5～9次',Six:'所有部位共用的收费前提醒，第10～12次'};condition=stage[part[2]||'base']+'；本次触碰'+name+'。';}
+   if(part){const name={head:'头部',arms:'胳膊',body:'身体'}[part[1]],stage={base:'未进入收费提醒，十秒内所有部位合计第1～4次',Repeat:'未进入收费提醒，十秒内所有部位合计第2～4次',Four:'未进入收费提醒，十秒内所有部位合计第5～10次',Six:'所有部位共用的收费前提醒，第11～12次'};condition=stage[part[2]||'base']+'；本次触碰'+name+'。';}
   }
+  if(item.npc==='duyi'&&item.scope==='server'&&item.key==='armsSix')condition='头部、胳膊、身体合并计数；最近10秒内第11～12次提醒，第13次起收费。首次收费前，超出10秒的触碰不再计数。';
   return {...item,label:composition.chineseName,condition,composition,lines:saved[item.id]?.lines??item.lines,revision:saved[item.id]?.revision??0,trigger:{...trigger(item.id),defaultChance:dialogue.triggerDefault(item.id)<1?dialogue.triggerDefault(item.id):0.5}};
  })});
  return {overrides,settings,catalog,async handle(req,res,url){

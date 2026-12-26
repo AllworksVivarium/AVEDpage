@@ -72,16 +72,17 @@ export function installDuyiDialogue({db,clock,recordLedger,lines:duyiLines=dialo
   if(entry.requests.has(requestId))return entry.requests.get(requestId);
   entry.at=now;entry.events=entry.events.filter(item=>now-item.at<10000);entry.events.push({part,at:now});
   const repeated=entry.events.length;
+  if(entry.chargedClicks===0){entry.charging=false;entry.warningClicks=0;}
   const head=part==='head',partLines=stage=>duyiLines[part+stage]||[];let line=null,justActivated=false;
   if(!entry.charging){
-   if(repeated>=10){entry.charging=true;justActivated=true;line=pick(partLines('Six'));}
+   if(repeated>=11){entry.charging=true;entry.warningClicks=repeated-10;justActivated=repeated<=12;line=pick(duyiLines.armsSix);}
    else if(repeated>=5)line=pick(partLines('Four'));
    else line=pick(head?[...duyiLines.head,...(repeated>1?duyiLines.headRepeat:[])]:partLines(''));
   }
   let charge=0;
-  // Clicks 10–12 warn across all portrait zones; the thirteenth click starts charging.
-  if(entry.charging&&!justActivated&&entry.warningClicks<2){entry.warningClicks++;line=pick(partLines('Six'));}
-  else if(entry.charging&&entry.warningClicks>=2){charge=entry.chargedClicks<15?100:entry.chargedClicks<40?1000:10000;recordLedger(employeeId,-charge,'Sloper 调酒师触碰费用');line=entry.chargedClicks===0?pick(duyiLines.firstPaidTouch):pick(duyiLines.paidTouch);entry.chargedClicks++;}
+  // All zones share one rolling 10-second window: 11–12 warn, 13 starts charging.
+  if(entry.charging&&!justActivated&&entry.warningClicks<2){entry.warningClicks++;line=pick(duyiLines.armsSix);}
+  else if(entry.charging&&!justActivated&&entry.warningClicks>=2){charge=entry.chargedClicks<15?100:entry.chargedClicks<40?1000:10000;recordLedger(employeeId,-charge,'Sloper 调酒师触碰费用');line=entry.chargedClicks===0?pick(duyiLines.firstPaidTouch):pick(duyiLines.paidTouch);entry.chargedClicks++;}
   const value={text:line,charge};entry.requests.set(requestId,value);if(entry.requests.size>256)entry.requests.delete(entry.requests.keys().next().value);touches.set(employeeId,entry);
   for(const [id,receipt] of receipts){if(receipt.until<=now)receipts.delete(id);else break;}
   receipts.set(key,{part,value,until:now+120000});while(receipts.size>4096)receipts.delete(receipts.keys().next().value);

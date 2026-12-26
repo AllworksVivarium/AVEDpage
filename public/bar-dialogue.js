@@ -377,7 +377,8 @@ function poolRelation({npc,scope,key,label=key}){
    const title={head:'头部',arms:'胳膊',body:'身体'}[part[1]],base=ref('server',part[1],title+'普通触碰池');
    if(!part[2])set('base',title+'普通触碰池');
    else if(part[2]==='Repeat')set('append',title+'重复触碰追加池',[base]);
-   else set('replace',title+(part[2]==='Four'?'第5～9次触碰池':'收费前提醒池'),[base],'头部、胳膊、身体合并计数；按本次触碰部位选池。收费前提醒状态共用。');
+   else if(part[2]==='Six')set(key==='armsSix'?'independent':'unused',key==='armsSix'?'全身收费前提醒池':title+'旧收费提醒池',[],key==='armsSix'?'头部、胳膊、身体合并计数；最近10秒内第11～12次提醒，第13次起收费。首次收费前，超出10秒的触碰不再计数。':'已改用全身收费前提醒池；保留旧记录，不参与抽取。');
+   else set('replace',title+'第5～10次触碰池',[base],'头部、胳膊、身体合并计数；按本次触碰部位选池。');
   }else if(['firstPaidTouch','paidTouch','touchFirst','touchRepeat','touchMany','cup','containmentCup'].includes(key)){
    set('independent',({firstPaidTouch:'首次收费池',paidTouch:'后续收费池',touchFirst:'累计八次以内触碰池',touchRepeat:'累计超过八次触碰池',touchMany:'快速重复触碰通报池',cup:'选杯反馈池',containmentCup:'收容选杯反馈池'})[key],[],['firstPaidTouch','paidTouch'].includes(key)?'只控制成功扣费后的台词是否发言；不改变扣费条件、金额或共用计数。':'');
   }else if(key==='containmentGreetings')set(npc==='jiang-zhengyi'?'replace':'weighted','收容进门问候池',[greeting],npc==='jiang-zhengyi'?'收容身份使用本池替换员工问候。':'与当前时段进门问候分开抽取，保留收容分支原有2/3权重。');
@@ -413,7 +414,8 @@ function poolRelation({npc,scope,key,label=key}){
   if(targetScope==='water')return {first:'water_1_10',secondToTenth:'water_2_10',afterTenth:'water_11_plus',count:'water_count'}[targetKey]||snake(targetKey);
   if(targetScope==='kept')return 'kept_'+snake(targetKey);
   if(targetKey.startsWith('conditional.'))return 'idle_'+snake(targetKey.slice(12));
-  const touch=/^(head|arms|body)(Repeat|Four|Six)?$/.exec(targetKey);if(touch)return 'touch_'+touch[1]+({Repeat:'_repeat',Four:'_5_9',Six:'_warning'}[touch[2]]||'');
+  if(npc==='duyi'&&targetKey==='armsSix')return 'touch_warning';
+  const touch=/^(head|arms|body)(Repeat|Four|Six)?$/.exec(targetKey);if(touch)return 'touch_'+touch[1]+({Repeat:'_repeat',Four:'_5_10',Six:'_warning'}[touch[2]]||'');
   return {smallTalk:'idle',activeTalk:'talk',containmentTalk:'idle_containment',usualGreetings:'greeting_usual',containmentGreetings:'greeting_containment',nightContainmentGreetings:'greeting_containment_night',containmentUsualGreetings:'greeting_containment_usual',pollutionGreetings:'greeting_pollution',regular:'order_usual',containmentRegular:'order_usual_containment',water:'order_water',repeatWater:'order_water_repeat',purchase:'order_normal',finished:'drink_finished',song:'song_normal',ears:'touch_ears',firstPaidTouch:'touch_first_charge',paidTouch:'touch_charged'}[targetKey]||snake(targetKey);
  };
  const chineseName=name.replace(names[npc]+'·','');name=alias(scope,key);
