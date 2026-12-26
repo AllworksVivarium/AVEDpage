@@ -5,6 +5,7 @@ import {installBarExtras,JUKEBOX_PRICE} from '../server-bar-extras.mjs';
 import {barDrinks} from '../server-bar-catalog.mjs';
 function fixture(t){
  const db=new DatabaseSync(':memory:');db.exec(`PRAGMA foreign_keys=ON;CREATE TABLE employees(id INTEGER PRIMARY KEY,display_name TEXT,enabled INTEGER DEFAULT 1,is_npc INTEGER DEFAULT 0,identity_kind TEXT DEFAULT 'player_employee');INSERT INTO employees(id,display_name) VALUES(1,'甲真名'),(2,'乙真名'),(3,'丙真名');CREATE TABLE profiles(employee_id INTEGER,anonymous_name TEXT);INSERT INTO profiles VALUES(1,'甲代号'),(2,'乙代号'),(3,'丙代号');CREATE TABLE balance_ledger(id INTEGER PRIMARY KEY,employee_id INTEGER,delta INTEGER,reason TEXT);INSERT INTO balance_ledger(employee_id,delta) VALUES(1,100000),(2,100000),(3,100000);CREATE TABLE bar_orders(id INTEGER PRIMARY KEY,employee_id INTEGER,day TEXT,drink_id TEXT,price INTEGER,request_key TEXT,created_at TEXT,payer_id INTEGER,gift_id INTEGER,round_id INTEGER,UNIQUE(employee_id,request_key));`);
+ db.exec('CREATE TABLE bar_servings(order_id INTEGER PRIMARY KEY,volume_ml INTEGER);CREATE TABLE bar_sips(id INTEGER PRIMARY KEY,employee_id INTEGER,order_id INTEGER,day TEXT,amount_ml INTEGER,created_at INTEGER);');
  let now=Date.parse('2026-11-18T04:00:00Z');const cups=new Map(),music={enabled:true,tracks:[]},balanceFor=id=>db.prepare('SELECT COALESCE(SUM(delta),0) n FROM balance_ledger WHERE employee_id=?').get(id).n,options={db,clock:()=>now,dayFor:n=>new Date(n).toISOString().slice(0,10),balanceFor,recordLedger:(id,delta,reason)=>db.prepare('INSERT INTO balance_ledger(employee_id,delta,reason) VALUES(?,?,?)').run(id,delta,reason),name:id=>db.prepare('SELECT anonymous_name n FROM profiles WHERE employee_id=?').get(id).n,isContainment:id=>id===3,getMusic:()=>music,drinking:{currentOrder:id=>cups.get(id),invalidate(){}}};
  let service=installBarExtras(options);t.after(()=>db.close());return {db,cups,music,balanceFor,get service(){return service;},advance:ms=>now+=ms,restart:()=>service=installBarExtras(options),get now(){return now;}};
 }
@@ -44,10 +45,56 @@ test('jukebox queue cap, insufficient funds and transaction failures cannot crea
  const f=fixture(t);f.music.tracks=[{id:7,title:'测试',durationSeconds:60}];const body={trackId:7,requestId:key};f.service.requestSong(actor(1),body);f.service.requestSong(actor(1),{...body,requestId:key+'2'});assert.throws(()=>f.service.requestSong(actor(1),{...body,requestId:key+'3'}),/两首/);assert.equal(f.balanceFor(1),40000);
  f.db.exec("CREATE TRIGGER fail_juke BEFORE INSERT ON bar_jukebox_requests BEGIN SELECT RAISE(ABORT,'fixture'); END");assert.throws(()=>f.service.requestSong(actor(2),body),/fixture/);assert.equal(f.balanceFor(2),100000);f.advance(120000);assert.equal(f.service.queue().queue.length,0);
 });
-test('regular drink is the most frequent personally paid drink in the last five days with more than three orders',t=>{
- const f=fixture(t),insert=f.db.prepare('INSERT INTO bar_orders(employee_id,day,drink_id,price,request_key,created_at,payer_id,gift_id,round_id) VALUES(?,?,?,?,?,?,?,?,?)');
- for(let i=0;i<3;i++)insert.run(1,'2026-11-18',drink.id,drink.price,'regular-'+i,new Date(f.now-i*60000).toISOString(),1,null,null);assert.equal(f.service.usual(1),null);
- insert.run(1,'2026-11-18',drink.id,drink.price,'regular-4',new Date(f.now).toISOString(),1,null,null);f.service.invalidate(1);assert.equal(f.service.usual(1).drinkId,drink.id);
- for(let i=0;i<8;i++)insert.run(2,'2026-11-18',drink.id,drink.price,'gift-'+i,new Date(f.now).toISOString(),1,i+1,null);assert.equal(f.service.usual(2),null);
- f.advance(5*86400000+60000);f.service.invalidate(1);assert.equal(f.service.usual(1),null);
+
+function consumed(f,{drinkId=drink.id,ago=0,amount=50,price=100,payer=1,gift=null,round=null,at=f.now-ago*86400000}={}){
+ const day=new Date(at).toISOString().slice(0,10),id=Number(f.db.prepare('INSERT INTO bar_orders(employee_id,day,drink_id,price,created_at,payer_id,gift_id,round_id) VALUES(1,?,?,?,?,?,?,?)').run(day,drinkId,price,new Date(at).toISOString(),payer,gift,round).lastInsertRowid);
+ f.db.prepare('INSERT INTO bar_servings VALUES(?,100)').run(id);
+ if(amount)f.db.prepare('INSERT INTO bar_sips(employee_id,order_id,day,amount_ml,created_at) VALUES(1,?,?,?,?)').run(id,day,amount,at);
+ f.service.invalidate(1);return id;
+}
+test('usual drink needs half a serving on three distinct days within five days, not repeat purchases',t=>{
+ const f=fixture(t);for(let i=0;i<8;i++)consumed(f,{amount:0});assert.equal(f.service.usual(1),null);
+ for(let i=0;i<8;i++)consumed(f,{});assert.equal(f.service.usual(1),null);
+ consumed(f,{ago:1,amount:49});consumed(f,{ago:2,amount:49});assert.equal(f.service.usual(1),null);
+ consumed(f,{ago:1});consumed(f,{ago:2});assert.equal(f.service.usual(1).drinkId,drink.id);assert.equal(f.service.usual(1).days,3);
+ f.advance(5*86400000+1);assert.equal(f.service.usual(1),null);
+});
+test('usual drink needs a clear lead and at least sixty percent of valid days',t=>{
+ const f=fixture(t),others=barDrinks.filter(d=>d.orderable&&d.price>0&&d.id!==drink.id&&d.id!=='mineral-water');
+ for(let ago=0;ago<3;ago++)consumed(f,{ago});
+ consumed(f,{ago:3,drinkId:others[0].id});consumed(f,{ago:4,drinkId:others[0].id});assert.equal(f.service.usual(1).days,3);
+ consumed(f,{ago:2,drinkId:others[0].id});assert.equal(f.service.usual(1),null);
+ const g=fixture(t);for(let ago=0;ago<3;ago++)consumed(g,{ago});
+ consumed(g,{ago:3,drinkId:others[0].id});consumed(g,{ago:4,drinkId:others[1].id});
+ consumed(g,{at:g.now-5*86400000+1,drinkId:others[2].id});assert.equal(g.service.usual(1),null);
+});
+test('water, cups, gifts, rounds and drinks paid by others cannot create or dilute a preference',t=>{
+ const f=fixture(t);for(let ago=0;ago<3;ago++){
+  for(const extra of [{drinkId:'mineral-water',price:0},{drinkId:'mineral-water'},{drinkId:'glass'},{gift:1},{round:1},{payer:2}])consumed(f,{ago,...extra});
+ }assert.equal(f.service.usual(1),null);
+ for(let ago=0;ago<3;ago++)consumed(f,{ago});
+ for(const ago of [3,4])consumed(f,{ago,drinkId:'mineral-water'});
+ assert.equal(f.service.usual(1).drinkId,drink.id);
+});
+
+function requestedMusic(f,{trackId=1,ago=0,actor=1,album='',status='active',at=f.now-ago*86400000}={}){
+ f.db.prepare("INSERT INTO bar_jukebox_requests(id,employee_id,track_id,title,alias,identity_mode,message,price,created_at,starts_at,ends_at,status,request_key,album_key) VALUES(?,?,?,?,?,'anonymous','',30000,?,?,?,?,?,?)").run('music-'+f.db.prepare('SELECT COUNT(*) n FROM bar_jukebox_requests').get().n,actor,trackId,'单曲'+trackId,'匿名',at,at,at+30000,status,'pref-'+Math.random(),album);
+ f.service.invalidate(actor);
+}
+test('preferred music needs three distinct started single-song days with a clear sixty-percent lead',t=>{
+ const f=fixture(t);f.music.tracks=[{id:1,title:'单曲甲'},{id:2,title:'单曲乙'}];
+ for(let i=0;i<10;i++)requestedMusic(f,{});assert.equal(f.service.preferredMusic(1),null);
+ requestedMusic(f,{ago:1});requestedMusic(f,{ago:2});assert.deepEqual(f.service.preferredMusic(1),{trackId:1,title:'单曲甲',days:3});
+ requestedMusic(f,{trackId:2,ago:3});requestedMusic(f,{trackId:2,ago:4});assert.equal(f.service.preferredMusic(1).trackId,1);
+ requestedMusic(f,{trackId:2,ago:2});assert.equal(f.service.preferredMusic(1),null);
+ f.advance(6*86400000);assert.equal(f.service.preferredMusic(1),null);
+});
+test('albums, waiting or cancelled songs and another guest cannot establish personal music preference',t=>{
+ const f=fixture(t);f.music.tracks=[{id:1,title:'单曲甲'}];
+ for(let ago=0;ago<3;ago++){
+  requestedMusic(f,{ago,album:'whole-album'});requestedMusic(f,{ago,status:'cancelled'});requestedMusic(f,{ago,actor:2});
+ }
+ requestedMusic(f,{at:f.now+100000});assert.equal(f.service.preferredMusic(1),null);assert.equal(f.service.preferredMusic(2).trackId,1);
+ for(let ago=0;ago<3;ago++)requestedMusic(f,{ago});assert.equal(f.service.preferredMusic(1).trackId,1);
+ f.advance(6*86400000);f.service.prune();assert.equal(f.service.preferredMusic(1),null);
 });

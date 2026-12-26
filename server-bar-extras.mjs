@@ -1,3 +1,4 @@
+import {installBarOrderIds} from './server-bar-retention.mjs';
 import {randomUUID} from 'node:crypto';
 import {barDrinks} from './server-bar-catalog.mjs';
 import {groupMusicAlbums} from './bar-music-albums.mjs';
@@ -13,10 +14,12 @@ export function installBarExtras({db,clock,balanceFor,recordLedger,name,isContai
  CREATE TABLE IF NOT EXISTS bar_jukebox_requests(id TEXT PRIMARY KEY,employee_id INTEGER NOT NULL REFERENCES employees(id),track_id INTEGER NOT NULL,title TEXT NOT NULL,alias TEXT NOT NULL,identity_mode TEXT NOT NULL,message TEXT NOT NULL,price INTEGER NOT NULL,created_at INTEGER NOT NULL,starts_at INTEGER NOT NULL,ends_at INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'active',request_key TEXT NOT NULL,UNIQUE(employee_id,request_key));
  CREATE INDEX IF NOT EXISTS bar_jukebox_queue ON bar_jukebox_requests(status,ends_at);`);
  db.exec(`CREATE TABLE IF NOT EXISTS bar_jukebox_plays(request_id TEXT PRIMARY KEY,track_id INTEGER NOT NULL,started_at INTEGER NOT NULL);CREATE INDEX IF NOT EXISTS bar_jukebox_plays_track ON bar_jukebox_plays(track_id);`);
+ db.exec('CREATE TABLE IF NOT EXISTS bar_jukebox_totals(track_id INTEGER PRIMARY KEY,plays INTEGER NOT NULL,first_played INTEGER NOT NULL)');
  const jukeColumns=new Set(db.prepare('PRAGMA table_info(bar_jukebox_requests)').all().map(c=>c.name));
  for(const column of ['batch_id','album_key'])if(!jukeColumns.has(column))db.exec(`ALTER TABLE bar_jukebox_requests ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
  const columns=new Set(db.prepare('PRAGMA table_info(employees)').all().map(x=>x.name));
  const eligibility=[columns.has('enabled')?'e.enabled=1':'1',columns.has('is_npc')?'e.is_npc=0':'1',columns.has('identity_kind')?"e.identity_kind IN ('player_employee','player_containment','planning_member')":'1',db.prepare("SELECT 1 FROM sqlite_master WHERE name='company_robots'").get()?'NOT EXISTS(SELECT 1 FROM company_robots r WHERE r.employee_id=e.id)':'1'].join(' AND ');
+ const nextOrderId=db.prepare("SELECT 1 FROM sqlite_master WHERE name='bar_orders'").get()?installBarOrderIds(db):null;
  const atomic=fn=>{const own=!db.isTransaction;if(own)db.exec('BEGIN IMMEDIATE');try{const out=fn();if(own)db.exec('COMMIT');return out;}catch(e){if(own)db.exec('ROLLBACK');throw e;}};
  const mode=value=>{if(!['anonymous','real'].includes(value))throw Error('请选择匿名或实名身份。');return value;};
  const requestKey=value=>{if(typeof value!=='string'||! /^[A-Za-z0-9_-]{16,100}$/.test(value))throw Error('请重新提交这份委托。');return value;};
@@ -66,7 +69,7 @@ export function installBarExtras({db,clock,balanceFor,recordLedger,name,isContai
    if(row.status!=='pending'||row.expires_at<=clock())throw Error('这杯留酒已领用或已到期。');
    if(data.decision==='accepted'){
     if(drinking.currentOrder(actor.id)?.remainingMl>0)throw Error('先喝完桌上这一杯，再来领用吧。');
-    db.prepare('INSERT INTO bar_orders(employee_id,day,drink_id,price,request_key,created_at,payer_id,gift_id) VALUES(?,?,?,?,?,?,?,?)').run(actor.id,dayFor(clock()),row.drink_id,row.price,'@stored:'+row.id,new Date(clock()).toISOString(),row.sender_id,-row.id);
+    db.prepare('INSERT INTO bar_orders(id,employee_id,day,drink_id,price,request_key,created_at,payer_id,gift_id) VALUES(?,?,?,?,?,?,?,?,?)').run(nextOrderId(),actor.id,dayFor(clock()),row.drink_id,row.price,'@stored:'+row.id,new Date(clock()).toISOString(),row.sender_id,-row.id);
    }else recordLedger(row.sender_id,row.price,'吧台留酒未领用退回');
    db.prepare('UPDATE bar_stored_drinks SET status=?,recipient_id=COALESCE(recipient_id,?) WHERE id=? AND status=\'pending\'').run(data.decision,actor.id,id);
   });drinking.invalidate(actor.id);
@@ -78,7 +81,10 @@ export function installBarExtras({db,clock,balanceFor,recordLedger,name,isContai
   const catalog=new Map(music.tracks.map(t=>[t.id,t]));
   const items=db.prepare("SELECT * FROM bar_jukebox_requests WHERE status='active' AND ends_at>? ORDER BY starts_at,id LIMIT 100").all(clock()).map(row=>({id:row.id,trackId:row.track_id,title:row.title,artist:catalog.get(row.track_id)?.artist||'',album:catalog.get(row.track_id)?.album||'',batchId:row.batch_id||row.id,albumRequest:!!row.album_key,alias:row.alias,identityMode:row.identity_mode,message:row.message,startsAt:row.starts_at,endsAt:row.ends_at,isContainment:isContainment(row.employee_id)}));
   db.prepare("INSERT OR IGNORE INTO bar_jukebox_plays(request_id,track_id,started_at) SELECT id,track_id,starts_at FROM bar_jukebox_requests WHERE status='active' AND starts_at<=?").run(clock());
-  const ranking=db.prepare('SELECT track_id AS trackId,COUNT(*) AS plays,MIN(started_at) AS firstPlayed FROM bar_jukebox_plays GROUP BY track_id ORDER BY plays DESC,firstPlayed,track_id').all().filter(row=>catalog.has(row.trackId)).slice(0,20).map(({trackId,plays})=>{const track=catalog.get(trackId);return {trackId,title:track.title,artist:track.artist||'',plays};});
+  const ranking=db.prepare(`SELECT track_id AS trackId,SUM(plays) AS plays,MIN(first_played) AS firstPlayed FROM (
+   SELECT track_id,plays,first_played FROM bar_jukebox_totals
+   UNION ALL SELECT track_id,COUNT(*),MIN(started_at) FROM bar_jukebox_plays GROUP BY track_id
+  ) GROUP BY track_id ORDER BY plays DESC,firstPlayed,track_id`).all().filter(row=>catalog.has(row.trackId)).slice(0,20).map(({trackId,plays})=>{const track=catalog.get(trackId);return {trackId,title:track.title,artist:track.artist||'',plays};});
   return {price:JUKEBOX_PRICE,queue:items,ranking};
  }
  function requestSong(actor,data){
@@ -102,15 +108,58 @@ export function installBarExtras({db,clock,balanceFor,recordLedger,name,isContai
     const duration=Math.max(30,Math.min(900,Number(track.durationSeconds)||180))*1000;
     insert.run(randomUUID(),actor.id,track.id,track.title,alias,kind,message,JUKEBOX_PRICE,now,start,start+duration,index===0?key:key+':'+index,batch,albumRequest?data.albumId:'');start+=duration;
    }
+   musicPreferenceCache.delete(actor.id);
    return {ok:true};
   });
  }
  const usualCache=new Map();
+ const musicPreferenceCache=new Map();
+ function preferredMusic(id){
+  const cached=musicPreferenceCache.get(id);if(cached&&clock()-cached.at<60000)return cached.value;
+  const music=getMusic(),catalog=new Map((music.enabled?music.tracks:[]).map(track=>[track.id,track]));
+  const rows=db.prepare(`SELECT track_id AS trackId,starts_at AS startedAt FROM bar_jukebox_requests
+   WHERE employee_id=? AND status='active' AND album_key='' AND starts_at>=? AND starts_at<=?`).all(id,clock()-5*86400000,clock()).filter(row=>catalog.has(row.trackId));
+  const allDays=new Set(),byTrack=new Map();
+  for(const row of rows){const day=dayFor(row.startedAt);allDays.add(day);if(!byTrack.has(row.trackId))byTrack.set(row.trackId,new Set());byTrack.get(row.trackId).add(day);}
+  const ranked=[...byTrack].sort((a,b)=>b[1].size-a[1].size),best=ranked[0];
+  const value=best&&best[1].size>=3&&best[1].size*5>=allDays.size*3&&(!ranked[1]||best[1].size>ranked[1][1].size)?{trackId:best[0],title:catalog.get(best[0]).title,days:best[1].size}:null;
+  if(musicPreferenceCache.size>=1000)musicPreferenceCache.delete(musicPreferenceCache.keys().next().value);
+  musicPreferenceCache.set(id,{at:clock(),value});return value;
+ }
  function usual(id){
   const cached=usualCache.get(id);if(cached&&clock()-cached.at<60000)return cached.value;
-  const row=db.prepare(`SELECT drink_id AS drinkId,COUNT(*) AS orders FROM bar_orders WHERE employee_id=? AND created_at>=? AND price>0 AND gift_id IS NULL AND round_id IS NULL AND COALESCE(payer_id,employee_id)=employee_id GROUP BY drink_id HAVING COUNT(*)>3 ORDER BY orders DESC,MAX(id) DESC LIMIT 1`).get(id,new Date(clock()-5*86400000).toISOString());
-  const drink=row&&barDrinks.find(d=>d.id===row.drinkId),value=drink?{...row,name:drink.name}:null;
+  // Count actual half-serving consumption on distinct business days, never purchases alone.
+  const eligible=new Set(barDrinks.filter(d=>d.id!=='mineral-water'&&d.orderable&&d.price>0).map(d=>d.id));
+  const rows=db.prepare(`SELECT o.drink_id AS drinkId,s.day,o.id AS orderId
+   FROM bar_sips s JOIN bar_orders o ON o.id=s.order_id JOIN bar_servings v ON v.order_id=o.id
+   WHERE s.employee_id=? AND o.employee_id=s.employee_id AND s.created_at>=? AND s.created_at<=?
+   AND o.price>0 AND o.gift_id IS NULL AND o.round_id IS NULL
+   AND COALESCE(o.payer_id,o.employee_id)=o.employee_id AND v.volume_ml>0
+   GROUP BY o.id,s.day HAVING SUM(s.amount_ml)*2>=v.volume_ml`).all(id,clock()-5*86400000,clock());
+  const days=new Set(),counts=new Map();
+  for(const row of rows){if(!eligible.has(row.drinkId))continue;days.add(row.day);let item=counts.get(row.drinkId);if(!item){item={drinkId:row.drinkId,days:new Set(),orders:0};counts.set(row.drinkId,item);}item.days.add(row.day);item.orders++;}
+  const ranked=[...counts.values()].sort((a,b)=>b.days.size-a.days.size),best=ranked[0];
+  const qualified=best&&best.days.size>=3&&best.days.size*5>=days.size*3&&(!ranked[1]||best.days.size>ranked[1].days.size);
+  const value=qualified?{drinkId:best.drinkId,orders:best.orders,days:best.days.size,name:barDrinks.find(d=>d.id===best.drinkId).name}:null;
   if(usualCache.size>=1000)usualCache.delete(usualCache.keys().next().value);usualCache.set(id,{at:clock(),value});return value;
  }
- return {contacts,personal,leave,receive,queue,requestSong,usual,invalidate:id=>usualCache.delete(id)};
+ function prune(){
+  // Settle expiry/refunds and register started songs before compacting history.
+  sweep(true);queue();
+  const cutoff=clock()-5*86400000;
+  return atomic(()=>{
+   const rows=db.prepare(`SELECT p.request_id,p.track_id,p.started_at FROM bar_jukebox_plays p
+    LEFT JOIN bar_jukebox_requests r ON r.id=p.request_id
+    WHERE p.started_at<? AND (r.id IS NULL OR r.ends_at<=? OR r.status<>'active')
+    ORDER BY p.started_at,p.request_id LIMIT 500`).all(cutoff,clock());
+   const tally=db.prepare('INSERT INTO bar_jukebox_totals VALUES(?,1,?) ON CONFLICT(track_id) DO UPDATE SET plays=plays+1,first_played=MIN(first_played,excluded.first_played)');
+   for(const row of rows){tally.run(row.track_id,row.started_at);db.prepare('DELETE FROM bar_jukebox_plays WHERE request_id=?').run(row.request_id);db.prepare('DELETE FROM bar_jukebox_requests WHERE id=?').run(row.request_id);}
+   // Do not remove requests whose play receipts are still waiting for a later batch.
+   db.prepare(`DELETE FROM bar_jukebox_requests WHERE id IN (SELECT r.id FROM bar_jukebox_requests r
+    WHERE r.created_at<? AND (r.ends_at<=? OR r.status<>'active')
+    AND NOT EXISTS(SELECT 1 FROM bar_jukebox_plays p WHERE p.request_id=r.id) LIMIT 500)`).run(cutoff,clock());
+   return rows.length;
+  });
+ }
+ return {contacts,personal,leave,receive,queue,requestSong,usual,preferredMusic,prune,invalidate(id){usualCache.delete(id);musicPreferenceCache.delete(id);}};
 }

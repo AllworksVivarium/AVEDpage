@@ -12,12 +12,13 @@ import {installBarHospitality} from './server-bar-hospitality.mjs';
 import {installBarExtras} from './server-bar-extras.mjs';
 import {installDuyiDialogue,duyiBottleSipLine} from './server-bar-duyi.mjs';
 import {installBarStats} from './server-bar-stats.mjs';
+import {installBarRetention} from './server-bar-retention.mjs';
 
 export const barDay=barBusinessDay;
 const DAY=86400000;
 const bartenderProfiles=dialogueData.defaults.server;
-const bartenderIds=['jiang-zhengyi','waer'];
-const selectableBartenderIds=[...bartenderIds,'afulei','duyi','none'];
+const bartenderIds=['jiang-zhengyi','waer','duyi','afulei','bicuillute','guanjue'];
+const selectableBartenderIds=['jiang-zhengyi','waer','duyi','afulei','none'];
 const shiftBlocks=[
  {from:0,to:5,shiftId:'night'},
  {from:5,to:11,shiftId:'morning'},
@@ -30,9 +31,9 @@ const shiftClock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',year:
 export function barScheduleAt(time,roster=bartenderIds){
  if(!roster.length)throw Error('调酒师排班不能为空。');
  const parts=Object.fromEntries(shiftClock.formatToParts(new Date(time)).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
- const hour=Number(parts.hour),blockIndex=shiftBlocks.findIndex(block=>hour>=block.from&&hour<block.to);
+ const hour=Number(parts.hour),blockIndex=Math.floor(hour/2),greetingShift=shiftBlocks.find(block=>hour>=block.from&&hour<block.to);
  const dayOrdinal=Math.floor(Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day))/DAY);
- return {blockKey:`${parts.year}-${parts.month}-${parts.day}:${blockIndex}`,blockIndex,shiftId:shiftBlocks[blockIndex].shiftId,bartenderId:roster[(dayOrdinal+blockIndex)%roster.length]};
+ return {blockKey:`${parts.year}-${parts.month}-${parts.day}:${blockIndex}`,blockIndex,shiftId:greetingShift.shiftId,bartenderId:roster[(dayOrdinal+blockIndex)%roster.length]};
 }
 const pickLine=lines=>lines?.length?lines[randomInt(lines.length)]:null;
 
@@ -74,7 +75,7 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
  const waterCountQuery=db.prepare("SELECT COUNT(*) AS count FROM bar_orders WHERE employee_id=? AND drink_id='mineral-water' AND id>COALESCE((SELECT MAX(id) FROM bar_orders WHERE employee_id=? AND drink_id<>'mineral-water'),0)");
  function dialogueVariables(id,{order=currentOrder(id),regular=extras.usual(id),storedDrinks=extras.personal(id),guests}={}){
   const other=guests?.find(guest=>guest.employeeId!==id),otherId=[...streams.values()].find(client=>client.id!==id)?.id;
-  return {'{真名}':db.prepare('SELECT display_name FROM employees WHERE id=?').get(id)?.display_name,'{饮品名}':barDrinks.find(drink=>drink.id===order?.drinkId)?.name,'{常喝饮品名}':regular?.name,'{其她客人}':other?.alias||(otherId?name(otherId):undefined),'{瓶数}':waterCountQuery.get(id,id).count,'{留酒人}':storedDrinks.items.find(item=>item.direction==='incoming'&&item.status==='pending')?.senderName};
+  return {'{偏好乐曲名}':extras.preferredMusic(id)?.title,'{真名}':db.prepare('SELECT display_name FROM employees WHERE id=?').get(id)?.display_name,'{饮品名}':barDrinks.find(drink=>drink.id===order?.drinkId)?.name,'{常喝饮品名}':regular?.name,'{其她客人}':other?.alias||(otherId?name(otherId):undefined),'{瓶数}':waterCountQuery.get(id,id).count,'{留酒人}':storedDrinks.items.find(item=>item.direction==='incoming'&&item.status==='pending')?.senderName};
  }
  const duyi=installDuyiDialogue({db,clock,recordLedger,onTouch:charge=>stats.recordTouch('duyi',charge),lines:bartenderProfiles.duyi.lines,water:dialogueData.bindGroup('duyi','water',dialogueData.defaults.water,()=>dialogue.overrides(),allow,getDialogueContext),managedProbability:true,originalLine:(key,text)=>dialogueData.originalLine('duyi','server',key,text,()=>dialogue.overrides(),getDialogueContext)});
  const jiangTouches=new Map();
@@ -88,7 +89,12 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
   stats.recordTouch('jiang-zhengyi');entry.requests.set(requestId,spoken);if(entry.requests.size>100)entry.requests.delete(entry.requests.keys().next().value);return spoken;
  }
  const cheers=createBarCheers({db,clock,dayFor:barDay,name,currentOrder,currentGlass:id=>preferences.get(id).glassId,isOnline:id=>[...streams.values()].some(client=>client.id===id)});
- function prune(){db.prepare('DELETE FROM bar_messages WHERE created_at<?').run(new Date(clock()-5*DAY).toISOString());}
+ const retention=installBarRetention({db,clock,dayFor:barDay});
+ function prune(){
+  db.prepare('DELETE FROM bar_messages WHERE created_at<?').run(new Date(clock()-5*DAY).toISOString());
+  for(const id of retention.prune()){drinking.invalidate(id);extras.invalidate(id);}
+  extras.prune();
+ }
  const withIdentity=item=>({...item,isContainment:!!item.employeeId&&isContainment(item.employeeId)});
  const leaderboard=()=>{const board=drinking.leaderboard();return {...board,items:board.items.map(withIdentity)};};
  function history(before=Number.MAX_SAFE_INTEGER){const rows=db.prepare('SELECT id,employee_id AS employeeId,alias,identity_mode AS identityMode,body,created_at AS createdAt FROM bar_messages WHERE id<? AND created_at>=? ORDER BY id DESC LIMIT 41').all(before,new Date(clock()-5*DAY).toISOString());return {items:rows.slice(0,40).reverse().map(withIdentity),nextBefore:rows.length>40?rows[39].id:null};}
@@ -100,14 +106,14 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
  }
  function bartenderFor(id){
   const duty=barScheduleAt(clock()),choice=db.prepare('SELECT block_key AS blockKey,bartender_id AS bartenderId FROM bar_bartender_choices WHERE employee_id=?').get(id);
-  const selected=choice?.blockKey===duty.blockKey&&selectableBartenderIds.includes(choice.bartenderId)?choice.bartenderId:duty.bartenderId;
+  const selected=choice&&(bartenderIds.includes(choice.bartenderId)||choice.bartenderId==='none')?choice.bartenderId:duty.bartenderId;
   if(selected==='none')return {id:'none',name:'无人',image:'',shiftId:duty.shiftId,containmentGreetings:[]};
   const bartender=bartenderProfiles[selected];
   return {...bartenderForViewer({id:bartender.id,name:bartender.name,image:bartender.image,shiftId:duty.shiftId},false),containmentGreetings:isContainment(id)?viewProfiles[bartender.id].lines.containmentGreetings||[]:[]};
  }
  const nameFlags=invite=>({...invite,senderIsContainment:isContainment(invite.senderId),recipientIsContainment:isContainment(invite.recipientId)});
  const hospitalityState=id=>{const personal=hospitality.personal(id);return {...personal,gifts:personal.gifts.map(gift=>{const marked=nameFlags(gift),{senderId,recipientId,...safe}=marked;return {...safe,direction:recipientId===id?'incoming':'outgoing'};}),lastRound:personal.lastRound?withIdentity(personal.lastRound):null};};
- const state=(id,common=shared())=>{const storedDrinks=extras.personal(id),order=currentOrder(id,common.day),regular=extras.usual(id);return {...common,dialogueVariables:dialogueVariables(id,{order,regular,storedDrinks,guests:common.guests}),npc:bartenderFor(id),bartenderOptions:selectableBartenderIds.map(key=>({id:key,name:key==='none'?'无人':bartenderProfiles[key].name})),futureBartenders:['bicuillute','guanjue'].map(key=>({id:key,name:bartenderProfiles[key].name,ready:false})),touchState:bartenderFor(id).id==='duyi'?duyi.touchState(id):null,selfId:id,selfIsContainment:isContainment(id),myDrink:order,balance:balanceFor(id),hospitality:hospitalityState(id),storedDrinks,regularDrink:regular,hasCoasterMessages:!!db.prepare('SELECT 1 FROM bar_coasters WHERE updated_at>=? LIMIT 1').get(clock()-30*DAY),cheersInvites:cheers.personal(id).map(nameFlags),barPreferences:preferences.get(id),drinking:drinking.status(id)};};
+ const state=(id,common=shared())=>{const storedDrinks=extras.personal(id),order=currentOrder(id,common.day),regular=extras.usual(id);return {...common,dialogueVariables:dialogueVariables(id,{order,regular,storedDrinks,guests:common.guests}),npc:bartenderFor(id),bartenderOptions:selectableBartenderIds.map(key=>({id:key,name:key==='none'?'无人':bartenderProfiles[key].name})),futureBartenders:['bicuillute','guanjue'].map(key=>({id:key,name:bartenderProfiles[key].name,ready:false})),touchState:bartenderFor(id).id==='duyi'?duyi.touchState(id):null,selfId:id,selfIsContainment:isContainment(id),myDrink:order,balance:balanceFor(id),hospitality:hospitalityState(id),storedDrinks,regularDrink:regular,preferredMusic:extras.preferredMusic(id),hasCoasterMessages:!!db.prepare('SELECT 1 FROM bar_coasters WHERE updated_at>=? LIMIT 1').get(clock()-30*DAY),cheersInvites:cheers.personal(id).map(nameFlags),barPreferences:preferences.get(id),drinking:drinking.status(id)};};
  const online=id=>[...streams.values()].some(client=>client.id===id);
  function detach(response){const client=streams.get(response);if(!client)return false;streams.delete(response);if(!online(client.id)){drinking.seen(client.id,{force:true});duyi.resetTouch(client.id);jiangTouches.delete(client.id);}return true;}
  function emit(response,data){if(response.destroyed||response.writableLength>262144){detach(response);response.destroy();return;}response.write('event: bar\ndata: '+JSON.stringify(data)+'\n\n');}
@@ -121,7 +127,7 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
   const cheersReply=path.match(/^\/api\/player\/bar\/cheers\/([a-f0-9-]{36})$/);
   const hospitalityReply=path.match(/^\/api\/player\/bar\/(gifts|rounds)\/([1-9]\d{0,14})$/);
   const storedReply=path.match(/^\/api\/player\/bar\/kept-drinks\/([1-9]\d{0,14})$/);
- if(!['/api/player/bar/notifications','/api/player/bar','/api/player/bar/events','/api/player/bar/orders','/api/player/bar/messages','/api/player/bar/cheers','/api/player/bar/preferences','/api/player/bar/bartender','/api/player/bar/touch','/api/player/bar/stow-drink','/api/player/bar/pour','/api/player/bar/sip','/api/player/bar/coaster','/api/player/bar/ranking','/api/player/bar/gifts','/api/player/bar/rounds','/api/player/bar/contacts','/api/player/bar/kept-drinks','/api/player/bar/jukebox'].includes(path)&&!cheersReply&&!hospitalityReply&&!storedReply){send(res,404,{error:'未找到酒吧接口。'});return true;}
+ if(!['/api/player/bar/notifications','/api/player/bar/enter','/api/player/bar','/api/player/bar/events','/api/player/bar/orders','/api/player/bar/messages','/api/player/bar/cheers','/api/player/bar/preferences','/api/player/bar/bartender','/api/player/bar/touch','/api/player/bar/stow-drink','/api/player/bar/pour','/api/player/bar/sip','/api/player/bar/coaster','/api/player/bar/ranking','/api/player/bar/gifts','/api/player/bar/rounds','/api/player/bar/contacts','/api/player/bar/kept-drinks','/api/player/bar/jukebox'].includes(path)&&!cheersReply&&!hospitalityReply&&!storedReply){send(res,404,{error:'未找到酒吧接口。'});return true;}
   const actor=requireEmployee(req,res);if(!actor)return true;
   triggerContext.getStore().employeeId=actor.id;
   try{
@@ -137,7 +143,7 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
    }
    if(path==='/api/player/bar/notifications'&&req.method==='GET'){const items=db.prepare("SELECT id,recipient_mode AS recipientMode FROM bar_stored_drinks WHERE recipient_id=? AND sender_id<>? AND status='pending' AND expires_at>? ORDER BY id DESC").all(actor.id,actor.id,clock());send(res,200,{items});return true;}
    if(path==='/api/player/bar/contacts'&&req.method==='GET'){send(res,200,{items:extras.contacts(actor,url.searchParams.get('mode')||'anonymous',url.searchParams.get('q')||'')});return true;}
-   if(req.method==='POST'&&(storedReply||path==='/api/player/bar/kept-drinks'||path==='/api/player/bar/jukebox')){const data=await readBody(req),songRequest=path.endsWith('/jukebox'),priorSong=songRequest&&typeof data.requestId==='string'&&db.prepare('SELECT 1 FROM bar_jukebox_requests WHERE employee_id=? AND request_key=?').get(actor.id,data.requestId);if(storedReply)extras.receive(actor,Number(storedReply[1]),data);else if(songRequest)extras.requestSong(actor,data);else extras.leave(actor,data);const npc=songRequest&&!priorSong?bartenderFor(actor.id):null,lines=bartenderProfiles[npc?.id]?.lines;let spoken=null,containmentLine=false;if(npc?.id==='duyi')spoken=pickLine(lines.song);else if(npc?.id==='jiang-zhengyi'){containmentLine=isContainment(actor.id);spoken=pickLine(containmentLine?lines.containmentSong:lines.song);}else if(npc?.id==='waer'){const music=getMusic(),album=data.albumId?music.albums?.find(item=>item.id===data.albumId)?.title:music.tracks?.find(track=>track.id===data.trackId)?.album,pool=[...lines.song,...(album==='Analog Ambience'?lines.songAnalog:[]),...(/Nocturne for Dramoir|Noctrune for Dramoir/i.test(album||'')?lines.songNocturne:[])];spoken=pickLine(pool);}else if(npc?.id==='afulei'){const music=getMusic(),analog=data.albumId?music.albums?.find(album=>album.id===data.albumId)?.title==='Analog Ambience':music.tracks?.find(track=>track.id===data.trackId)?.album==='Analog Ambience',pool=[...(analog?lines.songAnalog:[]),...(isContainment(actor.id)?lines.containmentSong:[])];spoken=pickLine(pool);containmentLine=!!spoken&&lines.containmentSong.includes(spoken);}send(res,200,{...state(actor.id),...(spoken?{bartenderLine:spoken,...(containmentLine?{bartenderLineContainment:true}:{})}:{})});broadcast();return true;}
+   if(req.method==='POST'&&(storedReply||path==='/api/player/bar/kept-drinks'||path==='/api/player/bar/jukebox')){const data=await readBody(req),songRequest=path.endsWith('/jukebox'),priorSong=songRequest&&typeof data.requestId==='string'&&db.prepare('SELECT 1 FROM bar_jukebox_requests WHERE employee_id=? AND request_key=?').get(actor.id,data.requestId);if(storedReply)extras.receive(actor,Number(storedReply[1]),data);else if(songRequest){extras.requestSong(actor,data);extras.invalidate(actor.id);}else extras.leave(actor,data);const npc=songRequest&&!priorSong?bartenderFor(actor.id):null,lines=bartenderProfiles[npc?.id]?.lines;let spoken=null,containmentLine=false;if(npc?.id==='duyi')spoken=pickLine(lines.song);else if(npc?.id==='jiang-zhengyi'){containmentLine=isContainment(actor.id);spoken=pickLine(containmentLine?lines.containmentSong:lines.song);}else if(npc?.id==='waer'){const music=getMusic(),album=data.albumId?music.albums?.find(item=>item.id===data.albumId)?.title:music.tracks?.find(track=>track.id===data.trackId)?.album,pool=[...lines.song,...(album==='Analog Ambience'?lines.songAnalog:[]),...(/Nocturne for Dramoir|Noctrune for Dramoir/i.test(album||'')?lines.songNocturne:[])];spoken=pickLine(pool);}else if(npc?.id==='afulei'){const music=getMusic(),analog=data.albumId?music.albums?.find(album=>album.id===data.albumId)?.title==='Analog Ambience':music.tracks?.find(track=>track.id===data.trackId)?.album==='Analog Ambience',pool=[...(analog?lines.songAnalog:[]),...(isContainment(actor.id)?lines.containmentSong:[])];spoken=pickLine(pool);containmentLine=!!spoken&&lines.containmentSong.includes(spoken);}send(res,200,{...state(actor.id),...(spoken?{bartenderLine:spoken,...(containmentLine?{bartenderLineContainment:true}:{})}:{})});broadcast();return true;}
    if(req.method==='POST'&&(hospitalityReply||path==='/api/player/bar/gifts'||path==='/api/player/bar/rounds')){
     const data=await readBody(req);
     if(hospitalityReply){if(hospitalityReply[1]==='gifts')hospitality.respond(actor,Number(hospitalityReply[2]),data);else hospitality.endRound(actor,Number(hospitalityReply[2]));}
@@ -146,6 +152,7 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
    }
    if(path==='/api/player/bar/sip'&&req.method==='POST'){
     const before=currentOrder(actor.id),npc=bartenderFor(actor.id),priorBoard=['waer','duyi'].includes(npc.id)?drinking.leaderboard().items:null,result=drinking.sip(actor,await readBody(req)),after=currentOrder(actor.id),finished=before?.remainingMl>0&&after?.remainingMl===0&&before.id===after.id,lines=bartenderProfiles[npc.id]?.lines;
+    if(before?.id===after?.id&&after.sipsTaken>before.sipsTaken)extras.invalidate(actor.id);
     triggerContext.getStore().eventValues={'{饮品名}':barDrinks.find(drink=>drink.id===before?.drinkId)?.name};
     const strength=barDrinks.find(drink=>drink.id===before?.drinkId)?.serving?.strength||0,selfPaid=finished&&db.prepare('SELECT COALESCE(payer_id,employee_id) AS payerId FROM bar_orders WHERE id=?').get(before.id)?.payerId===actor.id;
     let spoken=selfPaid&&npc.id==='duyi'?duyi.finished({employeeId:actor.id,orderId:before.id,drinkId:before.drinkId,drinkName:barDrinks.find(drink=>drink.id===before.drinkId)?.name||'饮品',otherGuests:shared().guests.filter(guest=>guest.employeeId!==actor.id),topDrinkers:leaderboard().items.slice(0,3)}):selfPaid?{text:pickLine(strength>0?lines?.finishedAlcohol||lines?.finished:lines?.finished)}:null,containmentLine=false;
@@ -183,7 +190,7 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
     res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});res.write(': bar connected\n\n');
     if(!online(actor.id))drinking.visit(actor.id);streams.set(res,{id:actor.id,req});res.on('close',()=>{if(detach(res))broadcast();});broadcast();return true;
    }
-   if(path==='/api/player/bar'&&req.method==='GET'){if(!online(actor.id))drinking.visit(actor.id);send(res,200,{...state(actor.id),menu:barDrinks,glassware:barGlassware,features:barFeatures,toleranceOptions:barToleranceOptions.map(({id,label})=>({id,label}))});return true;}
+   if(path==='/api/player/bar'&&req.method==='GET'||path==='/api/player/bar/enter'&&req.method==='POST'){if(path.endsWith('/enter')){await readBody(req);const duty=barScheduleAt(clock());db.prepare('INSERT INTO bar_bartender_choices(employee_id,block_key,bartender_id) VALUES(?,?,?) ON CONFLICT(employee_id) DO UPDATE SET block_key=excluded.block_key,bartender_id=excluded.bartender_id').run(actor.id,duty.blockKey,duty.bartenderId);broadcast();}if(!online(actor.id))drinking.visit(actor.id);send(res,200,{...state(actor.id),menu:barDrinks,glassware:barGlassware,features:barFeatures,toleranceOptions:barToleranceOptions.map(({id,label})=>({id,label}))});return true;}
    if(path==='/api/player/bar/messages'&&req.method==='GET'){
     const raw=url.searchParams.get('before'),before=raw===null?Number.MAX_SAFE_INTEGER:Number(raw);if(!Number.isSafeInteger(before)||before<1)throw Error('聊天记录页码无效。');send(res,200,history(before));return true;
    }

@@ -30,15 +30,38 @@ function mergeDialoguePool(db,migration,source,target,legacyExtra){
 }
 
 const labels={
+ musicPreference:'追加：偏好乐曲互动（顾客有偏好单曲时加入闲聊候选）',
+ ears:'触碰耳朵',
  pollutionGreetings:'员工开启污染模式时进门（红字）',smallTalk:'定时闲聊',activeTalk:'玩家主动搭话',usualGreetings:'有常喝饮品时进门',nightContainmentGreetings:'收容身份在夜班进门（红字）',albumTalk:'播放 Analog Ambience 时闲聊',containmentUsualGreetings:'收容身份且有常喝饮品时进门（红字）',
- water:'购买矿泉水',repeatWater:'连续再次购买矿泉水',same:'连续购买同一饮品',rapidOrder:'上一杯一口未喝，五分钟内再次点单',rapidOrder20:'上次点单后二十秒内再次点单',threeFinished:'五分钟内喝完第三杯',soft:'购买对应软饮料',energy:'购买能量饮料',milk:'购买原味牛奶',coffee:'购买咖啡',cup:'没有饮品时选择杯子',containmentCup:'收容身份，没有饮品时选择杯子（红字）',finished:'喝完自己购买的当前饮品',containmentFinished:'收容身份喝完饮品（红字）',song:'点歌成功',containmentSong:'收容身份点歌（红字）',touchFirst:'进入酒吧后累计八次以内触碰',touchRepeat:'进入酒吧后累计超过八次触碰',touchMany:'进入酒吧后累计触碰超过八次，且十秒内触碰超过八次（离开后收到通报）',regular:'购买常喝饮品',containmentRegular:'收容身份购买常喝饮品（红字）',containmentGreetings:'收容身份进门（红字）',head:'触碰头部',arms:'触碰胳膊',rankFirst:'饮酒后超过原榜首，成为酒量榜第一',songNocturne:'点播 Nocturne for Dramoir',songAnalog:'点播 Analog Ambience',finishedAlcohol:'喝完自己购买的酒精饮品',containmentPurchase:'收容身份购买饮品（红字）',containmentRegularNamed:'收容身份购买常喝饮品，填入真名（红字）',containmentTalk:'场上有收容身份时闲聊（红字）',rapidOrderOverEight:'五分钟内成功点单超过八杯',purchase:'购买一般饮品',purchaseAlcohol:'购买酒精饮品',purchaseCocktail:'购买鸡尾酒',newDrink:'三天内首次购买该饮品，概率加入候选',work:'购买咖啡或能量果冻',milkNight:'22:00–03:59 购买原味牛奶',three:'五分钟内喝完第三杯',five:'五分钟内喝完第五杯，且不全是矿泉水',bottledBeer:'直接对瓶喝瓶装啤酒或烈酒，概率触发',ten:'五分钟内喝完第十杯，且不全是矿泉水',repeatNone:'五分钟内喝完第十一杯起，且场上没有其她客人',repeatRival:'五分钟内喝完第十一杯起，且场上有酒量榜前三客人',headRepeat:'十秒内第二至四次触碰头部的额外候选',headFour:'十秒内第五至九次触碰头部',headSix:'十秒内第十至十二次触碰头部',armsFour:'十秒内第五至九次触碰胳膊或身体',armsSix:'十秒内第十至十二次触碰胳膊或身体',paidTouch:'首次收费之后的成功收费触碰',firstPaidTouch:'第十三次触碰，首次成功收费'
+ water:'购买矿泉水',repeatWater:'连续再次购买矿泉水',same:'连续购买同一饮品',rapidOrder:'上一杯一口未喝，五分钟内再次点单',rapidOrder20:'上次点单后二十秒内再次点单',threeFinished:'五分钟内喝完第三杯',soft:'购买对应软饮料',energy:'购买能量饮料',milk:'购买原味牛奶',coffee:'购买咖啡',cup:'没有饮品时选择杯子',containmentCup:'收容身份，没有饮品时选择杯子（红字）',finished:'喝完自己购买的当前饮品',containmentFinished:'收容身份喝完饮品（红字）',song:'点歌成功',containmentSong:'收容身份点歌（红字）',touchFirst:'进入酒吧后累计八次以内触碰',touchRepeat:'进入酒吧后累计超过八次触碰',touchMany:'进入酒吧后累计触碰超过八次，且十秒内触碰超过八次（离开后收到通报）',regular:'购买常喝饮品',containmentRegular:'收容身份购买常喝饮品（红字）',containmentGreetings:'收容身份进门（红字）',head:'触碰头部',arms:'触碰胳膊',rankFirst:'饮酒后超过原榜首，成为酒量榜第一',songNocturne:'点播 Nocturne for Dramoir',songAnalog:'点播 Analog Ambience',finishedAlcohol:'喝完自己购买的酒精饮品',containmentPurchase:'收容身份购买饮品（红字）',containmentRegularNamed:'收容身份购买常喝饮品，填入真名（红字）',containmentTalk:'场上有收容身份时闲聊（红字）',rapidOrderOverEight:'五分钟内成功点单超过八杯',purchase:'购买一般饮品',purchaseAlcohol:'购买酒精饮品',purchaseCocktail:'购买鸡尾酒',newDrink:'首次点单至少两天后，且近三天未点该饮品',work:'购买咖啡或能量果冻',milkNight:'22:00–03:59 购买原味牛奶',three:'五分钟内喝完第三杯',five:'五分钟内喝完第五杯，且不全是矿泉水',bottledBeer:'直接对瓶喝瓶装啤酒或烈酒，概率触发',ten:'五分钟内喝完第十杯，且不全是矿泉水',repeatNone:'五分钟内喝完第十一杯起，且场上没有其她客人',repeatRival:'五分钟内喝完第十一杯起，且场上有酒量榜前三客人',headRepeat:'十秒内第二至四次触碰头部的额外候选',headFour:'十秒内第五至九次触碰头部',headSix:'十秒内第十至十二次触碰头部',armsFour:'十秒内第五至九次触碰胳膊或身体',armsSix:'十秒内第十至十二次触碰胳膊或身体',paidTouch:'首次收费之后的成功收费触碰',firstPaidTouch:'第十三次触碰，首次成功收费'
 };
 function label(item){
- if(item.key.startsWith('greetings.')){const slot=dialogue.defaults.client[item.npc].greetings.find(slot=>slot.from===Number(item.key.split('.')[1]));return `进门问候 ${String(slot.from).padStart(2,'0')}:00–${String(slot.to-1).padStart(2,'0')}:59`;}
- if(item.key.startsWith('conditional.'))return '定时闲聊：'+dialogue.conditions[item.key.split('.')[1]]+(item.key.endsWith('.red')?'（红字）':'');
+ if(item.key.startsWith('greetings.')){const slot=dialogue.defaults.client[item.npc].greetings.find(slot=>slot.from===Number(item.key.split('.')[1]));return `基础池：进门问候 ${String(slot.from).padStart(2,'0')}:00–${String(slot.to-1).padStart(2,'0')}:59`;}
+ if(item.key.startsWith('conditional.'))return '追加：定时闲聊，'+dialogue.conditions[item.key.split('.')[1]]+(item.key.endsWith('.red')?'（红字）':'');
  if(item.scope==='kept')return {direct:'进门：收到指定留酒',real:'进门：收到实名指定留酒',anonymous:'进门：收到匿名指定留酒',public:'进门：收到给下一位客人的留酒'}[item.key];
- if(item.scope==='water')return {first:'连续购买矿泉水：第1～10瓶基础台词',secondToTenth:'连续购买矿泉水：第2～10瓶追加候选',afterTenth:'连续购买矿泉水：第11瓶起的台词',count:'连续购买矿泉水：第2瓶起的报数台词'}[item.key];
- return labels[item.key];
+ if(item.scope==='water')return {first:'基础池：连续购买矿泉水第1～10瓶',secondToTenth:'追加：连续购买矿泉水第2～10瓶',afterTenth:'替换基础池：连续购买矿泉水第11瓶起',count:'追加：连续购买矿泉水第2瓶起的报数'}[item.key];
+ const base=labels[item.key];
+ if(item.key==='smallTalk')return '基础池：定时闲聊';
+ if(item.key==='activeTalk')return '基础池：主动搭话（保留原有加权）';
+ if(item.key==='containmentFinished'&&item.npc==='waer')return '追加：'+base;
+ if(item.key==='repeatWater')return '追加：'+base;
+ if(item.key==='containmentSong')return (item.npc==='afulei'?'追加：':'替换基础池：')+base;
+ if(item.key==='regular'&&item.npc!=='duyi')return '基础池：'+base;
+ if(item.key==='containmentRegular'&&item.npc!=='duyi')return '替换员工池：'+base;
+ if(item.key==='bottledBeer')return '替换本次饮用反馈（概率）：'+base;
+ if(['songNocturne','songAnalog'].includes(item.key))return '追加：'+base;
+ if(item.key==='rapidOrder'&&item.npc!=='duyi')return '追加：'+base;
+ if(item.key==='headRepeat')return '追加：'+base;
+ if(item.key==='albumTalk'||item.key==='containmentTalk'||item.key==='repeatNone'||item.key==='repeatRival')return '追加：'+base;
+ if(item.key==='nightContainmentGreetings'||item.key==='usualGreetings'||item.key==='containmentUsualGreetings')return '追加：'+base;
+ if(item.scope==='server'&&['same','rapidOrder20','energy','containmentRegularNamed','containmentPurchase'].includes(item.key))return '追加：'+base;
+ if(item.npc==='duyi'&&item.scope==='server'&&['purchaseAlcohol','purchaseCocktail','newDrink','work','milkNight','soft','milk'].includes(item.key))return '追加：'+base;
+ if(item.npc==='duyi'&&item.scope==='server'&&['three','five','ten','rapidOrder','regular','containmentRegular'].includes(item.key))return '替换基础池：'+base;
+ if(item.key==='pollutionGreetings'||item.key==='threeFinished'||item.key==='rapidOrderOverEight'||item.key==='rankFirst')return '替换基础池：'+base;
+ if(item.key==='containmentGreetings')return (item.npc==='jiang-zhengyi'?'替换基础池：':'追加（保留加权）：')+base;
+ if(item.key==='finishedAlcohol'||item.key==='containmentFinished')return (item.npc==='afulei'?'追加：':'替换基础池：')+base;
+ if(['purchase','finished','song','water','head','arms'].includes(item.key))return '基础池：'+base;
+ return base;
 }
 export function installBarDialogue({db,send,readBody,requireAdmin,onChange=()=>{}}){
  db.exec('CREATE TABLE IF NOT EXISTS bar_dialogue_pools(pool_id TEXT PRIMARY KEY,lines_json TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 1)');

@@ -113,3 +113,30 @@ test('administrators can create durable empty albums and attach different perfor
  await call('/api/admin/bar-music/'+first.data.id,undefined,'DELETE');await call('/api/admin/bar-music/'+second.data.id,undefined,'DELETE');
  assert.equal(service.playlist().tracks.length,0);assert.equal((await call('/api/admin/bar-music',undefined,'GET')).data.albums.length,1);
 });
+
+test('five-day compaction removes personal song history but preserves chart totals across restarts',t=>{
+ const f=fixture(t);f.service.requestSong({id:1},{trackId:1,requestId:'compact-song-request-01'});f.service.queue();
+ f.service.requestSong({id:2},{trackId:2,requestId:'compact-song-request-02'});
+ f.advance(30001);f.service.queue();
+ const before=f.service.queue().ranking;assert.equal(before.length,2);
+ f.advance(6*86400000);f.service.prune();
+ assert.equal(f.db.prepare('SELECT COUNT(*) n FROM bar_jukebox_requests').get().n,0);
+ assert.equal(f.db.prepare('SELECT COUNT(*) n FROM bar_jukebox_plays').get().n,0);
+ assert.deepEqual(f.service.queue().ranking,before);f.service.prune();f.restart();assert.deepEqual(f.service.queue().ranking,before);
+ f.service.requestSong({id:1},{trackId:1,requestId:'compact-song-request-03'});assert.equal(f.service.queue().ranking.find(item=>item.trackId===1).plays,2);
+ assert.deepEqual(f.db.prepare('PRAGMA foreign_key_check').all(),[]);
+});
+test('cleanup preserves waiting songs, refunds removed tracks once, and never counts a waiting cancellation',t=>{
+ const f=fixture(t);f.service.requestSong({id:1},{trackId:1,requestId:'keep-song-request-001'});
+ f.service.requestSong({id:2},{trackId:2,requestId:'keep-song-request-002'});f.service.prune();
+ assert.equal(f.service.queue().queue.length,2);assert.equal(f.service.queue().ranking.length,1);
+ f.music.tracks=f.music.tracks.filter(track=>track.id!==2);f.service.prune();assert.equal(f.balanceFor(2),5000000);
+ f.advance(6*86400000);f.service.prune();f.service.prune();assert.equal(f.balanceFor(2),5000000);assert.equal(f.service.queue().ranking.some(item=>item.trackId===2),false);
+});
+
+test('failed song compaction rolls its aggregate back and retry counts the play once',t=>{
+ const f=fixture(t);f.service.requestSong({id:1},{trackId:1,requestId:'rollback-song-request-01'});f.service.queue();f.advance(6*86400000);
+ f.db.exec("CREATE TRIGGER fail_compact BEFORE DELETE ON bar_jukebox_plays BEGIN SELECT RAISE(ABORT,'fixture'); END");
+ assert.throws(()=>f.service.prune(),/fixture/);assert.equal(f.db.prepare('SELECT COUNT(*) n FROM bar_jukebox_totals').get().n,0);
+ f.db.exec('DROP TRIGGER fail_compact');f.service.prune();f.service.prune();assert.equal(f.service.queue().ranking[0].plays,1);
+});

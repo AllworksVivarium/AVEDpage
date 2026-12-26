@@ -8,7 +8,7 @@ import vm from 'node:vm';
 import dialogue from '../public/bar-dialogue.js';
 import {installBar} from '../server-bar.mjs';
 
-const values={'{真名}':'玩家甲','{饮品名}':'当前饮品','{常喝饮品名}':'常喝饮品','{其她客人}':'匿名客人','{瓶数}':4,'{留酒人}':'匿名留酒者'};
+const values={'{偏好乐曲名}':'偏好单曲','{真名}':'玩家甲','{饮品名}':'当前饮品','{常喝饮品名}':'常喝饮品','{其她客人}':'匿名客人','{瓶数}':4,'{留酒人}':'匿名留酒者'};
 const template=dialogue.placeholders.map(item=>item.token).join('|')+'|{未知}';
 const expected=dialogue.placeholders.map(item=>String(values[item.token])).join('|')+'|{未知}';
 
@@ -61,7 +61,7 @@ test('real HTTP route handlers resolve unrelated server pools per player and tra
  for(const actor of [1,2])assert.equal((await request(actor,'/api/player/bar/bartender','POST',{bartenderId:'jiang-zhengyi'})).status,200);
  const results=await Promise.all([1,2].map(actor=>request(actor,'/api/player/bar/touch','POST',{part:'head',requestId:randomUUID()})));
  for(const [index,res] of results.entries()){
-  assert.equal(res.status,200);assert.equal(res.data.bartenderLine,['玩家甲','玩家乙'][index]+'|饮品|常喝的饮品|其他客人|0|有人|{未知}');
+  assert.equal(res.status,200);assert.equal(res.data.bartenderLine,'这首歌|'+['玩家甲','玩家乙'][index]+'|饮品|常喝的饮品|其他客人|0|有人|{未知}');
   assert.equal(res.data.dialogueVariables['{真名}'],['玩家甲','玩家乙'][index]);
  }
  await request(1,'/api/player/bar/bartender','POST',{bartenderId:'duyi'});

@@ -1,3 +1,4 @@
+import {installBarOrderIds} from './server-bar-retention.mjs';
 import {barDrinks} from './server-bar-catalog.mjs';
 
 // All spending is committed with the order. Expiry is evaluated on access,
@@ -10,6 +11,7 @@ export function installBarHospitality({db,clock,dayFor,name,isOnline,balanceFor,
  CREATE INDEX IF NOT EXISTS bar_gifts_recipient ON bar_gifts(recipient_id,status,expires_at);`);
  const columns=new Set(db.prepare('PRAGMA table_info(bar_orders)').all().map(x=>x.name));
  for(const column of ['payer_id','gift_id','round_id'])if(!columns.has(column))db.exec(`ALTER TABLE bar_orders ADD COLUMN ${column} INTEGER`);
+ const nextOrderId=installBarOrderIds(db);
  const key=value=>{if(typeof value!=='string'||! /^[A-Za-z0-9_-]{16,100}$/.test(value))throw Error('请重新提交这份请客委托。');return value;};
  const item=id=>{const drink=barDrinks.find(x=>x.id===id&&x.orderable!==false);if(!drink)throw Error('请选择有效饮品。');return drink;};
  const alias=(actor,mode)=>{if(!['real','anonymous'].includes(mode))throw Error('请选择实名或匿名。');return mode==='real'?db.prepare('SELECT display_name FROM employees WHERE id=?').get(actor.id)?.display_name||name(actor.id):name(actor.id);};
@@ -54,7 +56,7 @@ export function installBarHospitality({db,clock,dayFor,name,isOnline,balanceFor,
   if(price>0&&balanceFor(payerId)<price)throw Error('买单人的余额不足。');
   if(price>0)recordLedger(payerId,-price,(giftId?'酒吧请客：':roundId?'酒吧全场买单：':'酒吧点单：')+drink.name);
   const day=dayFor(clock()),createdAt=new Date(clock()).toISOString();
-  const row=db.prepare('INSERT INTO bar_orders(employee_id,day,drink_id,price,request_key,created_at,payer_id,gift_id,round_id) VALUES(?,?,?,?,?,?,?,?,?)').run(recipientId,day,drink.id,price,requestId,createdAt,payerId,giftId,roundId);
+  const row=db.prepare('INSERT INTO bar_orders(id,employee_id,day,drink_id,price,request_key,created_at,payer_id,gift_id,round_id) VALUES(?,?,?,?,?,?,?,?,?,?)').run(nextOrderId(),recipientId,day,drink.id,price,requestId,createdAt,payerId,giftId,roundId);
   return {id:Number(row.lastInsertRowid),drinkId:drink.id,price,day,createdAt,payerId,giftId,roundId};
  }
  function respond(actor,id,data){

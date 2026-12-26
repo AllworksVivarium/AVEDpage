@@ -26,7 +26,7 @@ test('the complete paid drink collection and author pack have valid transparent 
 });
 
 test('larger bottle servings keep their whole-serving alcohol dose with shorter spirit servings',()=>{
- for(const [id,sips,units] of [['amber-brew',3,16500],['lemon-fizz',4,9900],['familiar-small-A',4,20000],['white-rum',5,80000],['agave-tequila',5,76000]]){const recipe=servingRecipe(id);assert.equal(recipe.volume,500);assert.equal(recipe.sips,sips);assert.equal(recipe.volume*recipe.strength,units);}
+ for(const [id,sips,units] of [['amber-brew',3,16500],['lemon-fizz',4,9900],['familiar-small-A',3,20000],['white-rum',5,80000],['agave-tequila',5,76000]]){const recipe=servingRecipe(id);assert.equal(recipe.volume,500);assert.equal(recipe.sips,sips);assert.equal(recipe.volume*recipe.strength,units);}
 });
 
 test('fizz and highball variants each share one server-owned price',()=>{

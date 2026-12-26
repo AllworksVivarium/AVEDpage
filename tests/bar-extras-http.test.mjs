@@ -8,12 +8,12 @@ test('authenticated jukebox and offline leave APIs enforce payment, identity sep
  let ready=false;for(let i=0;i<100;i++){try{if((await fetch(base+'/api/health')).ok){ready=true;break;}}catch{}if(child.exitCode!==null)break;await new Promise(r=>setTimeout(r,100));}assert.ok(ready,errors);
  const request=async(cookie,path,body,method=body?'POST':'GET')=>{const res=await fetch(base+path,{method,headers:{cookie,origin:base,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return {status:res.status,data:await res.json()};};
  const login=async identifier=>{const res=await fetch(base+'/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({identifier,password})});assert.equal(res.status,200);return res.headers.get('set-cookie').split(';')[0];};
- const admin=await login('bar-extra-admin');
+ const admin=await login('系统管理员');
  assert.equal((await request(admin,'/api/admin/bar-music/settings',{enabled:true},'PUT')).status,200);
  assert.equal((await request(admin,'/api/admin/bar-music/settings',{enabled:true,previewFallback:true},'PUT')).status,200);
  assert.equal((await request(admin,'/api/admin/bar-music')).data.settings.previewFallback,false);
  for(const [username,displayName] of [['bar-sender','甲真名'],['bar-recipient','乙真名']])assert.equal((await request(admin,'/api/admin/employees',{username,password,displayName,initialBalance:100000})).status,201);
- const sender=await login('bar-sender'),recipient=await login('bar-recipient');assert.equal((await request(sender,'/api/profile',{anonymousName:'匿名行人',bio:''},'PUT')).status,200);assert.equal((await request(recipient,'/api/profile',{anonymousName:'夜航信箱',bio:''},'PUT')).status,200);
+ const sender=await login('甲真名'),recipient=await login('乙真名');assert.equal((await request(sender,'/api/profile',{anonymousName:'匿名行人',bio:''},'PUT')).status,200);assert.equal((await request(recipient,'/api/profile',{anonymousName:'夜航信箱',bio:''},'PUT')).status,200);
  assert.equal((await request('','/api/player/bar/contacts?mode=real')).status,401);
  const anonymous=(await request(sender,'/api/player/bar/contacts?mode=anonymous&q='+encodeURIComponent('夜航'))).data.items[0],real=(await request(sender,'/api/player/bar/contacts?mode=real&q='+encodeURIComponent('乙真名'))).data.items[0];assert.notEqual(anonymous.token,real.token);assert.doesNotMatch(JSON.stringify(anonymous),/乙真名|employeeId|username/);assert.doesNotMatch(JSON.stringify(real),/夜航信箱|employeeId|username/);
  const body={recipientMode:'real',recipientToken:real.token,identityMode:'anonymous',drinkId:'lemon-cocktail',note:'今晚给你留一杯。',requestId:'offline-http-request-0001'};

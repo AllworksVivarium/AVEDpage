@@ -96,3 +96,16 @@ test('an empty bartender disables active talk and schedules no automatic speech'
  f.context.talkToBartender();assert.equal(f.shown.length,0);assert.equal(f.fallbacks,0);
  f.context.scheduleChatter();for(const timer of [...f.timers.values()])if(timer.interval)timer.fn();assert.equal(f.shown.length,0);
 });
+
+test('preferred-song lines join the base chatter pool for every bartender only when a preference exists',()=>{
+ for(const npc of Object.keys(dialogue.names)){
+  const overrides={[npc+'/client/smallTalk']:[{id:'default-0',text:'基础闲聊。'}],[npc+'/client/musicPreference']:[{id:'default-0',text:'喜欢{偏好乐曲名}吗？'}]};
+  const snapshot={npc:{id:npc},selfId:1,guests:[],onlineCount:1,leaderboard:{items:[]}},rolls=dialogue.createTriggerRolls(()=>({}));
+  const state={snapshot,drinks:[],currentMusicTrack:null,triggerRolls:rolls,Date,dialogueProfiles:dialogue.bindClients(()=>overrides,rolls,()=>({'{偏好乐曲名}':'单曲甲'}))};
+  vm.createContext(state);vm.runInContext(source.slice(source.indexOf(' function chatterPools('),source.indexOf(' function greetWhenReady(')),state);
+  assert.ok(state.chatterPools().ordinary.includes('基础闲聊。'));assert.equal(state.chatterPools().ordinary.includes('喜欢单曲甲吗？'),false);
+  snapshot.preferredMusic={trackId:1,title:'单曲甲'};
+  const merged=state.chatterPools();assert.ok(merged.ordinary.includes('基础闲聊。'));assert.ok(merged.ordinary.includes('喜欢单曲甲吗？'));
+  snapshot.preferredMusic=null;assert.equal(state.chatterPools().ordinary.includes('喜欢单曲甲吗？'),false);
+ }
+});

@@ -1,37 +1,45 @@
 function barDialogueTextExport(data,npcId){
  const npc=data.bartenders.find(item=>item.id===npcId);if(!npc)throw Error('调酒师不存在。');
  const sections=[npc.name+' 调酒师台词',''];
- for(const pool of data.pools.filter(item=>item.npc===npcId)){
-  const probability=pool.trigger?.probability??1;
-  sections.push('【'+(pool.label||pool.key)+'】','分类编号：'+pool.id,'触发条件：'+(pool.label||pool.key),'触发方式：'+(probability===1?'满足条件时必定触发':'满足条件时概率触发（'+Number((probability*100).toFixed(4))+'%）'));
-  if(pool.variables?.length)sections.push('可用变量：'+pool.variables.join('、'));
-  if(pool.lines.length)pool.lines.forEach((line,index)=>sections.push(String(index+1)+'. '+line.text));else sections.push('（无台词）');
-  sections.push('');
+ for(const group of groupBarDialoguePools(data.pools.filter(item=>item.npc===npcId))){
+  sections.push('【'+group.label+'】','');
+  for(const audience of group.audiences){
+   if(group.audiences.length>1)sections.push('〔'+audience.label+'〕');
+   for(const pool of audience.pools){
+    const probability=pool.trigger?.probability??1;
+    sections.push('【'+(pool.label||pool.key)+'】','分类编号：'+pool.id,'触发条件：'+(pool.label||pool.key),'候选方式：'+(probability===1?'满足条件时必定加入候选':'满足条件时概率加入候选（'+Number((probability*100).toFixed(4))+'%）'));
+    if(pool.variables?.length)sections.push('可用变量：'+pool.variables.join('、'));
+    if(pool.lines.length)pool.lines.forEach((line,index)=>sections.push(String(index+1)+'. '+line.text));else sections.push('（无台词）');
+    sections.push('');
+   }
+  }
  }
  sections.push('【通用占位符】',...(data.placeholders||[]).map(item=>item.token+'：'+item.description));
  return sections.join('\r\n');
 }
 
 function groupBarDialoguePools(pools){
- const duyiOnly=new Set(['purchase','purchaseAlcohol','purchaseCocktail','newDrink','work','milkNight','three','five','bottledBeer','waterExtra','ten','repeatNone','repeatRival','head','headRepeat','headFour','headSix','arms','armsFour','armsSix','paidTouch','firstPaidTouch']);
- pools=pools.filter(pool=>pool.npc==='duyi'||!(pool.scope==='water'||pool.scope==='server'&&duyiOnly.has(pool.key)||pool.scope==='client'&&pool.key==='coasterTalk'));
- const categories=[['entry','进门台词'],['chatter','闲聊台词'],['order','点单台词'],['drinking','饮用反馈'],['touch','立绘触碰'],['song','背景音乐相关']];
+ // Only continuous water counting and paid touch are intrinsically Duyi-only.
+ pools=pools.filter(pool=>pool.npc==='duyi'||!(pool.scope==='water'||['paidTouch','firstPaidTouch'].includes(pool.key)));
+ const categories=[['entry','进门时间问候'],['usual','常喝饮品'],['chatter','闲聊互动'],['order','点单反馈'],['water','矿泉水互动'],['drinking','饮用反馈'],['cup','选杯互动'],['kept','收到留酒'],['touch','立绘触碰'],['song','音乐互动']];
  const drinking=new Set(['finished','finishedAlcohol','containmentFinished','threeFinished','three','five','ten','repeatNone','repeatRival','rankFirst','bottledBeer']);
- const greetingOrder=['usualGreetings','pollutionGreetings','containmentGreetings','nightContainmentGreetings','containmentUsualGreetings'];
- const order=pool=>pool.key.startsWith('greetings.')?0:greetingOrder.includes(pool.key)?greetingOrder.indexOf(pool.key)+1:greetingOrder.length+1;
  function category(pool){
-  if(pool.scope==='kept'||/greetings/i.test(pool.key))return 'entry';
-  if(/^(touch|head|arms)|paidTouch|firstPaidTouch/.test(pool.key))return 'touch';
-  if(/^(song|containmentSong)/.test(pool.key)||pool.key==='albumTalk')return 'song';
+  if(pool.scope==='kept')return 'kept';
+  if(['usualGreetings','containmentUsualGreetings','regular','containmentRegular','containmentRegularNamed'].includes(pool.key))return 'usual';
+  if(pool.scope==='water'||['water','repeatWater'].includes(pool.key))return 'water';
+  if(/greetings/i.test(pool.key))return 'entry';
+  if(/^(touch|head|arms|ears)|paidTouch|firstPaidTouch/.test(pool.key))return 'touch';
+  if(/^(song|containmentSong)/.test(pool.key)||['albumTalk','musicPreference'].includes(pool.key))return 'song';
+  if(['cup','containmentCup'].includes(pool.key))return 'cup';
   if(pool.scope==='client')return 'chatter';
   if(drinking.has(pool.key))return 'drinking';
   return 'order';
  }
- return categories.map(([id,label])=>({
-  id,label,
-  audiences:[['general','通用与员工'],['containment','收容物相关']].map(([audienceId,audienceLabel])=>({
-   id:audienceId,label:audienceLabel,
-   pools:pools.filter(pool=>category(pool)===id&&(/containment/i.test(pool.key)?'containment':'general')===audienceId).sort((a,b)=>id==='entry'?order(a)-order(b):id==='chatter'?Number(b.key==='activeTalk')-Number(a.key==='activeTalk'):0)
+ const sequence=['activeTalk','smallTalk','greetings.0','greetings.5','greetings.11','greetings.14','greetings.18','greetings.22','containmentGreetings','nightContainmentGreetings','pollutionGreetings','usualGreetings','containmentUsualGreetings','regular','containmentRegular','containmentRegularNamed','purchase','purchaseAlcohol','purchaseCocktail','newDrink','soft','work','coffee','milk','milkNight','energy','containmentPurchase','same','rapidOrder','rapidOrder20','rapidOrderOverEight','water','first','repeatWater','secondToTenth','afterTenth','count','finished','finishedAlcohol','containmentFinished','threeFinished','three','five','ten','repeatNone','repeatRival','rankFirst','bottledBeer','head','headRepeat','headFour','headSix','arms','armsFour','armsSix','firstPaidTouch','paidTouch','song','containmentSong','songNocturne','songAnalog','albumTalk','musicPreference'];
+ const rank=pool=>sequence.includes(pool.key)?sequence.indexOf(pool.key):sequence.length;
+ return categories.map(([id,label])=>({id,label,
+  audiences:[['general','员工台词'],['containment','收容物相关台词']].map(([audienceId,audienceLabel])=>({id:audienceId,label:audienceLabel,
+   pools:pools.filter(pool=>category(pool)===id&&(/containment/i.test(pool.key)||pool.key.endsWith('.red')?'containment':'general')===audienceId).sort((a,b)=>rank(a)-rank(b))
   })).filter(audience=>audience.pools.length)
  })).filter(group=>group.audiences.length);
 }
@@ -41,7 +49,7 @@ async function renderBarDialogueAdmin(){
  const placeholderHelp='<details data-admin-collapse><summary>通用占位符</summary><ul>'+data.placeholders.map(item=>'<li><code>'+esc(item.token)+'</code>：'+esc(item.description)+'</li>').join('')+'</ul><p class="ui-help-note">所有台词分类均可使用；未列出的花括号内容保留原文。</p></details>';
  let selected=data.bartenders[0].id;
  const drafts=new Map(),dirty=new Set(),expandedGroups=new Map();
- panel.innerHTML='<section class="bar-dialogue-admin"><h3>调酒师文本</h3><label>调酒师<select data-dialogue-npc>'+data.bartenders.map(npc=>'<option value="'+esc(npc.id)+'">'+esc(npc.name)+'</option>').join('')+'</select></label><div class="community-filters"><button type="button" class="small-action" data-dialogue-export>TXT全文导出</button></div>'+placeholderHelp+'<div data-dialogue-pools></div></section>';
+ panel.innerHTML='<section class="bar-dialogue-admin"><h3>调酒师文本</h3><label>调酒师<select data-dialogue-npc>'+data.bartenders.map(npc=>'<option value="'+esc(npc.id)+'">'+esc(npc.name)+'</option>').join('')+'</select></label><div class="community-filters"><button type="button" class="small-action" data-dialogue-export>TXT全文导出</button></div><p class="ui-help-note">标为“追加”的台词与对应基础池合并抽取；标为“替换基础池”的台词沿用现有独立分支。</p>'+placeholderHelp+'<div data-dialogue-pools></div></section>';
  const root=panel.firstElementChild,list=root.querySelector('[data-dialogue-pools]');
  const statsEntry=window.AVEDAdminBarStats?.({container:root,api,esc});
  function rows(pool){return drafts.get(pool.id)??pool.lines.map(line=>({...line}));}
@@ -56,7 +64,7 @@ async function renderBarDialogueAdmin(){
    for(const audience of group.audiences){
     const subsection=document.createElement('section');subsection.className='bar-dialogue-audience';subsection.dataset.dialogueAudience=audience.id;
     const heading=document.createElement('h4');heading.textContent=audience.label;
-    const triggers=document.createElement('div');triggers.className='bar-dialogue-triggers';subsection.append(heading,triggers);section.append(subsection);
+    const triggers=document.createElement('div');triggers.className='bar-dialogue-triggers';if(group.audiences.length>1)subsection.append(heading);subsection.append(triggers);section.append(subsection);
     for(const pool of audience.pools)parents.set(pool.id,triggers);
    }
    list.append(section);
@@ -67,14 +75,14 @@ async function renderBarDialogueAdmin(){
    const details=form.querySelector('details'),container=form.querySelector('[data-sentences]'),status=form.querySelector('[role=status]'),save=form.querySelector('[data-save]');
    const triggerLabel=document.createElement('label'),triggerSelect=document.createElement('select');
    triggerLabel.className='bar-dialogue-trigger-mode';
-   for(const [value,text] of [['always','满足条件时必定触发'],['chance','满足条件时概率触发']]){const option=document.createElement('option');option.value=value;option.textContent=text;triggerSelect.append(option);}
+   for(const [value,text] of [['always','满足条件时必定加入候选'],['chance','满足条件时概率加入候选']]){const option=document.createElement('option');option.value=value;option.textContent=text;triggerSelect.append(option);}
    const mode=()=>pool.trigger.probability===1?'always':'chance';triggerSelect.value=mode();
    triggerLabel.append(triggerSelect);details.querySelector('summary').after(triggerLabel);
    triggerSelect.onchange=async()=>{
     const next=triggerSelect.value;triggerSelect.value=mode();triggerSelect.disabled=true;
     try{
      const name=data.bartenders.find(npc=>npc.id===pool.npc).name;
-     const text=next==='always'?'满足条件时必定触发':'满足条件时概率触发';
+     const text=next==='always'?'满足条件时必定加入候选':'满足条件时概率加入候选';
      if(!await AVEDFeedback.confirm('确认将“'+name+' / '+pool.label+'”改为“'+text+'”？'))return;
      const result=await api('/api/admin/bar-dialogue',{method:'PATCH',body:JSON.stringify({poolId:pool.id,revision:pool.trigger.revision,mode:next,confirmed:true})});
      pool.trigger=result.trigger;triggerSelect.value=mode();

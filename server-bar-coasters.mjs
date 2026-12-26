@@ -7,8 +7,9 @@ export function installBarCoasters({db,clock,dayFor,name,isContainment=()=>false
  const view=row=>row?{id:row.id,alias:row.alias,body:row.body,updatedAt:row.updated_at,isContainment:isContainment(row.employee_id)}:null;
  function read(id,exclude=0){
   const day=dayFor(clock()),own=db.prepare('SELECT * FROM bar_coasters WHERE employee_id=? AND day=?').get(id,day)||null;
-  const selected=db.prepare('SELECT * FROM bar_coasters WHERE updated_at>=? AND employee_id!=? AND id!=? ORDER BY RANDOM() LIMIT 1').get(clock()-30*86400000,id,exclude)||db.prepare('SELECT * FROM bar_coasters WHERE updated_at>=? AND employee_id!=? ORDER BY RANDOM() LIMIT 1').get(clock()-30*86400000,id)||own;
-  return {message:view(selected),own:own?{...view(own),identityMode:own.identity_mode}:null};
+  const recent=db.prepare('SELECT * FROM bar_coasters WHERE updated_at>=? AND employee_id!=? ORDER BY updated_at DESC,id DESC LIMIT 10').all(clock()-30*86400000,id);
+  const items=(recent.length?recent:own?[own]:[]).map(view),previous=items.findIndex(item=>item.id===exclude);
+  return {items,message:items.length?items[(previous+1)%items.length]:null,own:own?{...view(own),identityMode:own.identity_mode}:null};
  }
  function write(actor,data){
   if(typeof data.body!=='string'||!data.body.trim()||Array.from(data.body.trim()).length>120)throw Error('留言请填写 1–120 字。');

@@ -121,7 +121,12 @@ test('bartender containment greetings are private and available across shifts',(
 
 test('only containment-specific purchase lines are marked red',async t=>{
  const f=setup(t),seed=f.db.prepare('INSERT INTO bar_orders(employee_id,day,drink_id,price,request_key,created_at) VALUES(?,?,?,?,?,?)');
- for(const id of [1,2])for(let i=0;i<4;i++)seed.run(id,'2026-11-10','lemon-fizz',50,`usual-${id}-${i}`,'2026-11-10T16:00:00.000Z');
+ for(const id of [1,2])for(let i=0;i<3;i++){
+  const at=Date.parse('2026-11-11T12:00:00Z')-i*86400000,day=barDay(at),key=`usual-${id}-${i}`;
+  const orderId=Number(seed.run(id,day,'lemon-fizz',50,key,new Date(at).toISOString()).lastInsertRowid);
+  f.db.prepare('INSERT INTO bar_servings(order_id,volume_ml,remaining_ml,sip_count,sips_taken,strength) VALUES(?,330,0,4,4,30)').run(orderId);
+  f.db.prepare('INSERT INTO bar_sips(employee_id,order_id,request_key,amount_ml,weighted_units,day,alias,created_at) VALUES(?,?,?,330,9900,?,?,?)').run(id,orderId,key,day,'客人',at);
+ }
  const ordinary=(await f.request(1,'/api/player/bar/orders','POST',{drinkId:'lemon-fizz',requestId:'ordinary-usual-order'})).data;
  const contained=(await f.request(2,'/api/player/bar/orders','POST',{drinkId:'lemon-fizz',requestId:'contained-usual-order'})).data;
  assert.ok(ordinary.bartenderLine);assert.equal(ordinary.bartenderLineContainment,undefined);
@@ -143,36 +148,40 @@ test('Wal has her own portrait and containment lines stay private',async t=>{
  assert.ok(['每天多喝水！不错不错！','天呐，你居然在一堆美味中选择了一瓶矿泉水！究竟是内心的坚守还是见底的钱包使你做下如此选择？','只喝水吗？要不要我送你杯可乐？','每天～🎵多喝～一杯水🎵🌹健康🎤生活🎸every day💗记得～多尿尿～🎼🎹❤️‍🔥'].includes(water.bartenderLine));
 });
 
-test('six daily blocks rotate bartenders, and a third profile can take two blocks',()=>{
+test('twelve two-hour shifts give each of six bartenders four hours daily',()=>{
  const at=hour=>barScheduleAt(Date.parse(`2026-11-11T${String(hour).padStart(2,'0')}:00:00+08:00`));
- const blocks=[at(0),at(5),at(11),at(14),at(18),at(22)];
- assert.deepEqual(blocks.map(x=>x.blockIndex),[0,1,2,3,4,5]);
- assert.deepEqual(blocks.map(x=>x.shiftId),['night','morning','noon','afternoon','evening','night']);
+ const blocks=Array.from({length:12},(_,i)=>at(i*2));
+ assert.deepEqual(blocks.map(x=>x.blockIndex),Array.from({length:12},(_,i)=>i));
+ assert.deepEqual(Object.values(Object.groupBy(blocks,x=>x.bartenderId)).map(items=>items.length),[2,2,2,2,2,2]);
+ for(let hour=0;hour<24;hour+=2)assert.equal(at(hour).blockKey,at(hour+1).blockKey);
+ assert.equal(at(5).shiftId,'morning');assert.equal(at(11).shiftId,'noon');assert.equal(at(22).shiftId,'night');
  for(let i=1;i<blocks.length;i++)assert.notEqual(blocks[i].bartenderId,blocks[i-1].bartenderId);
  assert.notEqual(barScheduleAt(Date.parse('2026-11-12T00:00:00+08:00')).bartenderId,blocks[0].bartenderId);
- const three=[0,5,11,14,18,22].map(hour=>barScheduleAt(Date.parse(`2026-11-11T${String(hour).padStart(2,'0')}:00:00+08:00`),['a','b','c']).bartenderId);
- assert.deepEqual(Object.values(Object.groupBy(three,id=>id)).map(items=>items.length),[2,2,2]);
+ assert.deepEqual(new Set(blocks.map(x=>x.bartenderId)),new Set(['jiang-zhengyi','waer','duyi','afulei','bicuillute','guanjue']));
 });
 
-test('manual bartender choice belongs to one player and expires at the next block',async t=>{
+test('entry resets old choices to the current duty while the chosen bartender stays for this visit',async t=>{
  const f=setup(t),time=Date.parse('2026-11-11T15:59:50Z'),scheduled=barScheduleAt(time).bartenderId,other=scheduled==='waer'?'jiang-zhengyi':'waer';
  assert.equal((await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'invalid'})).status,400);
  const changed=await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:other});assert.equal(changed.status,200);assert.equal(changed.data.npc.id,other);
  assert.equal((await f.request(2)).data.npc.id,scheduled);
  f.restart();assert.equal((await f.request(1)).data.npc.id,other);
  f.setTime(Date.parse('2026-11-12T00:00:00+08:00'));
- assert.equal((await f.request(1)).data.npc.id,barScheduleAt(Date.parse('2026-11-12T00:00:00+08:00')).bartenderId);
+ assert.equal((await f.request(1)).data.npc.id,other,'crossing a shift boundary does not override a choice mid-visit');
+ const entered=await f.request(1,'/api/player/bar/enter','POST',{}),duty=barScheduleAt(Date.parse('2026-11-12T00:00:00+08:00')).bartenderId;
+ assert.equal(entered.status,200);assert.equal(entered.data.npc.id,duty);assert.equal(entered.data.menu.length,barDrinks.length);
+ f.setTime(Date.parse('2026-11-12T02:00:00+08:00'));assert.equal((await f.request(1)).data.npc.id,duty,'entry freezes the default for that visit');
+ assert.equal((await f.request(1,'/api/player/bar/enter','POST',{})).data.npc.id,barScheduleAt(Date.parse('2026-11-12T02:00:00+08:00')).bartenderId);
 });
 
-test('Afulei portrait can be previewed without entering the automatic shift rotation',async t=>{
+test('manual switching puts Duyi before Afulei and leaves unfinished profiles out of the manual cycle',async t=>{
  const f=setup(t),scheduled=barScheduleAt(Date.parse('2026-11-11T15:59:50Z')).bartenderId;
  const preview=await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'afulei'});
  assert.equal(preview.status,200);
  assert.equal(preview.data.npc.name,'阿芙蕾');
  assert.equal(preview.data.npc.image,'/assets/bar/bartender-afulei.png');
- assert.deepEqual(preview.data.bartenderOptions.map(item=>item.id),['jiang-zhengyi','waer','afulei','duyi','none']);
+ assert.deepEqual(preview.data.bartenderOptions.map(item=>item.id),['jiang-zhengyi','waer','duyi','afulei','none']);
  assert.deepEqual(preview.data.futureBartenders.map(item=>item.name),['碧翠鲁特','观觉']);
- assert.notEqual(scheduled,'afulei');
  assert.equal((await f.request(2)).data.npc.id,scheduled);
  const duyi=await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'duyi'});
  assert.equal(duyi.data.npc.image,'/assets/bar/bartender-duyi.png?v=20261224-final');
@@ -203,7 +212,7 @@ test('Afulei has private containment greetings and her own water and finished-dr
  assert.ok(['再来一杯吗？','酒量可以哦，不过还是比不上我。','现在喝上头了第二天怎么办！','还想喝吗？','不给我好评的全都杀了。'].includes(finished.bartenderLine));
 });
 
-test('Waer speaks once when a self-paid current drink is fully consumed and unfinished profiles stay out of rotation',async t=>{
+test('Waer speaks once when a self-paid current drink is fully consumed and unfinished profiles remain marked not ready',async t=>{
  const f=setup(t),selected=await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'waer'});
  assert.equal(selected.data.npc.name,'德兰·瓦尔');
  assert.deepEqual(selected.data.futureBartenders.map(item=>[item.name,item.ready]),[['碧翠鲁特',false],['观觉',false]]);
@@ -266,7 +275,7 @@ test('Duyi bottle lines require a direct sip from bottled beer or bottled liquor
 });
 
 
-test('an empty bartender choice is private, persists on reentry, stays silent, and can be switched back',async t=>{
+test('an empty bartender choice is private and silent, but a fresh entry restores the duty bartender',async t=>{
  const f=setup(t),scheduled=(await f.request(2)).data.npc.id;
  const empty=await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'none'});assert.equal(empty.status,200);
  assert.equal(empty.data.npc.id,'none');assert.equal(empty.data.npc.image,'');assert.deepEqual(empty.data.npc.containmentGreetings,[]);
@@ -276,4 +285,5 @@ test('an empty bartender choice is private, persists on reentry, stays silent, a
  const order=await f.request(1,'/api/player/bar/orders','POST',{drinkId:'mineral-water',requestId:'empty-bartender-order-0001'});assert.equal(order.status,200);assert.equal(order.data.npc.id,'none');assert.equal(order.data.bartenderLine,undefined);
  assert.equal((await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'waer'})).data.npc.id,'waer');
  assert.equal((await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:''})).data.npc.id,'none');
+ assert.equal((await f.request(1,'/api/player/bar/enter','POST',{})).data.npc.id,scheduled);
 });

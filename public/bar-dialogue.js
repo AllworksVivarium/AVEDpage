@@ -244,6 +244,7 @@ for(const id of ['bicuillute','guanjue']){
  bartenderProfiles[id].lines=Object.fromEntries(Object.entries(bartenderProfiles['jiang-zhengyi'].lines).filter(([key])=>!key.startsWith('touch')).map(([key,value])=>[key,typeof value==='function'?()=>[]:[]]));
  keptDrinkLines[id]={direct:[],public:[],real:[],anonymous:[]};
 }
+dialogueProfiles.bicuillute.ears=[];
 const legacyWaterExtra=duyiLines.waterExtra;
 waterFirst.push(...legacyWaterExtra);
 delete duyiLines.waterExtra;
@@ -257,6 +258,7 @@ for(const profile of Object.values(dialogueProfiles)){
  delete profile.usualGreeting;
  for(const key of ['pollutionGreetings','nightContainmentGreetings','albumTalk'])profile[key]??=[];
  profile.activeTalk??=[];
+ profile.musicPreference??=[];
  profile.containmentUsualGreetings??=()=>[];
 }
 for(const lines of Object.values(keptDrinkLines)){lines.real??=[];lines.anonymous??=[];}
@@ -265,6 +267,7 @@ const redConditions=new Set(['containmentPresent','employeeWithContainmentPresen
 const defaults={client:dialogueProfiles,kept:keptDrinkLines,server:bartenderProfiles,duyi:duyiLines,water:duyiWaterLines};
 const names={'jiang-zhengyi':'蔣正一',waer:'德兰·瓦尔',afulei:'阿芙蕾',duyi:'独一',bicuillute:'碧翠鲁特',guanjue:'观觉'};
 const placeholders=[
+ {token:'{偏好乐曲名}',description:'最近五天判定出的个人偏好单曲；没有时用“这首歌”。',fallback:'这首歌'},
  {token:'{真名}',description:'当前玩家真名；未填写时用“客人”。',fallback:'客人'},
  {token:'{饮品名}',description:'本次操作的饮品，平时取当前饮品；没有时用“饮品”。',fallback:'饮品'},
  {token:'{常喝饮品名}',description:'玩家常喝的饮品；没有时用“常喝的饮品”。',fallback:'常喝的饮品'},
