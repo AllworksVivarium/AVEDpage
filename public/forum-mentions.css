@@ -11,3 +11,9 @@
  .forum-mention-picker [role=status]{margin:5px 0 0;font-size:10px;font-style:italic}
  .forum-mention-trigger{white-space:nowrap}
 }
+
+@layer aved-retro-override {
+ body.theme-inner #inner-app-view #view-forum .forum-mention-picker [role=option]{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;text-align:left!important}
+ body.theme-inner #inner-app-view #view-forum .forum-mention-picker [role=option] small{flex:none;font:400 10px/1.4 var(--type-ui)!important;padding:2px 5px;border:1px solid currentColor;opacity:.8}
+ body.theme-inner #inner-app-view #view-forum .forum-mention[data-mention-mode=anonymous]{border-bottom-style:dashed}
+}

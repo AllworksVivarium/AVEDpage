@@ -2,11 +2,11 @@ window.AVEDForumBrowser=function({api,getUser,onData,onError,enabled=()=>true,sh
  const form=document.getElementById('new-forum-topic-form'),list=document.getElementById('forum-threads-list-container');
  const bar=document.createElement('div');bar.className='forum-browse-tools';bar.id='forum-search-panel';bar.hidden=true;bar.innerHTML='<form class="forum-search"><input type="search" maxlength="100" aria-label="搜索帖子" placeholder="搜索标题或正文"><button type="submit" class="community-button">搜索</button></form><div class="forum-browse-actions"><label>分类 <select aria-label="帖子分类"><option value="0">全部分类</option></select></label><label>排序 <select aria-label="帖子排序"><option value="activity">最新回复</option><option value="newest">最新发帖</option><option value="hot">热门</option></select></label></div>';
  form.before(bar);form.hidden=true;
- const refresh=document.getElementById('forum-refresh-skeleton-btn');
+ const toolbar=document.getElementById('global-anon-alias').parentElement;
  const searchToggle=document.createElement('button');searchToggle.type='button';searchToggle.className='community-button forum-toolbar-toggle';searchToggle.textContent='筛选和搜索';searchToggle.setAttribute('aria-expanded','false');searchToggle.setAttribute('aria-controls','forum-search-panel');
  const savedButton=document.createElement('button');savedButton.type='button';savedButton.className='community-button forum-toolbar-toggle';savedButton.dataset.scope='saved';savedButton.textContent='我的收藏';savedButton.setAttribute('aria-pressed','false');
  const compose=document.createElement('button');compose.type='button';compose.className='community-button forum-toolbar-toggle';compose.dataset.compose='';compose.textContent='发帖';compose.setAttribute('aria-expanded','false');compose.setAttribute('aria-controls','new-forum-topic-form');
- refresh.after(searchToggle,savedButton,compose);
+ toolbar.append(searchToggle,savedButton,compose);
  const searchPanel=bar.querySelector('form');
  const input=searchPanel.querySelector('input'),category=bar.querySelector('[aria-label=帖子分类]'),sort=bar.querySelector('[aria-label=帖子排序]'),categoryInput=document.getElementById('new-topic-category');
  const initial=()=>({page:1,pages:1,q:'',sort:'activity',scope:'all',categoryId:0,total:0,nextCursor:null});

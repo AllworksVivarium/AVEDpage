@@ -1393,7 +1393,7 @@ ${emp.abilityNote&&!emp.personalMessage?`                <dl class="directory-de
       function renderForumView(replyId,append=false){
         const th=currentForumThreadId?(forumDetail||forumThreads.find(t=>String(t.id)===String(currentForumThreadId))):null;
         byId('forum-list-subview').classList.toggle('hidden',!!th);byId('forum-detail-subview').classList.toggle('hidden',!th);
-        for(const id of ['forum-global-back','forum-toolbar-back'])if(byId(id))byId(id).hidden=!th;byId('forum-refresh-skeleton-btn').hidden=false;
+        for(const id of ['forum-global-back','forum-toolbar-back'])if(byId(id))byId(id).hidden=!th;
         if(!th){currentForumThreadId=null;forumSocialUI?.cancelReply();forumReplies.reset();const markup=(forumThreads.filter(t=>!append||!byId('forum-threads-list-container').querySelector('[data-forum-thread="'+CSS.escape(String(t.id))+'"]')).map(t=>`<article data-forum-thread="${t.id}" class="forum-thread-row"><a href="#/forum" data-cloud-thread="${t.id}" class="forum-thread-link"><div class="forum-thread-heading"><h3 class="forum-card-title" title="${esc(t.title)}">${esc(t.title)}</h3><small class="forum-thread-category">${esc(t.categoryName||'')}</small><span class="forum-thread-date">${AVEDTime.markup(t.createdAt)}</span></div><p class="forum-card-excerpt">${esc(t.body||'')}${t.truncated?'…':''}</p><div class="forum-thread-footer"><div class="forum-post-meta"><span>${forumAuthor(t)}</span></div><div class="forum-thread-counts"><span>回帖 <b>${Number(t.replyCount)||0}</b></span><span>浏览 <b>${Number(t.viewCount)||0}</b></span><span aria-hidden="true">›</span></div></div></a></article>`).join('')||'');
           if(append){byId('forum-threads-list-container').insertAdjacentHTML('beforeend',markup);forumListMarkup='';}else if(markup!==forumListMarkup){forumListMarkup=markup;byId('forum-threads-list-container').innerHTML=markup;}
           return;}
@@ -1483,14 +1483,13 @@ ${emp.abilityNote&&!emp.personalMessage?`                <dl class="directory-de
         if(button.dataset.cloudThread){stop(event);rememberForumPosition(button);openForumThread(button.dataset.cloudThread);byId('view-forum').scrollIntoView({block:'start'});return;}
         if(button.dataset.nav==='welcome'){stop(event);showProfile().catch(e=>showToast(e.message));return;}
         if(button.dataset.game==='doudizhu')initDoudizhu();
-        const handled=['forum-refresh-skeleton-btn','zero-balance-btn','ticket-modal-confirm-btn','scratch-next-ticket','slot5x3-spin-btn','skydive-board-btn','cloud-profile-open'];
+        const handled=['zero-balance-btn','ticket-modal-confirm-btn','scratch-next-ticket','slot5x3-spin-btn','skydive-board-btn','cloud-profile-open'];
         const trade=button.hasAttribute('data-stock-trade-side');
         if(trade&&stockTradeBusy)return;
         if(!handled.includes(id)&&!trade)return;stop(event);
         if(id==='zero-balance-btn'){askSecondConfirmation('确认将余额归零？','正余额会清空；负余额补至零，差额从公司爱心基金扣除。',()=>action(button,async()=>{const d=await api('/api/player/balance/zero',{method:'POST'});currentUser.balance=d.balance;syncUserHeaderUI();profileFreshAt=0;showProfile().catch(e=>showToast(e.message));}));return;}
         action(button,async()=>{
           if(id==='cloud-profile-open')return showProfile();
-          if(id==='forum-refresh-skeleton-btn'){await refreshForum();return;}
           if(id==='ticket-modal-confirm-btn'||id==='scratch-next-ticket'){
             const type=id==='scratch-next-ticket'?activeIssuedTicket?.gameType:pendingTicketType;if(!type)throw new Error('请先选择票种。');
             if(scratchActivating)return;

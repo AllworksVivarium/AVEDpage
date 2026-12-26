@@ -43,16 +43,20 @@ export function installForumMentions(db,{nameSQL}={}){
   EXISTS(SELECT 1 FROM forum_replies r JOIN forum_threads t ON t.id=r.thread_id WHERE r.persona_id=persona.id AND r.status='published' AND r.moderation='approved' AND r.deleted_at='' AND t.status='published' AND t.moderation='approved' AND t.deleted_at='')))`;
  return {
   search(viewer,q,mode){
-   if(!['anonymous','real'].includes(mode)||typeof q!=='string'||q.length>32)throw Error('提及检索条件无效。');
-   q=q.trim();if(!q)return {items:[],ambiguous:false};
-   const field=mode==='real'?'e.display_name':'p.anonymous_name';
-   const robots=mode==='anonymous'?` UNION ALL SELECT e.id,r.codename FROM company_robots r JOIN employees e ON e.id=r.employee_id WHERE e.is_npc=1 AND ${publicRobot}`:'';
-   const rows=db.prepare(`WITH candidates AS (
-    SELECT e.id,${field} AS label FROM employees e JOIN profiles p ON p.employee_id=e.id WHERE e.enabled=1 AND e.is_npc=0 ${robots}
-   ), named AS (SELECT *,COUNT(*) OVER (PARTITION BY label COLLATE NOCASE) AS duplicates FROM candidates WHERE label<>'')
-   SELECT * FROM named WHERE id<>? AND instr(lower(label),lower(?))>0 ORDER BY CASE WHEN label=? THEN 0 ELSE 1 END,label,id LIMIT 8`).all(viewer,q,q);
-   return {items:rows.filter(r=>r.duplicates===1).map(r=>target(r.id,mode,r.label)),ambiguous:rows.some(r=>r.duplicates>1)};
+   if(!['all','anonymous','real'].includes(mode)||typeof q!=='string'||q.length>32)throw Error('提及检索条件无效。');
+   q=q.normalize('NFKC').trim();if(!q)return {items:[],ambiguous:false};
+   const candidates=[];
+   if(mode!=='anonymous')candidates.push("SELECT e.id,e.display_name AS label,'real' AS mode FROM employees e WHERE e.enabled=1 AND e.is_npc=0");
+   if(mode!=='real'){
+    candidates.push("SELECT e.id,p.anonymous_name AS label,'anonymous' AS mode FROM employees e JOIN profiles p ON p.employee_id=e.id WHERE e.enabled=1 AND e.is_npc=0");
+    candidates.push(`SELECT e.id,r.codename AS label,'anonymous' AS mode FROM company_robots r JOIN employees e ON e.id=r.employee_id WHERE e.is_npc=1 AND ${publicRobot}`);
+   }
+   const rows=db.prepare(`WITH candidates AS (${candidates.join(' UNION ALL ')}), unique_names AS (SELECT DISTINCT id,label,mode FROM candidates WHERE trim(label)<>'')
+    SELECT * FROM unique_names WHERE instr(lower(replace(label,'蔣','蒋')),lower(replace(?,'蔣','蒋')))>0
+    ORDER BY CASE WHEN lower(replace(label,'蔣','蒋'))=lower(replace(?,'蔣','蒋')) THEN 0 ELSE 1 END,mode,label,id LIMIT 12`).all(q,q);
+   return {items:rows.map(r=>target(r.id,r.mode,r.label)),ambiguous:false};
   },
+
   prepare(body,spans=[]){
    if(!Array.isArray(spans)||spans.length>20)throw Error('每条发言最多提及 20 次。');
    if(spans.some(s=>!s||!Number.isSafeInteger(s.start)||!Number.isSafeInteger(s.end)))throw Error('提及内容无效，请重新选择。');

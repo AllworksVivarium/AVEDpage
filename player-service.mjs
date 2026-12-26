@@ -260,7 +260,7 @@ export function installPlayerService({rankingIdentity=row=>row,db,send,readBody,
       if(path==='/api/player/directory'&&req.method==='GET'){send(res,200,{items:directoryEmployees(db).map(e=>({...e,avatarUrl:mediaReference('avatar',e.id,e.avatarUrl)}))});return true;}
       if(path==='/api/player/view'&&req.method==='POST'){if(valid(data.page,40))log(id,'view',data.page);send(res,200,{ok:true});return true;}
       if(path==='/api/player/forum/reactions'&&req.method==='GET'){send(res,200,{items:forumReactions.catalog});return true;}
-      if(path==='/api/player/forum/mentions'&&req.method==='GET'){send(res,200,forumSocial.mentions.search(id,url.searchParams.get('q')||'',url.searchParams.get('mode')||'anonymous'));return true;}
+      if(path==='/api/player/forum/mentions'&&req.method==='GET'){send(res,200,forumSocial.mentions.search(id,url.searchParams.get('q')||'',url.searchParams.get('mode')||'all'));return true;}
       if(path==='/api/player/forum/reactions'&&req.method==='POST'){send(res,200,forumReactions.add(id,data));return true;}
       if(path==='/api/player/forum/reactions/read'&&req.method==='POST'){send(res,200,forumReactions.read(id,data.notificationIds));return true;}
       if(path==='/api/player/forum/categories'&&req.method==='GET'){send(res,200,{items:forumCategories.list()});return true;}

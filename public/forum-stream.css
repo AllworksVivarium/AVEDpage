@@ -117,6 +117,8 @@
  body.theme-inner #inner-app-view #view-forum .forum-reply-home button{min-height:44px;min-width:76px}
  body.theme-inner #inner-app-view #view-forum #forum-detail-subview{gap:0!important}
  @media(max-width:650px){
+  body.theme-inner #inner-app-view #view-forum .forum-action-toolbar{gap:6px!important;min-width:0!important;max-width:100%!important}
+  body.theme-inner #inner-app-view #view-forum .forum-action-toolbar :is(#forum-toolbar-back,.forum-toolbar-toggle,.forum-inbox-button){min-width:0!important;padding:6px 8px!important}
   body.theme-inner #inner-app-view #view-forum #forum-threads-list-container .forum-thread-link{padding:18px 0!important}
   body.theme-inner #inner-app-view #view-forum #forum-threads-list-container .forum-card-title{font-size:17px!important;line-height:1.65!important}
   body.theme-inner #inner-app-view #view-forum #forum-detail-replies-list .forum-reply-body{font-size:14px!important;line-height:1.8!important}
