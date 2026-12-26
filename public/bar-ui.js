@@ -116,7 +116,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
   const conditional=dialogue.conditionalTalk.filter(item=>conditions[item.when]),ordinary=[...dialogue.smallTalk,...(snapshot?.preferredMusic?dialogue.musicPreference:[]),...conditional.filter(item=>!item.red).map(item=>item.line),...(dialogue.albumTalk&&currentMusicTrack?.album==='Analog Ambience'?dialogue.albumTalk:[])],baseSpecial=snapshot?.npc.id==='afulei'&&conditions.containmentPresent?dialogue.containmentTalk:[],special=[...baseSpecial,...conditional.filter(item=>item.red).map(item=>item.line)];
   return {ordinary,special};
  }
- function greetWhenReady(visit){if(!open||version!==visit)return;if(document.querySelector('dialog[open]')||(snapshot?.npc.image&&!$('.bar-npc').complete)){welcomeTimer=setTimeout(()=>greetWhenReady(visit),400);return;}const greetingDuration=bubble(localGreeting(),3500);welcomeShown=true;paintTalkButton();giftTimer=setTimeout(()=>{if(!open||version!==visit)return;welcomeFinished=true;checkKeptDrinks(true);},greetingDuration||0);}
+ function greetWhenReady(visit){if(!open||version!==visit)return;if(document.querySelector('dialog[open]')||(snapshot?.npc.image&&portraitPending)){welcomeTimer=setTimeout(()=>greetWhenReady(visit),400);return;}const greetingDuration=bubble(localGreeting(),3500);welcomeShown=true;paintTalkButton();giftTimer=setTimeout(()=>{if(!open||version!==visit)return;welcomeFinished=true;checkKeptDrinks(true);},greetingDuration||0);}
  function positionPortraitZones(){const portrait=$('.bar-npc'),scene=$('.bar-scene').getBoundingClientRect(),figure=portrait.getBoundingClientRect(),active=open&&!portrait.hidden&&figure.width>0;for(const zone of portraitZones){const part=zone.dataset.portraitPart,ears=part==='ears';zone.hidden=!active||(ears&&snapshot?.npc.id!=='bicuillute');if(zone.hidden)continue;zone.setAttribute('aria-label',ears?`碰一下${snapshot.npc.name}的耳朵`:part==='head'?`摸摸${snapshot.npc.name}的头`:part==='arms'?`碰一下${snapshot.npc.name}的胳膊`:`碰一下${snapshot.npc.name}的身体`);const bounds=ears?(zone.dataset.portraitZone==='ears-left'?[.13,.02,.15,.32]:[.74,.02,.15,.32]):part==='head'?[.26,.02,.5,.36]:part==='arms'?(zone.dataset.portraitZone==='arms-left'?[.06,.38,.26,.42]:[.68,.38,.26,.42]):[.32,.38,.36,.42];zone.style.left=figure.left-scene.left+figure.width*bounds[0]+'px';zone.style.top=figure.top-scene.top+figure.height*bounds[1]+'px';zone.style.width=figure.width*bounds[2]+'px';zone.style.height=figure.height*bounds[3]+'px';}}
  function positionBubble(){
   const box=$('[data-bar-bubble]'),portrait=$('.bar-npc');if(box.hidden)return;if(portrait.hidden){const scene=$('.bar-scene').getBoundingClientRect();box.dataset.side='left';box.style.width=Math.min(260,Math.max(140,scene.width*.52))+'px';box.style.left=Math.max(10,scene.width*.5-box.offsetWidth*.5)+'px';box.style.top='16px';box.style.fontSize='';for(let size=parseFloat(getComputedStyle(box).fontSize);box.offsetHeight>scene.height-62&&size>10;){size--;box.style.fontSize=size+'px';}return;}
@@ -221,6 +221,28 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
   if(older)log.scrollTop=oldTop+log.scrollHeight-oldHeight;else if(initial||pinned)log.scrollTop=log.scrollHeight;
  }
  let touchFeedback=null,portraitMotion=null,paintedBalance=null;
+ const portraitCache=new Map();let portraitRequest=0,portraitKey=null,portraitPending=false;
+ function clearPortrait(){portraitRequest++;portraitKey=null;portraitPending=false;portraitMotion?.cancel();portraitMotion=null;const image=$('.bar-npc');image.hidden=true;portraitZones.forEach(zone=>zone.hidden=true);}
+ function paintPortrait(npc){
+  const key=npc.id+'|'+(npc.image||'');if(portraitKey===key)return;
+  clearPortrait();portraitKey=key;const token=portraitRequest,visit=version;
+  if(!npc.image){const image=new Image();image.className='bar-npc';image.hidden=true;image.dataset.bartender='none';image.alt='';$('.bar-npc').replaceWith(image);return;}
+  portraitPending=true;let cached=portraitCache.get(npc.id);
+  if(!cached||cached.key!==key){
+   const image=new Image();image.className='bar-npc';image.hidden=true;image.dataset.bartender=npc.id;image.alt=npc.name+'的立绘';image.decoding='async';
+   const loaded=new Promise((resolve,reject)=>{image.onload=()=>resolve();image.onerror=()=>reject(Error('portrait load failed'));});image.src=npc.image;
+   cached={key,image,ready:loaded.then(()=>image.decode())};portraitCache.set(npc.id,cached);
+  }
+  const selected=cached;
+  selected.ready.then(()=>{
+   if(token!==portraitRequest||!open||visit!==version||portraitKey!==key)return;
+   const current=$('.bar-npc');if(current!==selected.image)current.replaceWith(selected.image);
+   selected.image.hidden=false;portraitPending=false;positionBubble();positionPortraitZones();
+  }).catch(()=>{
+   if(portraitCache.get(npc.id)===selected)portraitCache.delete(npc.id);
+   if(token===portraitRequest&&visit===version){portraitPending=false;portraitKey=null;}
+  });
+ }
  function paintBalance(value){if(value===paintedBalance)return;paintedBalance=value;onBalance(value);$('[data-bar-balance]').textContent=money(value);}
  function receive(data,{initial=false}={}){
   if(!open||String(data.selfId)!==String(getUser()?.id))return;
@@ -228,7 +250,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
   if(snapshot&&data.serverTime<snapshot.serverTime)return;
   interactionStats?.select(data.npc.id);
   const dayChanged=snapshot&&snapshot.day!==data.day;if(snapshot&&snapshot.npc.id!==data.npc.id){clearBubble();pendingKeptLines.length=0;pendingChatter=false;}snapshot=data;notifications.receive(data,{initial});personal.receive(data,{initial});receivedAt=Date.now();extras.receive(data);paintMusic();paintTalkButton();root.dataset.bartender=data.npc.id;touchFeedback?.receive(data);if(!touchFeedback)paintBalance(data.balance);
-  $('[data-bar-online]').textContent=data.onlineCount+' 人在座';$('[data-bar-menu]').disabled=false;$('[data-bar-npc]').textContent=data.npc.name;$('[data-bar-switch]').hidden=(data.bartenderOptions?.length||0)<2;const portrait=$('.bar-npc');portrait.hidden=!data.npc.image;if(data.npc.image){if(portrait.getAttribute('src')!==data.npc.image)portrait.src=data.npc.image;portrait.alt=data.npc.name+'的立绘';}positionBubble();positionPortraitZones();
+  $('[data-bar-online]').textContent=data.onlineCount+' 人在座';$('[data-bar-menu]').disabled=false;$('[data-bar-npc]').textContent=data.npc.name;$('[data-bar-switch]').hidden=(data.bartenderOptions?.length||0)<2;paintPortrait(data.npc);positionBubble();positionPortraitZones();
   if(initial||!paginationStarted&&nextBefore===null){nextBefore=data.nextBefore;$('[data-bar-more]').hidden=!nextBefore;}
   if(dayChanged){layout='';}
   paintGlasses();paintMessages(data.items,{initial});paintCheers();animateCheers(data.cheers,{initial});play.receive(data,{initial});hospitality.receive();paintPayment();
@@ -257,7 +279,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
   }catch(error){if(version!==visit)return;tell(error.message);$('[data-bar-online]').textContent='— 人在座';}
  }
  function leave({navigation=true}={}){
-  closeSound();music.stop();if(!open)return;interactionStats?.stop({unload:!navigation});const departing=touchFeedback,owner=getUser()?.id;open=false;version++;const departedVersion=version;departing?.settled().then(async()=>{if(open||version!==departedVersion||getUser()?.id!==owner)return;try{const data=await api('/api/me');if(!open&&version===departedVersion&&getUser()?.id===owner)onBalance(data.balance);}catch{}});welcomeShown=false;welcomeFinished=false;pendingChatter=false;pendingKeptLines.length=0;duyiBigCup=false;lastAlbumTrack=null;currentMusicTrack=null;portraitZones.forEach(zone=>zone.hidden=true);personal.close();play.close();hospitality.close();extras.close();source?.close();source=null;clearTimeout(welcomeTimer);clearTimeout(giftTimer);clearTimeout(bubbleTimer);clearTimeout(talkTimer);clearTimeout(cheersLayoutTimer);cheersMotionUntil=0;clearTimeout(cheersTimer);clearInterval(chatterTimer);for(const timer of splashTimers)clearTimeout(timer);splashTimers.clear();root.querySelectorAll('.bar-pixel-splash').forEach(drop=>drop.remove());music.stop();if(menu.open)menu.close();root.hidden=true;document.body.classList.remove('bar-room-open');document.documentElement.classList.remove('bar-room-root-open');document.querySelector('#inner-app-view').inert=false;
+  closeSound();music.stop();if(!open)return;interactionStats?.stop({unload:!navigation});const departing=touchFeedback,owner=getUser()?.id;open=false;version++;clearPortrait();const departedVersion=version;departing?.settled().then(async()=>{if(open||version!==departedVersion||getUser()?.id!==owner)return;try{const data=await api('/api/me');if(!open&&version===departedVersion&&getUser()?.id===owner)onBalance(data.balance);}catch{}});welcomeShown=false;welcomeFinished=false;pendingChatter=false;pendingKeptLines.length=0;duyiBigCup=false;lastAlbumTrack=null;currentMusicTrack=null;portraitZones.forEach(zone=>zone.hidden=true);personal.close();play.close();hospitality.close();extras.close();source?.close();source=null;clearTimeout(welcomeTimer);clearTimeout(giftTimer);clearTimeout(bubbleTimer);clearTimeout(talkTimer);clearTimeout(cheersLayoutTimer);cheersMotionUntil=0;clearTimeout(cheersTimer);clearInterval(chatterTimer);for(const timer of splashTimers)clearTimeout(timer);splashTimers.clear();root.querySelectorAll('.bar-pixel-splash').forEach(drop=>drop.remove());music.stop();if(menu.open)menu.close();root.hidden=true;document.body.classList.remove('bar-room-open');document.documentElement.classList.remove('bar-room-root-open');document.querySelector('#inner-app-view').inert=false;
   const noticeAt=navigation?jiangNoticeAt:null;jiangNoticeAt=null;
   if(navigation&&location.hash==='#/bar')history.replaceState(history.state,'',returnHash);if(navigation)onExit?.();window.dispatchEvent(new Event('aved-bar-change'));nav.focus();
   if(noticeAt)setTimeout(()=>showJiangNotice(noticeAt),0);
@@ -349,7 +371,6 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
   interactionStats?.touch();triggerRolls.begin();const lines=dialogueProfiles[npcId]?.[part];if(lines)bubble(pickLine(lines,''));
  });
 
- $('.bar-npc').addEventListener('load',()=>{positionBubble();positionPortraitZones();});
  root.addEventListener('aved-bar-track-change',event=>{const track=event.detail;currentMusicTrack=track;if(!open||!welcomeShown||snapshot?.npc.id!=='duyi'||!track||track.album!=='Analog Ambience'||track.id===lastAlbumTrack)return;lastAlbumTrack=track.id;if(document.hidden||menu.open)return;setTimeout(()=>{if(open&&snapshot?.npc.id==='duyi'&&!document.hidden&&!menu.open&&$('[data-bar-bubble]').hidden){triggerRolls.begin();bubble(pickLine(dialogueProfiles.duyi.albumTalk,''),4500);}},1000);});
  const sceneObserver=new ResizeObserver(()=>{if(open){paintGlasses();positionBubble();positionPortraitZones();}});sceneObserver.observe($('.bar-scene'));window.addEventListener('resize',()=>{if(open){paintGlasses();positionBubble();positionPortraitZones();}});window.addEventListener('pagehide',()=>leave({navigation:false}));
  return {enter,leave,isOpen:()=>open};

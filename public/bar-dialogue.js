@@ -265,6 +265,7 @@ for(const profile of Object.values(dialogueProfiles)){
  profile.musicPreference??=[];
  profile.containmentUsualGreetings??=()=>[];
 }
+for(const profile of Object.values(bartenderProfiles)){profile.lines.purchase??=()=>[];profile.lines.song??=[];}
 for(const lines of Object.values(keptDrinkLines)){lines.real??=[];lines.anonymous??=[];}
 const conditions={crowd:'场上至少四人',alcohol:'持有尚未喝完的酒精饮品',holding:'当前饮品一口未喝且放置至少两分钟',containmentPresent:'场上有收容身份',employeeWithContainmentPresent:'自己为员工且场上有收容身份',selfContainment:'自己为收容身份',rank5000:'自己酒量榜累计酒精量超过 5000 ml',rank10000:'自己酒量榜累计酒精量超过 10000 ml'};
 const redConditions=new Set(['containmentPresent','employeeWithContainmentPresent','selfContainment']);
@@ -315,11 +316,117 @@ const catalog=descriptors(),byId=new Map(catalog.map(item=>[item.id,item]));
 function entries(npc,scope,key,getOverrides){const id=poolId(npc,scope,key);return getOverrides()[id]??byId.get(id)?.lines??[];}
 function triggerDefault(id){return ['duyi/server/newDrink','duyi/server/bottledBeer','duyi/server/finished'].includes(id)?1/3:1;}
 function createTriggerRolls(getSettings,random=Math.random){
- let decisions=new Map();
- const allow=id=>{if(!decisions.has(id)){const chance=getSettings()[id]??triggerDefault(id);decisions.set(id,chance===1||random()<chance);}return decisions.get(id);};
- allow.begin=()=>{decisions=new Map();};return allow;
+ let decisions=new Map(),seen=new Set(),orderRoots=new Map();
+ const config=id=>{const value=getSettings()[id];return typeof value==='number'?{probability:value,enabled:true}:{probability:value?.probability??triggerDefault(id),enabled:value?.enabled!==false};};
+ const draw=id=>{if(!decisions.has(id)){const setting=config(id);decisions.set(id,setting.enabled&&(setting.probability===1||random()<setting.probability));}return decisions.get(id);};
+ const allow=id=>{
+  const [npc,scope,key]=id.split('/'),model=poolRelation({npc,scope,key});
+  if(model.type!=='append'){
+   seen.add(id);if(scope==='server'&&['water','regular','containmentRegular','purchase'].includes(key)&&!orderRoots.has(npc))orderRoots.set(npc,id);
+   return draw(id);
+  }
+  if(!config(id).enabled)return false;
+  const targets=model.targets.map(target=>{
+   if(!target.id.includes('/event/'))return target.id;
+   const event=target.id.split('/').slice(2).join('/');
+   if(event==='本次点单候选池')return orderRoots.get(npc)||poolId(npc,'server','purchase');
+   if(event==='本次点歌反馈池')return poolId(npc,'server','song');
+   if(event==='收容进门问候池')return poolId(npc,'server','containmentGreetings');
+   if(event==='收容闲聊池')return poolId(npc,'client',byId.has(poolId(npc,'client','containmentTalk'))?'containmentTalk':'smallTalk');
+   return null;
+  }).filter(Boolean);
+  if(targets.length>1){
+   const selected=targets.filter(target=>seen.has(target));if(selected.length)return draw(selected[selected.length-1]);
+   if(targets.every(target=>target.includes('/client/greetings.'))){const hour=new Date().getHours(),slot=dialogueProfiles[npc].greetings.find(slot=>hour>=slot.from&&hour<slot.to);return !!slot&&draw(poolId(npc,'client','greetings.'+slot.from));}
+   return false;
+  }
+  return targets.length===1&&draw(targets[0]);
+ };
+ allow.begin=()=>{decisions=new Map();seen=new Set();orderRoots=new Map();};return allow;
 }
-function triggerEntries(npc,scope,key,getOverrides,allow){const lines=entries(npc,scope,key,getOverrides);return lines.length&&allow&&!allow(poolId(npc,scope,key))?[{id:'silence',text:''}]:lines;}
+function poolRelation({npc,scope,key,label=key}){
+ const own=name=>names[npc]+'·'+name,ref=(scope,key,name)=>({id:poolId(npc,scope,key),name:own(name)});
+ const family=name=>({id:npc+'/event/'+name,name:own(name)});
+ let type='independent',name=own(label.replace(/^(基础池|追加|替换基础池|替换员工池)[：:]\s*/,'')),targets=[],note='满足条件且执行到此分支时，从本池随机抽一句；空池不发言。';
+ const set=(kind,title,to=[],extra='')=>{type=kind;name=own(title);targets=to;note=extra;};
+ const ordinary=ref('client','smallTalk','普通闲聊池'),special=family('收容闲聊池'),greeting=family('当前时段进门问候池'),specialGreeting=family('收容进门问候池'),order=family('本次点单候选池'),finished=ref('server','finished','饮用完成池'),song=family('本次点歌反馈池');
+ if(scope==='kept'){
+  const base=ref('kept','direct','指定留酒池');
+  set(key==='direct'?'base':key==='public'?'independent':'append',{direct:'指定留酒池',public:'公共留酒池',real:'实名指定留酒追加池',anonymous:'匿名赠送留酒追加池'}[key]||label,key==='real'||key==='anonymous'?[base]:[]);
+ }else if(scope==='water'){
+  const base=ref('water','first','矿泉水第1～10瓶池'),later=ref('water','afterTenth','矿泉水第11瓶起池');
+  if(key==='first')set('base','矿泉水第1～10瓶池');
+  if(key==='secondToTenth')set('append','矿泉水第2～10瓶追加池',[base]);
+  if(key==='afterTenth')set('replace','矿泉水第11瓶起池',[base]);
+  if(key==='count')set('append','矿泉水报数追加池',[base,later],'第2～10瓶追加到前者，第11瓶起追加到后者。');
+ }else if(scope==='client'){
+  if(key.startsWith('greetings.'))set('base','进门问候池（'+String(Number(key.split('.')[1])).padStart(2,'0')+':00时段）');
+  else if(key==='usualGreetings')set('append','常喝饮品进门追加池',[greeting]);
+  else if(['nightContainmentGreetings','containmentUsualGreetings'].includes(key))set('append',key==='nightContainmentGreetings'?'夜班收容问候追加池':'常喝饮品收容问候追加池',[specialGreeting],'保留收容问候分支原有权重；蔣正一使用收容分支替换员工问候。');
+  else if(key==='pollutionGreetings')set('replace','污染状态进门问候池',[greeting,specialGreeting]);
+  else if(key==='smallTalk')set('base','普通闲聊池');
+  else if(key==='activeTalk')set('weighted','主动搭话池',[ordinary,special],'主动搭话时先按原有2/3权重选择本池，否则使用普通／收容闲聊分支；参选不等于必定说出本池台词。');
+  else if(key==='containmentTalk')set('base','收容闲聊池',[],'与普通闲聊分开抽取，沿用收容分支原有2/3权重。');
+  else if(key.startsWith('conditional.'))set('append',label.replace(/^追加[：:]\s*/,'' )+'追加池',[key.endsWith('.red')?special:ordinary],key.endsWith('.red')?'加入收容闲聊分支，保留该分支原有权重。':'');
+  else if(key==='musicPreference')set('append','偏好乐曲追加池',[ordinary]);
+  else if(key==='albumTalk')set('append','专辑互动池',[ordinary],'匹配专辑时加入普通闲聊；独一另有切歌事件独立抽取，两个入口共用本池与概率。');
+  else if(['head','arms','body','ears'].includes(key))set('independent',{head:'头部触碰池',arms:'胳膊触碰池',body:'身体触碰池',ears:'耳朵触碰池'}[key]);
+ }else if(scope==='server'){
+  const part=/^(head|arms|body)(Repeat|Four|Six)?$/.exec(key);
+  if(npc==='duyi'&&part){
+   const title={head:'头部',arms:'胳膊',body:'身体'}[part[1]],base=ref('server',part[1],title+'普通触碰池');
+   if(!part[2])set('base',title+'普通触碰池');
+   else if(part[2]==='Repeat')set('append',title+'重复触碰追加池',[base]);
+   else set('replace',title+(part[2]==='Four'?'第5～9次触碰池':'收费前提醒池'),[base],'头部、胳膊、身体合并计数；按本次触碰部位选池。收费前提醒状态共用。');
+  }else if(['firstPaidTouch','paidTouch','touchFirst','touchRepeat','touchMany','cup','containmentCup'].includes(key)){
+   set('independent',({firstPaidTouch:'首次收费池',paidTouch:'后续收费池',touchFirst:'累计八次以内触碰池',touchRepeat:'累计超过八次触碰池',touchMany:'快速重复触碰通报池',cup:'选杯反馈池',containmentCup:'收容选杯反馈池'})[key],[],['firstPaidTouch','paidTouch'].includes(key)?'只控制成功扣费后的台词是否发言；不改变扣费条件、金额或共用计数。':'');
+  }else if(key==='containmentGreetings')set(npc==='jiang-zhengyi'?'replace':'weighted','收容进门问候池',[greeting],npc==='jiang-zhengyi'?'收容身份使用本池替换员工问候。':'与当前时段进门问候分开抽取，保留收容分支原有2/3权重。');
+  else if(key==='finished')set('base','饮用完成池');
+  else if(['repeatNone','repeatRival'].includes(key))set('append',label+'追加池',[finished]);
+  else if(key==='containmentFinished')set(['waer','afulei'].includes(npc)?'append':'replace','收容饮用完成池',[finished]);
+  else if(key==='finishedAlcohol')set(npc==='afulei'?'append':'replace','酒精饮用完成池',[finished]);
+  else if(['threeFinished','three','five','ten','rankFirst','bottledBeer'].includes(key))set('replace',label+'池',[finished],'替换本次饮用反馈；酒量榜登顶等后续分支仍可能覆盖本次反馈。');
+  else if(key==='song')set('base','普通点歌反馈池');
+  else if(['songNocturne','songAnalog'].includes(key))set('append',label+'追加池',[song]);
+  else if(key==='containmentSong')set(npc==='afulei'?'append':'replace','收容点歌反馈池',[song]);
+  else if(key==='water')set('base','矿泉水点单池');
+  else if(key==='repeatWater')set('append','连续矿泉水点单追加池',[ref('server','water','矿泉水点单池')]);
+  else if(key==='regular')set(npc==='duyi'?'replace':'base','常喝饮品点单池',npc==='duyi'?[order]:[]);
+  else if(key==='containmentRegular')set('replace','收容常喝饮品点单池',[ref('server','regular','常喝饮品点单池')]);
+  else if(key==='purchase')set('base','普通点单池');
+  else if(key==='rapidOrderOverEight'||key==='rapidOrder'&&npc==='duyi')set('replace',label+'池',[order]);
+  else if(['purchaseAlcohol','purchaseCocktail','newDrink','work','coffee','milk','milkNight','energy','soft','same','rapidOrder','rapidOrder20','containmentPurchase','containmentRegularNamed'].includes(key))set('append',label+'追加池',[npc==='duyi'?ref('server','purchase','普通点单池'):order],key==='milkNight'?'仅在原味牛奶分支中追加；与牛奶相关候选共同抽取。':'');
+ }
+ const used={
+  'jiang-zhengyi':new Set(['purchase','water','repeatWater','regular','containmentRegular','same','rapidOrder','rapidOrder20','soft','energy','milk','coffee','song','containmentSong','containmentGreetings','cup','containmentCup','finished','containmentFinished','threeFinished','touchFirst','touchRepeat','touchMany']),
+  waer:new Set(['purchase','water','repeatWater','regular','containmentRegular','containmentRegularNamed','containmentPurchase','milk','soft','rapidOrder','rapidOrder20','finished','finishedAlcohol','containmentFinished','threeFinished','rankFirst','song','songAnalog','songNocturne','containmentGreetings','cup']),
+  afulei:new Set(['purchase','song','water','repeatWater','regular','containmentRegular','containmentPurchase','coffee','milk','soft','same','rapidOrderOverEight','finished','finishedAlcohol','containmentFinished','songAnalog','containmentSong','containmentGreetings','cup'])
+ };
+ if(scope==='server'&&used[npc]&&!used[npc].has(key))set('unused',name.replace(names[npc]+'·',''),[],'当前角色的运行分支未使用此池。保留已有台词与设置，不参与抽取。');
+ if(scope==='client'&&npc==='jiang-zhengyi'&&['head','arms','body'].includes(key))set('unused',name.replace(names[npc]+'·',''),[],'蔣正一使用服务端累计触碰专属池，此部位池当前不参与抽取。');
+ const relation={base:'条件池',append:'追加',replace:'替换',independent:'独立触发',weighted:'加权分支',unused:'当前未使用'}[type];
+ if(!note)note=type==='append'?'本项开启且条件满足时追加到指定主池，不单独判断概率；是否发言由本次主池决定。':type==='replace'?'条件满足且此分支生效时，改从本池抽取，原目标池本次不参与。概率未通过时本次不发言，不恢复原目标池。':type==='base'?'本池开关和发言概率控制本次合并抽取；关闭或概率未通过时，挂在本池的追加台词也不发言。':'满足条件且执行到此分支时，从本池随机抽一句；空池不发言。';
+ const alias=(targetScope,targetKey)=>{
+  const snake=text=>text.replace(/([a-z0-9])([A-Z])/g,'$1_$2').replace(/[. -]+/g,'_').toLowerCase();
+  if(targetKey.startsWith('greetings.')){const from=Number(targetKey.split('.')[1]),slot=dialogueProfiles[npc].greetings.find(slot=>slot.from===from);return 'greeting_'+String(from).padStart(2,'0')+'_'+String(slot?.to??24).padStart(2,'0');}
+  if(targetScope==='event')return {'当前时段进门问候池':'greeting_current','收容进门问候池':'greeting_containment','收容闲聊池':'idle_containment','本次点单候选池':'order','本次点歌反馈池':'song'}[targetKey]||snake(targetKey);
+  if(targetScope==='water')return {first:'water_1_10',secondToTenth:'water_2_10',afterTenth:'water_11_plus',count:'water_count'}[targetKey]||snake(targetKey);
+  if(targetScope==='kept')return 'kept_'+snake(targetKey);
+  if(targetKey.startsWith('conditional.'))return 'idle_'+snake(targetKey.slice(12));
+  const touch=/^(head|arms|body)(Repeat|Four|Six)?$/.exec(targetKey);if(touch)return 'touch_'+touch[1]+({Repeat:'_repeat',Four:'_5_9',Six:'_warning'}[touch[2]]||'');
+  return {smallTalk:'idle',activeTalk:'talk',containmentTalk:'idle_containment',usualGreetings:'greeting_usual',containmentGreetings:'greeting_containment',nightContainmentGreetings:'greeting_containment_night',containmentUsualGreetings:'greeting_containment_usual',pollutionGreetings:'greeting_pollution',regular:'order_usual',containmentRegular:'order_usual_containment',water:'order_water',repeatWater:'order_water_repeat',purchase:'order_normal',finished:'drink_finished',song:'song_normal',ears:'touch_ears',firstPaidTouch:'touch_first_charge',paidTouch:'touch_charged'}[targetKey]||snake(targetKey);
+ };
+ const chineseName=name.replace(names[npc]+'·','');name=alias(scope,key);
+ targets=targets.flatMap(target=>{
+  const [,targetScope,...rest]=target.id.split('/'),targetKey=rest.join('/');
+  if(targetScope==='event'&&targetKey==='当前时段进门问候池')return dialogueProfiles[npc].greetings.map(slot=>({id:poolId(npc,'client','greetings.'+slot.from),name:alias('client','greetings.'+slot.from),chineseName:'进门问候池（'+String(slot.from).padStart(2,'0')+':00时段）'}));
+  return [{...target,chineseName:target.name.replace(names[npc]+'·',''),name:alias(targetScope,targetKey)}];
+ });
+ if(targets.some(target=>target.id.includes('/event/本次点单候选池')))note+=' order 指本次点单按饮品及顾客条件合成的候选池。';
+ if(targets.some(target=>target.id.includes('/event/本次点歌反馈池')))note+=' song 指本次点歌按歌曲及顾客条件合成的候选池。';
+ return {type,relation,name,chineseName,targets,note};
+}
+function triggerEntries(npc,scope,key,getOverrides,allow){const lines=entries(npc,scope,key,getOverrides);return allow&&!allow(poolId(npc,scope,key))?(poolRelation({npc,scope,key}).type==='append'?[]:[{id:'silence',text:''}]):lines;}
 function bindGroup(npc,scope,source,getOverrides,allow,getContext){
  const output={};
  for(const [key,value] of Object.entries(source)){
@@ -340,6 +447,6 @@ function bindClients(getOverrides,allow,getContext){
 function bindServers(getOverrides,allow,getContext){return Object.fromEntries(Object.entries(bartenderProfiles).map(([npc,profile])=>[npc,{...profile,lines:bindGroup(npc,'server',profile.lines,getOverrides,allow,getContext)}]));}
 function bindKept(getOverrides,allow,getContext){return Object.fromEntries(Object.entries(keptDrinkLines).map(([npc,lines])=>[npc,bindGroup(npc,'kept',lines,getOverrides,allow,getContext)]));}
 function originalLine(npc,scope,key,text,getOverrides,getContext){const item=entries(npc,scope,key,getOverrides).find(item=>item.text===text||getContext&&renderText(item.text,getContext())===text);return item&&byId.get(poolId(npc,scope,key))?.lines.find(line=>line.id===item.id)?.text;}
-const api={defaults,names,conditions,catalog,bindGroup,bindClients,bindServers,bindKept,originalLine,triggerDefault,createTriggerRolls,legacyWaterExtra,legacyCoasterTalk,placeholders,renderText};
+const api={defaults,names,conditions,catalog,bindGroup,bindClients,bindServers,bindKept,originalLine,triggerDefault,createTriggerRolls,poolRelation,legacyWaterExtra,legacyCoasterTalk,placeholders,renderText};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AVEDBarDialogue=api;
 })(globalThis);

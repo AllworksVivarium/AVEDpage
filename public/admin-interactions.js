@@ -21,9 +21,14 @@
  function syncDialogSummary(summary,button,title,close){
   const sync=()=>{
    const text=summary.textContent;
-   if(button.textContent!==text)button.textContent=text;
-   if(title.textContent!==text)title.textContent=text;
-   close.setAttribute('aria-label','关闭'+text);
+   const structured=summary.querySelector('.bar-dialogue-pool-title');
+   if(structured){
+    button.classList.add('bar-dialogue-open-entry');
+    if(button.innerHTML!==summary.innerHTML)button.replaceChildren(...[...summary.childNodes].map(node=>node.cloneNode(true)));
+   }else if(button.textContent!==text)button.textContent=text;
+   const heading=structured?.textContent||text;
+   if(title.textContent!==heading)title.textContent=heading;
+   close.setAttribute('aria-label','关闭'+heading);
   };
   new MutationObserver(sync).observe(summary,{childList:true,subtree:true,characterData:true});sync();
  }

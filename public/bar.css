@@ -35,11 +35,11 @@ html.bar-room-root-open{overflow:hidden!important}
 @media(prefers-reduced-motion:reduce){.bar-stage .bar-npc.bar-npc-touched,.bar-portrait-spark,.bar-portrait-spark::before,.bar-portrait-spark::after{animation:none}}
 body.effects-off .bar-stage .bar-npc.bar-npc-touched,body.effects-off .bar-portrait-spark,body.effects-off .bar-portrait-spark::before,body.effects-off .bar-portrait-spark::after{animation:none}
 /* 188 / 189 / 180 / 165 cm: account for each PNG's transparent headroom. */
-.bar-room[data-bartender=jiang-zhengyi]{--bar-portrait-left:56%;--bar-portrait-top:5%;--bar-portrait-height:81%}
-.bar-room[data-bartender=waer]{--bar-portrait-left:57%;--bar-portrait-top:0%;--bar-portrait-height:86%}
-.bar-room[data-bartender=duyi]{--bar-portrait-left:58%;--bar-portrait-top:1%;--bar-portrait-height:78%}
-.bar-room[data-bartender=afulei]{--bar-portrait-left:58%;--bar-portrait-top:15%;--bar-portrait-height:71%}
-@media(max-width:699px){.bar-room{--bar-portrait-top:4%;--bar-portrait-height:84%}.bar-room[data-bartender=jiang-zhengyi]{--bar-portrait-top:4%;--bar-portrait-height:84%}.bar-room[data-bartender=waer]{--bar-portrait-top:-.8%;--bar-portrait-height:88%}.bar-room[data-bartender=duyi]{--bar-portrait-left:59%;--bar-portrait-top:1%;--bar-portrait-height:78%}.bar-room[data-bartender=afulei]{--bar-portrait-top:14.3%;--bar-portrait-height:73.7%}}
+.bar-stage .bar-npc[data-bartender=jiang-zhengyi]{--bar-portrait-left:56%;--bar-portrait-top:5%;--bar-portrait-height:81%}
+.bar-stage .bar-npc[data-bartender=waer]{--bar-portrait-left:57%;--bar-portrait-top:0%;--bar-portrait-height:86%}
+.bar-stage .bar-npc[data-bartender=duyi]{--bar-portrait-left:58%;--bar-portrait-top:3%;--bar-portrait-height:78%}
+.bar-stage .bar-npc[data-bartender=afulei]{--bar-portrait-left:58%;--bar-portrait-top:15%;--bar-portrait-height:71%}
+@media(max-width:699px){.bar-room{--bar-portrait-top:4%;--bar-portrait-height:84%}.bar-stage .bar-npc[data-bartender=jiang-zhengyi]{--bar-portrait-top:4%;--bar-portrait-height:84%}.bar-stage .bar-npc[data-bartender=waer]{--bar-portrait-top:-.8%;--bar-portrait-height:88%}.bar-stage .bar-npc[data-bartender=duyi]{--bar-portrait-left:59%;--bar-portrait-top:3%;--bar-portrait-height:78%}.bar-stage .bar-npc[data-bartender=afulei]{--bar-portrait-top:14.3%;--bar-portrait-height:73.7%}}
 .bar-room .bar-portrait-zone,.bar-room .bar-portrait-zone:hover{position:absolute;z-index:4;border:0;background:transparent;box-shadow:none;padding:0;min-height:0;cursor:pointer;touch-action:manipulation}
 .bar-portrait-zone:focus-visible{outline:2px solid #ded8c4;outline-offset:2px}
 .bar-scene:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 60px #0005;pointer-events:none;z-index:4}

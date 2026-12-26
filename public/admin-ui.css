@@ -191,3 +191,35 @@
  html[data-admin-theme] body .admin-forum-topic-category label{display:flex;align-items:center;gap:8px}
  html[data-admin-theme] body .admin-forum-topic-category select{width:auto;max-width:100%}
 }
+
+.bar-dialogue-touch-part{margin:12px 0 18px;padding-top:10px;border-top:1px solid var(--line,#a28e70)}
+.bar-dialogue-touch-part>h5{margin:0 0 8px;font:600 13px/1.5 var(--type-ui,sans-serif)}
+
+.bar-dialogue-pool-model{padding:10px 12px;margin:8px 0;border-left:2px solid var(--accent,#8a3340);background:color-mix(in srgb,currentColor 4%,transparent)}
+.bar-dialogue-pool-model p{margin:3px 0;font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+.bar-dialogue-trigger-mode select{max-width:100%;font-size:12px}
+.bar-dialogue-trigger>details>summary{white-space:normal;overflow-wrap:anywhere}
+
+.bar-dialogue-pool-title{font-size:13px;font-weight:600;line-height:1.6}
+.bar-dialogue-pool-target{display:block;font-size:12px;font-weight:400;line-height:1.6;margin-top:2px}
+.bar-dialogue-admin .bar-dialogue-pool-code{display:block;font:10px/1.5 monospace;opacity:.65;margin-top:3px;overflow-wrap:anywhere}
+
+/* Dialogue entries read as a ruled list; retain native button keyboard access. */
+html[data-admin-theme] body .bar-dialogue-triggers{display:block!important;gap:0!important}
+html[data-admin-theme] body .bar-dialogue-trigger,
+html[data-admin-theme] body .bar-dialogue-trigger>.admin-button-panel{display:block!important;width:100%!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+html[data-admin-theme] body .bar-dialogue-trigger .bar-dialogue-open-entry{
+ display:block!important;width:100%!important;max-width:none!important;text-align:left!important;white-space:normal!important;
+ margin:0!important;padding:12px 0!important;border:0!important;border-bottom:1px solid var(--admin-line)!important;border-radius:0!important;
+ background:transparent!important;box-shadow:none!important;text-shadow:none!important;font-family:inherit!important;font-weight:400!important;transform:none!important;
+}
+html[data-admin-theme] body .bar-dialogue-trigger:first-child .bar-dialogue-open-entry{border-top:1px solid var(--admin-line)!important}
+html[data-admin-theme] body .bar-dialogue-open-entry .bar-dialogue-pool-title{display:block!important;font-family:inherit!important;font-size:13px!important;font-weight:400!important;line-height:1.6!important;text-align:left!important}
+html[data-admin-theme] body .bar-dialogue-open-entry .bar-dialogue-pool-code{display:block!important;font-family:monospace!important;font-size:10px!important;font-weight:400!important;line-height:1.5!important;text-align:left!important;margin-top:3px!important}
+html[data-admin-theme] body .bar-dialogue-open-entry .bar-dialogue-pool-target{display:block!important;font-family:inherit!important;font-size:11px!important;font-weight:400!important;line-height:1.6!important;text-align:left!important;margin-top:3px!important;color:var(--admin-muted)!important}
+html[data-admin-theme] body .bar-dialogue-open-entry [data-count]{font-size:11px!important;font-weight:400!important;color:var(--admin-muted)!important}
+
+.bar-dialogue-trigger-controls{display:grid;gap:10px;margin:12px 0}
+.bar-dialogue-enable{display:inline-flex;align-items:center;gap:7px;justify-self:start}
+.bar-dialogue-enable input[type=checkbox]{width:16px;min-width:16px;height:16px;margin:0}
+.bar-dialogue-trigger-controls [hidden]{display:none!important}
