@@ -37,6 +37,9 @@ const duyiLines={
  arms:['……','袖子弄皱了。','……请和调酒师保持适当的社交距离。'],
  armsFour:['有什么事直接说。'],
  armsSix:['再继续碰我，就要开始收费了。'],
+ body:[],
+ bodyFour:[],
+ bodySix:[],
  paidTouch:['啊，真荣幸，我的存在居然能让您如此爱不释手。','感谢您为 Sloper 的营业额做出的微薄贡献，您每一次充满好奇心的点击，都在让Sloper离发得出工资又近了一小步。','您的手指看起来很有主见，完全不受理智约束；既然这么喜欢按，不如顺便把本月的服务费也一并结清吧。','看来您今天心情很不错，连“挨骂并付钱”这种小众癖好都愿意大方买单了。','真是难得，在万业携生这种地方，居然还有人愿意为毫无实质回报的触碰持续投资，建议申报年度最佳慈善家。','如果您觉得这笔钱花得冤枉，欢迎去投诉我——顺便一提，Sloper乃至整个万业携生的投诉中心也是我在受理。','很遗憾，这笔钱不会进我的口袋。Sloper连发薪水都靠画饼，您这算是替公司做公益了。','您这是在给我的下一次复活提前攒香火钱吗？那我可就心安理得地收下了。','您可以继续，还有很多账户上都有负债。等您把余额点空，我大概会勉强给您一个“非常感动”的眼神。','金钱的声音。'],
  song:['真是豪掷千金啊。','有品。'],
  album:['很多人认为这首专辑的很多歌都像鬼叫，但我认为它自有一番风味，您觉得呢？','您听不下去可以点播别的歌曲的。这张专辑就是为此而生的。']
@@ -257,6 +260,7 @@ for(const profile of Object.values(dialogueProfiles)){
  if(!profile.usualGreetings){const original=profile.usualGreeting;profile.usualGreetings=name=>[original(name)];}
  delete profile.usualGreeting;
  for(const key of ['pollutionGreetings','nightContainmentGreetings','albumTalk'])profile[key]??=[];
+ if(profile!==dialogueProfiles.duyi)profile.body??=[];
  profile.activeTalk??=[];
  profile.musicPreference??=[];
  profile.containmentUsualGreetings??=()=>[];

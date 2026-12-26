@@ -17,7 +17,7 @@ window.AVEDForumReplies=function({api,container,count,renderItem,onThread,onLoad
   for(const [id,posted] of s.posted||[]){if(seen.has(id)){s.posted.delete(id);continue;}const anchor=lastByParent.get(posted.afterId)||posted.afterId,index=items.findIndex(item=>item.id===anchor);if(index>=0){items.splice(index+1,0,posted.item);lastByParent.set(posted.afterId,id);seen.add(id);}else if(!posted.afterId&&posted.page===s.page){items.push(posted.item);seen.add(id);}}
   const next=new Map();
   for(const item of items){const html=renderItem(item),old=s.nodes.get(item.id);let el=old?.html===html?old.el:document.createElement('article');if(el!==old?.el){el.className='forum-reply-entry';el.dataset.replyId=item.id;el.tabIndex=0;el.setAttribute('aria-expanded','false');el.setAttribute('aria-controls','forum-reply-controls-'+item.id);el.innerHTML=html;}next.set(item.id,{el,html,item});}
-  onBeforeRender();s.nodes=next;container.replaceChildren(...[...next.values()].map(n=>n.el));onAfterRender();
+  onBeforeRender();s.nodes=next;const desired=[...next.values()].map(n=>n.el),keep=new Set(desired);for(const el of [...container.children])if(!keep.has(el))el.remove();desired.forEach((el,index)=>{if(container.children[index]!==el)container.insertBefore(el,container.children[index]||null);});onAfterRender();
  }
  function sync(s){count.textContent=s.loaded?'全部回复 ('+s.total+')':'全部回复';container.setAttribute('aria-busy',String(s.busy));for(const p of pagers){p.el.hidden=s.pages<=1;p.render(s,s.busy);}}
  async function request(mode='refresh',value,scroll=false){

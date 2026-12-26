@@ -1,0 +1,124 @@
+/* Continuous forum reading surface; retain the terminal palette without card frames. */
+@layer aved-retro-override {
+ body.theme-inner #inner-app-view #view-forum .forum-social-dialog .forum-inbox-section{padding:14px 16px!important;margin:0!important}
+ body.theme-inner #inner-app-view #view-forum .forum-social-dialog .forum-inbox-section h3{
+  display:flex!important;align-items:center!important;gap:6px!important;margin:0 0 8px!important;padding:0!important;
+  font:600 12px/1.5 var(--type-ui)!important;color:var(--inner-text-main)!important;letter-spacing:0!important;
+ }
+ body.theme-inner #inner-app-view #view-forum .forum-social-dialog :is(.forum-inbox-list,.forum-reaction-inbox-list){display:grid!important;gap:8px!important;padding:0!important;margin:0!important;min-width:0!important}
+ body.theme-inner #inner-app-view #view-forum .forum-social-dialog :is(.forum-inbox-list,.forum-reaction-inbox-list)>p{
+  margin:0!important;padding:0!important;text-indent:0!important;white-space:normal!important;
+  font:400 11px/1.6 var(--type-ui)!important;color:var(--inner-text-muted)!important;letter-spacing:0!important;
+ }
+ body.theme-inner #inner-app-view #view-forum .forum-social-dialog :is(.forum-inbox-list,.forum-reaction-inbox-list)>button{
+  display:grid!important;gap:5px!important;width:100%!important;min-width:0!important;margin:0!important;padding:10px!important;
+  border:1px solid var(--inner-border-soft)!important;background:var(--inner-card-alt)!important;color:var(--inner-text-main)!important;
+  font:400 12px/1.6 var(--type-ui)!important;text-align:left!important;box-shadow:none!important;
+ }
+ body.theme-inner #inner-app-view #view-forum .forum-social-dialog :is(.forum-inbox-list,.forum-reaction-inbox-list)>button strong{font:600 12px/1.6 var(--type-ui)!important;color:var(--inner-text-main)!important}
+ body.theme-inner #inner-app-view #view-forum .forum-social-dialog :is(.forum-inbox-list,.forum-reaction-inbox-list)>button small,
+ body.theme-inner #inner-app-view #view-forum .forum-social-dialog .forum-inbox-section h3 small{font:400 11px/1.6 var(--type-ui)!important;color:var(--inner-text-muted)!important}
+ body.theme-inner #inner-app-view #view-forum .forum-social-dialog .forum-inbox-list>button span{font:400 12px/1.6 var(--type-ui)!important;color:var(--inner-text-main)!important}
+ body.theme-inner #inner-app-view #view-life .life-publish-actions button{
+  box-sizing:border-box!important;min-height:32px!important;padding:6px 10px!important;border:1px solid var(--inner-border)!important;
+  font:600 11px/18px var(--type-ui)!important;letter-spacing:0!important;white-space:nowrap!important;
+ }
+ body.theme-inner #inner-app-view #view-life .life-publish-actions [aria-expanded="true"]{background:var(--inner-card-alt)!important;border-color:var(--inner-accent)!important}
+ body.theme-inner #inner-app-view #view-life #life-filters{padding:12px!important;border:1px solid var(--inner-border-soft)!important;background:var(--inner-card-bg)!important;gap:12px!important}
+ body.theme-inner #inner-app-view #view-life #life-filters[hidden],
+ body.theme-inner #inner-app-view #view-life #life-filters [hidden]{display:none!important}
+ body.theme-inner #inner-app-view #view-forum #new-forum-topic-form .forum-compose-tools button{
+  box-sizing:border-box!important;height:36px!important;min-height:36px!important;padding:0 12px!important;
+  border:1px solid var(--inner-border)!important;border-radius:0!important;background:var(--inner-card-bg)!important;
+  color:var(--inner-text-main)!important;box-shadow:var(--system-key-shadow)!important;font:600 11px/18px var(--type-ui)!important;
+ }
+ body.theme-inner #inner-app-view #view-forum #new-forum-topic-form .forum-compose-send{
+  display:flex!important;align-items:center!important;gap:10px!important;margin-left:auto!important;flex-wrap:nowrap!important;
+ }
+ body.theme-inner #inner-app-view #view-forum #new-forum-topic-form .forum-identity-choice{
+  display:inline-flex!important;align-items:center!important;gap:4px!important;margin:0!important;padding:0!important;min-height:32px!important;border:0!important;
+  font:400 10px/1.4 var(--type-ui)!important;white-space:nowrap!important;
+ }
+ body.theme-inner #inner-app-view #view-forum #new-forum-topic-form .forum-identity-choice span{font:inherit!important}
+ body.theme-inner #inner-app-view #view-forum #new-forum-topic-form .forum-identity-choice input[type=checkbox]{width:12px!important;min-width:12px!important;height:12px!important;min-height:12px!important}
+ body.theme-inner #inner-app-view #view-forum #new-forum-topic-form .forum-identity-choice input[type=checkbox]:checked::after{font-size:10px!important;line-height:10px!important}
+ body.theme-inner #inner-app-view #view-forum .forum-action-toolbar :is(#forum-refresh-skeleton-btn,.forum-toolbar-toggle,.forum-inbox-button,#forum-toolbar-back){
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;
+  width:auto!important;min-width:70px!important;height:32px!important;min-height:32px!important;padding:6px 10px!important;
+  font:600 11px/18px var(--type-ui)!important;letter-spacing:0!important;white-space:nowrap!important;
+ }
+ body.theme-inner #inner-app-view #view-forum .forum-action-toolbar{flex-wrap:wrap!important}
+ body.theme-inner #inner-app-view #view-forum .forum-action-toolbar :is(#forum-refresh-skeleton-btn,.forum-toolbar-toggle,.forum-inbox-button,#forum-toolbar-back)[hidden]{display:none!important}
+ body.theme-inner #inner-app-view #view-forum .forum-action-toolbar :is(#forum-refresh-skeleton-btn,.forum-toolbar-toggle)[aria-pressed="true"]{
+  border-color:var(--inner-accent)!important;color:var(--inner-accent)!important;background:var(--inner-card-alt)!important;
+ }
+ body.theme-inner #inner-app-view #view-forum #forum-search-panel{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;
+  padding:12px!important;margin:0 0 14px!important;border:1px solid var(--inner-border-soft)!important;background:var(--inner-card-bg)!important;
+ }
+ body.theme-inner #inner-app-view #view-forum #forum-search-panel[hidden]{display:none!important}
+ body.theme-inner #inner-app-view #view-forum #forum-search-panel .forum-search{display:flex!important;gap:8px!important;min-width:0!important;margin:0!important}
+ body.theme-inner #inner-app-view #view-forum #forum-search-panel .forum-search input{flex:1!important;min-width:0!important;width:0!important}
+ body.theme-inner #inner-app-view #view-forum #forum-search-panel .forum-browse-actions{flex-wrap:wrap!important;justify-content:flex-start!important;gap:10px 16px!important}
+ body.theme-inner #inner-app-view #view-forum .forum-load-status:empty{display:none!important}
+ body.theme-inner #inner-app-view #view-forum #forum-threads-list-container{display:block!important;overflow:visible!important}
+ body.theme-inner #inner-app-view #view-forum #forum-threads-list-container .forum-thread-row{
+  margin:0!important;padding:0!important;border:0!important;border-bottom:1px solid var(--inner-border-soft)!important;
+  background:transparent!important;box-shadow:none!important;border-radius:0!important;overflow:visible!important;
+ }
+ body.theme-inner #inner-app-view #view-forum #forum-threads-list-container .forum-thread-row::before,
+ body.theme-inner #inner-app-view #view-forum #forum-threads-list-container .forum-thread-row::after{content:none!important}
+ body.theme-inner #inner-app-view #view-forum #forum-threads-list-container .forum-thread-link{
+  padding:20px 2px!important;min-height:110px!important;border:0!important;background:transparent!important;box-shadow:none!important;
+  touch-action:pan-y;overflow:visible!important;-webkit-tap-highlight-color:transparent;
+ }
+ body.theme-inner #inner-app-view #view-forum #forum-threads-list-container .forum-thread-link:active{background:color-mix(in srgb,var(--inner-text-main) 4%,transparent)!important}
+ body.theme-inner #inner-app-view #view-forum #forum-threads-list-container .forum-thread-heading{
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto auto!important;align-items:baseline!important;gap:8px!important;
+ }
+ body.theme-inner #inner-app-view #view-forum #forum-threads-list-container .forum-card-title{
+  display:block!important;grid-column:1!important;grid-row:1!important;min-width:0!important;white-space:nowrap!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;-webkit-line-clamp:unset!important;line-clamp:unset!important;overflow-wrap:normal!important;word-break:normal!important;
+ }
+ body.theme-inner #inner-app-view #view-forum #forum-threads-list-container .forum-thread-category{grid-column:2!important;grid-row:1!important;margin:0!important;white-space:nowrap!important}
+ body.theme-inner #inner-app-view #view-forum #forum-threads-list-container .forum-thread-date{grid-column:3!important;grid-row:1!important;align-self:baseline!important;width:auto!important;text-align:right!important;white-space:nowrap!important}
+ body.theme-inner #inner-app-view #view-forum #forum-threads-list-container :is(.forum-thread-category,.forum-thread-date,.forum-thread-date *,.forum-thread-counts,.forum-thread-counts *){
+  font:400 11px/1.6 var(--type-ui)!important;letter-spacing:0!important;color:var(--inner-text-muted)!important;
+ }
+ body.theme-inner #inner-app-view #view-forum #forum-detail-main-post{
+  padding:18px 2px!important;margin:0!important;border:0!important;border-bottom:1px solid var(--inner-border-soft)!important;
+  background:transparent!important;box-shadow:none!important;
+ }
+ body.theme-inner #inner-app-view #view-forum #forum-detail-replies-panel{
+  padding:18px 2px 0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;
+ }
+ body.theme-inner #inner-app-view #view-forum #forum-detail-replies-list>article,
+ body.theme-inner #inner-app-view #view-forum #forum-detail-replies-list>article[aria-expanded="true"]{
+  padding:18px 0!important;margin:0!important;border:0!important;border-bottom:1px solid var(--inner-border-soft)!important;
+  background:transparent!important;box-shadow:none!important;touch-action:pan-y;
+ }
+ body.theme-inner #inner-app-view #view-forum .forum-reply-entry [data-reply-controls]{gap:8px!important;flex-wrap:wrap!important}
+ body.theme-inner #inner-app-view #view-forum .forum-reply-entry [data-reply-controls] button{
+  min-height:40px!important;padding:8px 10px!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;
+ }
+ body.theme-inner #inner-app-view #view-forum .forum-reply-quote{
+  min-height:44px!important;height:auto!important;max-height:none!important;text-align:left!important;touch-action:pan-y;
+ }
+ body.theme-inner #inner-app-view #view-forum .forum-reply-quote,
+ body.theme-inner #inner-app-view #view-forum .forum-reply-quote :is(b,span){font:400 11px/1.65 var(--type-ui)!important;letter-spacing:0!important}
+ body.theme-inner #inner-app-view #view-forum .forum-reply-quote b{font-weight:600!important}
+ body.theme-inner #inner-app-view #view-forum .forum-reply-quote[aria-expanded="true"]{display:block!important;overflow:visible!important;white-space:normal!important}
+ body.theme-inner #inner-app-view #view-forum .forum-reply-quote[aria-expanded="true"] b{max-width:none!important;overflow:visible!important;white-space:normal!important}
+ body.theme-inner #inner-app-view #view-forum .forum-reply-quote[aria-expanded="true"] span{
+  display:block!important;overflow:visible!important;white-space:pre-wrap!important;text-overflow:clip!important;overflow-wrap:anywhere!important;margin-top:4px!important;
+ }
+ body.theme-inner #inner-app-view #view-forum #forum-detail-reply-form[hidden]{display:none!important}
+ body.theme-inner #inner-app-view #view-forum .forum-reply-home{padding:12px 0}
+ body.theme-inner #inner-app-view #view-forum .forum-reply-home button{min-height:44px;min-width:76px}
+ body.theme-inner #inner-app-view #view-forum #forum-detail-subview{gap:0!important}
+ @media(max-width:650px){
+  body.theme-inner #inner-app-view #view-forum #forum-threads-list-container .forum-thread-link{padding:18px 0!important}
+  body.theme-inner #inner-app-view #view-forum #forum-threads-list-container .forum-card-title{font-size:17px!important;line-height:1.65!important}
+  body.theme-inner #inner-app-view #view-forum #forum-detail-replies-list .forum-reply-body{font-size:14px!important;line-height:1.8!important}
+ }
+}

@@ -28,14 +28,14 @@ function groupBarDialoguePools(pools){
   if(['usualGreetings','containmentUsualGreetings','regular','containmentRegular','containmentRegularNamed'].includes(pool.key))return 'usual';
   if(pool.scope==='water'||['water','repeatWater'].includes(pool.key))return 'water';
   if(/greetings/i.test(pool.key))return 'entry';
-  if(/^(touch|head|arms|ears)|paidTouch|firstPaidTouch/.test(pool.key))return 'touch';
+  if(/^(touch|head|arms|body|ears)|paidTouch|firstPaidTouch/.test(pool.key))return 'touch';
   if(/^(song|containmentSong)/.test(pool.key)||['albumTalk','musicPreference'].includes(pool.key))return 'song';
   if(['cup','containmentCup'].includes(pool.key))return 'cup';
   if(pool.scope==='client')return 'chatter';
   if(drinking.has(pool.key))return 'drinking';
   return 'order';
  }
- const sequence=['activeTalk','smallTalk','greetings.0','greetings.5','greetings.11','greetings.14','greetings.18','greetings.22','containmentGreetings','nightContainmentGreetings','pollutionGreetings','usualGreetings','containmentUsualGreetings','regular','containmentRegular','containmentRegularNamed','purchase','purchaseAlcohol','purchaseCocktail','newDrink','soft','work','coffee','milk','milkNight','energy','containmentPurchase','same','rapidOrder','rapidOrder20','rapidOrderOverEight','water','first','repeatWater','secondToTenth','afterTenth','count','finished','finishedAlcohol','containmentFinished','threeFinished','three','five','ten','repeatNone','repeatRival','rankFirst','bottledBeer','head','headRepeat','headFour','headSix','arms','armsFour','armsSix','firstPaidTouch','paidTouch','song','containmentSong','songNocturne','songAnalog','albumTalk','musicPreference'];
+ const sequence=['activeTalk','smallTalk','greetings.0','greetings.5','greetings.11','greetings.14','greetings.18','greetings.22','containmentGreetings','nightContainmentGreetings','pollutionGreetings','usualGreetings','containmentUsualGreetings','regular','containmentRegular','containmentRegularNamed','purchase','purchaseAlcohol','purchaseCocktail','newDrink','soft','work','coffee','milk','milkNight','energy','containmentPurchase','same','rapidOrder','rapidOrder20','rapidOrderOverEight','water','first','repeatWater','secondToTenth','afterTenth','count','finished','finishedAlcohol','containmentFinished','threeFinished','three','five','ten','repeatNone','repeatRival','rankFirst','bottledBeer','head','headRepeat','headFour','headSix','arms','armsFour','armsSix','body','bodyFour','bodySix','firstPaidTouch','paidTouch','song','containmentSong','songNocturne','songAnalog','albumTalk','musicPreference'];
  const rank=pool=>sequence.includes(pool.key)?sequence.indexOf(pool.key):sequence.length;
  return categories.map(([id,label])=>({id,label,
   audiences:[['general','员工台词'],['containment','收容物相关台词']].map(([audienceId,audienceLabel])=>({id:audienceId,label:audienceLabel,

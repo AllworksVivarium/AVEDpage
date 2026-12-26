@@ -109,7 +109,7 @@ body.dark-mode .bar-room .bar-bubble[data-containment=true]{color:#ff2020}
 .bar-chat-form select:focus-visible{outline:2px solid var(--bar-gold);outline-offset:2px}
 .bar-chat-form textarea{display:block;resize:none;width:100%;min-width:0;height:40px;max-height:76px;background:#181c17;border:1px solid #62674f;padding:9px 10px;font-size:14px;color:#e0e3d3;line-height:20px;border-radius:0}
 .bar-chat-form textarea::placeholder{color:#808575}.bar-chat-form button{font-size:12px;background:#424a36;border-color:#697554;min-width:58px}
-.bar-feedback{grid-column:1/-1;margin:0;font-size:10px;color:#c9bb94;min-height:14px}
+.bar-room>.bar-feedback{position:absolute;z-index:20;top:72px;right:12px;max-width:calc(100% - 24px);margin:0;padding:8px 12px;border:1px solid var(--bar-line);background:#211b20;color:var(--bar-paper);font:12px/1.6 var(--type-ui,sans-serif);overflow-wrap:anywhere;pointer-events:none;box-shadow:0 4px 14px #0005}
 .bar-menu-dialog{position:fixed;inset:0;margin:auto;background:#252820;color:var(--bar-paper);border:1px solid #ac9770;padding:0;width:min(680px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:84dvh;overflow:auto;z-index:10;box-shadow:8px 8px 0 #0004}
 .bar-menu-dialog::backdrop{background:#000a}.bar-menu-dialog>header{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;background:#2d3227;border-bottom:1px solid #76684c}
 .bar-menu-dialog h2{margin:0;font-size:16px;font-weight:500}.bar-menu-dialog header small{display:block;font:9px monospace;color:#a7a68e;margin-top:4px;letter-spacing:.12em}.bar-menu-intro{padding:10px 14px;margin:0;font-size:11px;line-height:1.7;color:#b9b69e;border-bottom:1px solid #4d503f}
@@ -158,3 +158,9 @@ body dialog.bar-discipline-notice>.bar-discipline-heading span,body dialog.bar-d
 body dialog.bar-discipline-notice>.bar-discipline-name{margin:24px 28px 10px!important;padding:0!important;font-size:15px!important;font-weight:700;line-height:1.6!important}
 body dialog.bar-discipline-notice>.bar-discipline-body{margin:0 28px!important;padding:0!important;font-size:13px!important;line-height:1.85!important;white-space:pre-line!important;min-height:85px}
 body dialog.bar-discipline-notice>.bar-discipline-signature{margin:18px 28px 24px!important;padding:0!important;text-align:right;font-size:15px!important;font-weight:700}
+
+/* Follow the visible viewport when a mobile keyboard resizes the browser. */
+.bar-room{top:var(--bar-visible-top,0);bottom:auto;height:var(--bar-visible-height,100dvh)}
+.bar-room.bar-keyboard-open{grid-template-rows:auto minmax(100px,26%) minmax(0,1fr)}
+.bar-room.bar-keyboard-open .bar-chat-form{padding-bottom:8px}
+@media(pointer:coarse){.bar-room .bar-chat-form textarea{font-size:16px}}
