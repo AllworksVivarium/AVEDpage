@@ -39,15 +39,7 @@ body.effects-off .bar-stage .bar-npc.bar-npc-touched,body.effects-off .bar-portr
 .bar-room[data-bartender=waer]{--bar-portrait-left:57%;--bar-portrait-top:0%;--bar-portrait-height:86%}
 .bar-room[data-bartender=duyi]{--bar-portrait-left:58%;--bar-portrait-top:1%;--bar-portrait-height:78%}
 .bar-room[data-bartender=afulei]{--bar-portrait-left:58%;--bar-portrait-top:15%;--bar-portrait-height:71%}
-/* Handheld framing includes short landscape screens. Visible Afulei / Duyi height
-   is approximately 165 / 180 after PNG headroom; their art scales with the scene. */
-@media(max-width:699px),(max-width:1023px) and (max-height:500px){
- .bar-room{--bar-portrait-top:4%;--bar-portrait-height:84%}
- .bar-room[data-bartender=jiang-zhengyi]{--bar-portrait-top:4%;--bar-portrait-height:84%}
- .bar-room[data-bartender=waer]{--bar-portrait-top:-.8%;--bar-portrait-height:88%}
- .bar-room[data-bartender=duyi]{--bar-portrait-left:59%;--bar-portrait-top:1%;--bar-portrait-height:78%}
- .bar-room[data-bartender=afulei]{--bar-portrait-height:64%;--bar-portrait-top:calc(91% - var(--bar-portrait-height))}
-}
+@media(max-width:699px){.bar-room{--bar-portrait-top:4%;--bar-portrait-height:84%}.bar-room[data-bartender=jiang-zhengyi]{--bar-portrait-top:4%;--bar-portrait-height:84%}.bar-room[data-bartender=waer]{--bar-portrait-top:-.8%;--bar-portrait-height:88%}.bar-room[data-bartender=duyi]{--bar-portrait-left:59%;--bar-portrait-top:1%;--bar-portrait-height:78%}.bar-room[data-bartender=afulei]{--bar-portrait-top:14.3%;--bar-portrait-height:73.7%}}
 .bar-room .bar-portrait-zone,.bar-room .bar-portrait-zone:hover{position:absolute;z-index:4;border:0;background:transparent;box-shadow:none;padding:0;min-height:0;cursor:pointer;touch-action:manipulation}
 .bar-portrait-zone:focus-visible{outline:2px solid #ded8c4;outline-offset:2px}
 .bar-scene:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 60px #0005;pointer-events:none;z-index:4}
