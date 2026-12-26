@@ -4,7 +4,7 @@
   '医疗部':{code:'MED',en:'MEDICAL DIVISION',images:['medical'],desc:'医疗部负责为全体人员提供全面的医疗服务，承担伤病人员的救治，处理可能存在的精神污染，并为外勤任务提供必要的医疗保障。'},
   '武装部':{code:'ARM',en:'ARMED DIVISION',images:['armed-dark','armed-light'],desc:'武装部负责管理公司内部的武器，维护各类武器装备的状态以满足外勤行动需求，并及时记录装备领用相关情况。'},
   '科研部':{code:'RES',en:'RESEARCH DIVISION',images:['research'],desc:'科研部负责收容物及异常现象的理论研究，对相关异常特性进行实验与分析，为其她部门提供技术支持。'},
-  '收容部':{code:'CON',en:'CONTAINMENT DIVISION',images:[],desc:'收容部负责执行针对异常体的外勤任务，进行现场调查与初步评估收容，并对公司内收容物进行状态监测与风险管理。'},
+  '收容部':{code:'CON',en:'CONTAINMENT DIVISION',images:['containment-headset','containment-helmet'],desc:'收容部负责执行针对异常体的外勤任务，进行现场调查与初步评估收容，并对公司内收容物进行状态监测与风险管理。'},
   '后勤部':{code:'LOG',en:'LOGISTICS DIVISION',images:['suit'],desc:'后勤部负责保障公司日常运行，对基础设施进行维护修缮，管理调配日常所需物资，并提供最为重要的餐饮服务。'}
  };
  const focus={'收容部':'外勤调查 初步评估 现场收容 状态监测 风险管理','武装部':'武器管理 装备维护 外勤保障 领用登记','医疗部':'人员诊疗 伤病救治 精神污染处理 外勤医疗保障','科研部':'理论研究 异常实验 特性分析 技术支持','后勤部':'日常保障 设施修缮 物资调配 餐饮服务'};
@@ -13,7 +13,7 @@
  const descriptionsEnglish={'收容部':'Conducts field investigations and preliminary assessment and containment of anomalous entities, then monitors contained entities and manages their risks.','武装部':'Manages company weapons, maintains equipment for field operations, and records equipment issuance.','医疗部':'Provides comprehensive medical care, treats injuries and illness, addresses possible mental contamination, and supports field missions.','科研部':'Studies contained entities and anomalous phenomena, analyzes their properties through experiments, and provides technical support to other departments.','后勤部':'Maintains daily operations and infrastructure, allocates supplies, and provides essential catering services.'};
  const summaries={'收容部':'异常体外勤调查、初步收容与状态监测。','武装部':'武器装备管理、维护与领用登记。','医疗部':'人员医疗、精神污染处理与外勤保障。','科研部':'收容物及异常现象研究与技术支持。','后勤部':'日常运行、设施物资与餐饮服务。'};
  // The frame crops only the preview; opening an image always uses the original.
- const frames={'medical':[56.5,'#b4baba'],'armed-dark':[55.3,'#b6b7b9'],'armed-light':[54.8,'#b6b7b9'],'research':[50.1,'#b5b5b5'],'suit':[54.7,'#c0c0c2'],'coat':[54.5,'#c0c0c2']};
+ const frames={'containment-headset':[55,'#c2c2c2'],'containment-helmet':[55,'#c2c2c2'],'medical':[56.5,'#b4baba'],'armed-dark':[55.3,'#b6b7b9'],'armed-light':[54.8,'#b6b7b9'],'research':[50.1,'#b5b5b5'],'suit':[54.7,'#c0c0c2'],'coat':[54.5,'#c0c0c2']};
  let host,options,view='department',lastKey='',uniform=0,previousDepartment='',dialog,sort='default';
  const sorts=[['default','默认顺序'],['name-asc','姓名 拼音正序'],['name-desc','姓名 拼音倒序'],['stroke','姓名 笔画顺序']];
  const pinyin=new Intl.Collator('zh-CN-u-co-pinyin',{numeric:true,sensitivity:'base'}),stroke=new Intl.Collator('zh-CN-u-co-stroke',{numeric:true,sensitivity:'base'});
@@ -24,7 +24,7 @@
   return items.filter(person=>filter==='*'||(filter==='公司直属'? !order.includes(person.department):person.department===filter)).sort((a,b)=>(sort==='default'?Number(direct(b))-Number(direct(a)):0)||direction*compare.compare(name(a),name(b))||pinyin.compare(String(a.id??''),String(b.id??'')));
  }
  const cards={'医疗部':'card-medical','武装部':'card-armed','科研部':'card-research','收容部':'card-containment','后勤部':'card-general'};
- const art=name=>name==='card-containment'?'/assets/department-cards/card-containment.91f0da994b01.jpeg':Object.values(cards).includes(name)?'/assets/department-cards/'+name+'.png':'/assets/uniforms/'+name+(['medical','armed-dark','armed-light','suit'].includes(name)?'-clean.webp':'.jpeg');
+ const art=name=>name==='card-containment'?'/assets/department-cards/card-containment.91f0da994b01.jpeg':Object.values(cards).includes(name)?'/assets/department-cards/'+name+'.png':'/assets/uniforms/'+name+(['medical','armed-dark','armed-light','suit','containment-headset','containment-helmet'].includes(name)?'-clean.webp':'.jpeg');
  const frame=name=>'--uniform-center:'+frames[name][0]+'%;--uniform-bg:'+frames[name][1];
  function image(name,label){return '<button type="button" class="division-image" style="'+frame(name)+'" data-division-image="'+name+'" aria-label="放大查看'+label+'"><img src="'+art(name)+'" alt="'+label+'" loading="lazy"><span>查看图版 ↗</span></button>';}
  function watchImage(img){
