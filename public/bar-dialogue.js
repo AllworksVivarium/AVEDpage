@@ -241,6 +241,32 @@ const bartenderProfiles={
   }
  };
 
+// OnE reuses Afulei's trigger structure, with independent empty dialogue pools.
+const emptyDialogue=value=>typeof value==='function'?()=>[]:Array.isArray(value)?[]:value&&typeof value==='object'?Object.fromEntries(Object.entries(value).map(([key,item])=>[key,emptyDialogue(item)])):value;
+dialogueProfiles.one=emptyDialogue(dialogueProfiles.afulei);
+dialogueProfiles.one.usualGreetings=()=>[];
+dialogueProfiles.one.greetings=dialogueProfiles.afulei.greetings.map(({from,to})=>({from,to,lines:[]}));
+bartenderProfiles.one={...bartenderProfiles.afulei,id:'one',name:'OnE',image:'/assets/bar/one.png',lines:emptyDialogue(bartenderProfiles.afulei.lines)};
+keptDrinkLines.one=emptyDialogue(keptDrinkLines.afulei);
+dialogueProfiles.one.firstAppearance=['如果你是来找部长的，现在可以走了。','部长今天不会过来。'];
+dialogueProfiles.one.activeTalk=[
+ '你刚才是在跟我说话？我在想部长今晚大概不会回办公室。',
+ '冰柜里刚补了部长习惯的冰美式和低度清酒。',
+ '每天给一个人带她惯喝的饮品、替她处理掉所有琐碎的麻烦，持续多久，她才会产生好感？',
+ '当你发现自己完全无法理解喜欢的人、也没办法左右她的想法时，是怎么压住想把一切都毁掉的冲动的？嗯？当然会有这种想法吧。',
+ '如果对方明确说过“不需要”，但你又不想离开她身边，一般会用什么理由，才能不让人反感又顺理成章地留下来？',
+ '今天还愿意听你说话，明天就能像从未认识过一样绕开你，而且根本不需要理由。人可以这么轻易就把一段关系清零吗？',
+ '只要对某件事产生了“偏爱”，就必然要承受随之而来的焦灼与痛苦。难道不是这样吗？为什么有的人好像把这些全当成了多余的负担，随手就能丢掉？',
+ '刀刃切开皮肉时是有清晰阻力的，先是鲜血，而后是肌肉和筋膜。可切在水面上，连一点着力点都没有，什么痕迹都不会留。',
+ '身体不应该出现任何无意义的损耗。但有一种痛很奇怪，让胃部绞得发紧、让呼吸失序，却让神经末梢却兴奋得近乎战栗。毕竟那一刻，她正实实在在地占据着我。'
+];
+dialogueProfiles.one.smallTalk=[...dialogueProfiles.one.activeTalk,'部长不喜欢应付麻烦。帮她把麻烦的工作清掉，她总该满意吧。','杯子擦完了。……部长平时总把器具随手放。'];
+dialogueProfiles.one.activeTalk=[dialogueProfiles.one.activeTalk[0]];
+bartenderProfiles.one.lines.purchase=()=>['你的。'];
+bartenderProfiles.one.lines.purchaseAlcohol=['你的酒。'];
+bartenderProfiles.one.lines.coffee=['合理的选择。部长也常喝这个，和我一样。'];
+bartenderProfiles.one.lines.energy=['糖分会导致血糖剧烈波动，影响判断力。不过部长很喜欢喝这种。'];
+
 // Reserve editor-only profiles; these do not join the player roster or shifts.
 for(const id of ['bicuillute','guanjue']){
  dialogueProfiles[id]={greetings:jiangGreetings.map(({from,to})=>({from,to,lines:[]})),usualGreetings:()=>[],smallTalk:[],head:[],arms:[],conditionalTalk:[]};
@@ -270,7 +296,7 @@ for(const lines of Object.values(keptDrinkLines)){lines.real??=[];lines.anonymou
 const conditions={crowd:'场上至少四人',alcohol:'持有尚未喝完的酒精饮品',holding:'当前饮品一口未喝且放置至少两分钟',containmentPresent:'场上有收容身份',employeeWithContainmentPresent:'自己为员工且场上有收容身份',selfContainment:'自己为收容身份',rank5000:'自己酒量榜累计酒精量超过 5000 ml',rank10000:'自己酒量榜累计酒精量超过 10000 ml'};
 const redConditions=new Set(['containmentPresent','employeeWithContainmentPresent','selfContainment']);
 const defaults={client:dialogueProfiles,kept:keptDrinkLines,server:bartenderProfiles,duyi:duyiLines,water:duyiWaterLines};
-const names={'jiang-zhengyi':'蔣正一',waer:'德兰·瓦尔',afulei:'阿芙蕾',duyi:'独一',bicuillute:'碧翠鲁特',guanjue:'观觉'};
+const names={'jiang-zhengyi':'蔣正一',waer:'德兰·瓦尔',afulei:'阿芙蕾',duyi:'独一',bicuillute:'碧翠鲁特',guanjue:'观觉',one:'OnE'};
 const placeholders=[
  {token:'{偏好乐曲名}',description:'最近五天判定出的个人偏好单曲；没有时用“这首歌”。',fallback:'这首歌'},
  {token:'{真名}',description:'当前玩家真名；未填写时用“客人”。',fallback:'客人'},
@@ -314,7 +340,7 @@ function descriptors(){
 }
 const catalog=descriptors(),byId=new Map(catalog.map(item=>[item.id,item]));
 function entries(npc,scope,key,getOverrides){const id=poolId(npc,scope,key);return getOverrides()[id]??byId.get(id)?.lines??[];}
-function triggerDefault(id){return ['duyi/server/newDrink','duyi/server/bottledBeer','duyi/server/finished'].includes(id)?1/3:1;}
+function triggerDefault(id){if(id==='one/client/activeTalk')return 0.1;if(id==='one/client/smallTalk')return 0.25;if(/^one\/server\/(purchase|purchaseAlcohol|coffee|energy)$/.test(id))return 1/2;return ['duyi/server/newDrink','duyi/server/bottledBeer','duyi/server/finished'].includes(id)?1/3:1;}
 function createTriggerRolls(getSettings,random=Math.random){
  let decisions=new Map(),seen=new Set(),orderRoots=new Map();
  const config=id=>{const value=getSettings()[id];return typeof value==='number'?{probability:value,enabled:true}:{probability:value?.probability??triggerDefault(id),enabled:value?.enabled!==false};};
@@ -384,8 +410,8 @@ function poolRelation({npc,scope,key,label=key}){
   }else if(key==='containmentGreetings')set(npc==='jiang-zhengyi'?'replace':'weighted','收容进门问候池',[greeting],npc==='jiang-zhengyi'?'收容身份使用本池替换员工问候。':'与当前时段进门问候分开抽取，保留收容分支原有2/3权重。');
   else if(key==='finished')set('base','饮用完成池');
   else if(['repeatNone','repeatRival'].includes(key))set('append',label+'追加池',[finished]);
-  else if(key==='containmentFinished')set(['waer','afulei'].includes(npc)?'append':'replace','收容饮用完成池',[finished]);
-  else if(key==='finishedAlcohol')set(npc==='afulei'?'append':'replace','酒精饮用完成池',[finished]);
+  else if(key==='containmentFinished')set(['waer','afulei','one'].includes(npc)?'append':'replace','收容饮用完成池',[finished]);
+  else if(key==='finishedAlcohol')set(['afulei','one'].includes(npc)?'append':'replace','酒精饮用完成池',[finished]);
   else if(['threeFinished','three','five','ten','rankFirst','bottledBeer'].includes(key))set('replace',label+'池',[finished],'替换本次饮用反馈；酒量榜登顶等后续分支仍可能覆盖本次反馈。');
   else if(key==='song')set('base','普通点歌反馈池');
   else if(['songNocturne','songAnalog'].includes(key))set('append',label+'追加池',[song]);
@@ -398,11 +424,17 @@ function poolRelation({npc,scope,key,label=key}){
   else if(key==='rapidOrderOverEight'||key==='rapidOrder'&&npc==='duyi')set('replace',label+'池',[order]);
   else if(['purchaseAlcohol','purchaseCocktail','newDrink','work','coffee','milk','milkNight','energy','soft','same','rapidOrder','rapidOrder20','containmentPurchase','containmentRegularNamed'].includes(key))set('append',label+'追加池',[npc==='duyi'?ref('server','purchase','普通点单池'):order],key==='milkNight'?'仅在原味牛奶分支中追加；与牛奶相关候选共同抽取。':'');
  }
+ if(npc==='one'){
+  if(scope==='client'&&key==='firstAppearance')set('independent','首次出现',[],'本次停留首次看到OnE时抽取；切走再切回不重播。');
+  if(scope==='client'&&key==='activeTalk')set('base','主动搭话池',[],'玩家主动搭话时只抽取本池，默认10%概率回应；搭话冷却30秒，不重置自然闲聊计时。');
+  if(scope==='server'&&['purchase','purchaseAlcohol','coffee','energy'].includes(key))set('independent',({purchase:'点任意饮料',purchaseAlcohol:'点酒',coffee:'点黑咖啡',energy:'点能量饮料'})[key],[],'黑咖啡、能量饮料、酒类优先于通用点单；只判定对应池，不触发时保持沉默。');
+ }
  const used={
   'jiang-zhengyi':new Set(['purchase','water','repeatWater','regular','containmentRegular','same','rapidOrder','rapidOrder20','soft','energy','milk','coffee','song','containmentSong','containmentGreetings','cup','containmentCup','finished','containmentFinished','threeFinished','touchFirst','touchRepeat','touchMany']),
   waer:new Set(['purchase','water','repeatWater','regular','containmentRegular','containmentRegularNamed','containmentPurchase','milk','soft','rapidOrder','rapidOrder20','finished','finishedAlcohol','containmentFinished','threeFinished','rankFirst','song','songAnalog','songNocturne','containmentGreetings','cup']),
   afulei:new Set(['purchase','song','water','repeatWater','regular','containmentRegular','containmentPurchase','coffee','milk','soft','same','rapidOrderOverEight','finished','finishedAlcohol','containmentFinished','songAnalog','containmentSong','containmentGreetings','cup'])
  };
+ used.one=new Set([...used.afulei,'purchaseAlcohol','energy']);
  if(scope==='server'&&used[npc]&&!used[npc].has(key))set('unused',name.replace(names[npc]+'·',''),[],'当前角色的运行分支未使用此池。保留已有台词与设置，不参与抽取。');
  if(scope==='client'&&npc==='jiang-zhengyi'&&['head','arms','body'].includes(key))set('unused',name.replace(names[npc]+'·',''),[],'蔣正一使用服务端累计触碰专属池，此部位池当前不参与抽取。');
  const relation={base:'条件池',append:'追加',replace:'替换',independent:'独立触发',weighted:'加权分支',unused:'当前未使用'}[type];

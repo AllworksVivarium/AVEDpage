@@ -9,6 +9,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
  document.body.append(root);
  const portraitZones=['body','head','arms-left','arms-right','ears-left','ears-right'].map(zoneId=>{const part=zoneId.startsWith('ears-')?'ears':zoneId.startsWith('arms-')?'arms':zoneId,button=document.createElement('button');button.type='button';button.className='bar-portrait-zone';button.dataset.portraitPart=part;button.dataset.portraitZone=zoneId;button.setAttribute('aria-label',part==='head'?'摸摸德兰·瓦尔的头':part==='arms'?'碰一下德兰·瓦尔的胳膊':'碰一下德兰·瓦尔');root.querySelector('.bar-scene').append(button);button.hidden=true;return button;});
  const $=selector=>root.querySelector(selector),menu=$('.bar-menu-dialog'),log=$('[data-bar-log]'),messages=$('[data-bar-messages]'),feedback=$('[data-bar-feedback]');
+ let oneAppearanceShown=false;
  let open=false,version=0,source=null,snapshot=null,drinks=[],activeGroup=null,returnHash='#/profile',welcomeTimer=0,giftTimer=0,bubbleTimer=0,chatterTimer=0,pendingChatter=false,jiangNoticeAt=null,olderBusy=false,nextBefore=null,paginationStarted=false,selection=null,buying=false,pendingOrder=null,chatBusy=false,layout='',duyiBigCup=false,welcomeShown=false,welcomeFinished=false,lastAlbumTrack=null,currentMusicTrack=null;
  let talkReadyAt=0,talkTimer=0;
  const interactionStats=window.AVEDBarStats?.({api,getUser});
@@ -95,7 +96,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
   if(!chosen)return;const line=keptDrinkSpeech(chosen);if(!line)return;
   pendingKeptLines.push({id:chosen.id,line});showPendingKeptDrink();
  }
- function localGreeting(){triggerRolls.begin();const dialogue=dialogueProfiles[snapshot?.npc.id];if(!dialogue)return '';const hour=new Date().getHours(),usual=snapshot?.regularDrink,timeLines=dialogue.greetings.find(slot=>hour>=slot.from&&hour<slot.to)?.lines||[];if(!snapshot.selfIsContainment&&window.AVEDContamination?.enabled?.()&&dialogue.pollutionGreetings?.length){const text=pickLine(dialogue.pollutionGreetings,lastGreeting);lastGreeting=text;return {text,containment:true};}let special=snapshot.selfIsContainment?serverDialogue[snapshot.npc.id]?.lines.containmentGreetings||[]:[];if(snapshot.selfIsContainment&&snapshot.npc.shiftId==='night'&&dialogue.nightContainmentGreetings)special=[...special,...dialogue.nightContainmentGreetings];if(snapshot.selfIsContainment&&usual&&dialogue.containmentUsualGreetings)special=[...special,...dialogue.containmentUsualGreetings(usual.name)];const ordinary=[...timeLines,...(usual?dialogue.usualGreetings(usual.name):[])],speech=pickSpeech(ordinary,special,lastGreeting,{exclusive:snapshot.npc.id==='jiang-zhengyi'});lastGreeting=speech.text;return speech;}
+ function localGreeting(){triggerRolls.begin();if(snapshot?.npc.id==='one'){if(oneAppearanceShown)return '';oneAppearanceShown=true;return pickLine(dialogueProfiles.one.firstAppearance,lastGreeting);}const dialogue=dialogueProfiles[snapshot?.npc.id];if(!dialogue)return '';const hour=new Date().getHours(),usual=snapshot?.regularDrink,timeLines=dialogue.greetings.find(slot=>hour>=slot.from&&hour<slot.to)?.lines||[];if(!snapshot.selfIsContainment&&window.AVEDContamination?.enabled?.()&&dialogue.pollutionGreetings?.length){const text=pickLine(dialogue.pollutionGreetings,lastGreeting);lastGreeting=text;return {text,containment:true};}let special=snapshot.selfIsContainment?serverDialogue[snapshot.npc.id]?.lines.containmentGreetings||[]:[];if(snapshot.selfIsContainment&&snapshot.npc.shiftId==='night'&&dialogue.nightContainmentGreetings)special=[...special,...dialogue.nightContainmentGreetings];if(snapshot.selfIsContainment&&usual&&dialogue.containmentUsualGreetings)special=[...special,...dialogue.containmentUsualGreetings(usual.name)];const ordinary=[...timeLines,...(usual?dialogue.usualGreetings(usual.name):[])],speech=pickSpeech(ordinary,special,lastGreeting,{exclusive:snapshot.npc.id==='jiang-zhengyi'});lastGreeting=speech.text;return speech;}
  function chooseChatter({active=[],ordinary=[],special=[]}){
   const npc=snapshot?.npc.id,recent=chatterHistory.get(npc)||[];
   active=[...new Set(active)];ordinary=[...new Set(ordinary)].filter(text=>!active.includes(text));special=[...new Set(special)].filter(text=>!active.includes(text));
@@ -113,7 +114,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
   const currentDrink=drinks.find(drink=>drink.id===snapshot?.myDrink?.drinkId);
   const rankedMl=Number(snapshot?.leaderboard?.items?.find(item=>item.employeeId===snapshot?.selfId)?.totalMl)||0;
   const conditions={crowd:(snapshot?.onlineCount||0)>=4,alcohol:(snapshot?.myDrink?.remainingMl||0)>0&&Number(currentDrink?.serving?.strength)>0,holding:!!snapshot?.myDrink&&snapshot.myDrink.remainingMl>0&&snapshot.myDrink.sipsTaken===0&&Date.now()-Date.parse(snapshot.myDrink.createdAt)>=120000,containmentPresent:!!snapshot?.guests?.some(guest=>guest.isContainment),employeeWithContainmentPresent:!snapshot?.selfIsContainment&&!!snapshot?.guests?.some(guest=>guest.isContainment),selfContainment:!!snapshot?.selfIsContainment,rank5000:rankedMl>5000,rank10000:rankedMl>10000};
-  const conditional=dialogue.conditionalTalk.filter(item=>conditions[item.when]),ordinary=[...dialogue.smallTalk,...(snapshot?.preferredMusic?dialogue.musicPreference:[]),...conditional.filter(item=>!item.red).map(item=>item.line),...(dialogue.albumTalk&&currentMusicTrack?.album==='Analog Ambience'?dialogue.albumTalk:[])],baseSpecial=snapshot?.npc.id==='afulei'&&conditions.containmentPresent?dialogue.containmentTalk:[],special=[...baseSpecial,...conditional.filter(item=>item.red).map(item=>item.line)];
+  const conditional=dialogue.conditionalTalk.filter(item=>conditions[item.when]),ordinary=[...dialogue.smallTalk,...(snapshot?.preferredMusic?dialogue.musicPreference:[]),...conditional.filter(item=>!item.red).map(item=>item.line),...(dialogue.albumTalk&&currentMusicTrack?.album==='Analog Ambience'?dialogue.albumTalk:[])],baseSpecial=['afulei','one'].includes(snapshot?.npc.id)&&conditions.containmentPresent?dialogue.containmentTalk:[],special=[...baseSpecial,...conditional.filter(item=>item.red).map(item=>item.line)];
   return {ordinary,special};
  }
  function greetWhenReady(visit){if(!open||version!==visit)return;if(document.querySelector('dialog[open]')||(snapshot?.npc.image&&portraitPending)){welcomeTimer=setTimeout(()=>greetWhenReady(visit),400);return;}const greetingDuration=bubble(localGreeting(),3500);welcomeShown=true;paintTalkButton();giftTimer=setTimeout(()=>{if(!open||version!==visit)return;welcomeFinished=true;checkKeptDrinks(true);},greetingDuration||0);}
@@ -124,7 +125,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
   if(!scene.width||!figure.width)return;
   const leftSpace=Math.max(0,figure.left-scene.left-edge-gap),rightSpace=Math.max(0,scene.right-figure.right-edge-gap);
   const side=leftSpace>=rightSpace?'left':'right',space=Math.max(leftSpace,rightSpace);
-  const longLines=['waer','afulei','duyi'].includes(snapshot?.npc.id);
+  const longLines=['waer','afulei','one','duyi'].includes(snapshot?.npc.id);
   const width=Math.min(Math.max(96,Math.min(longLines?260:210,scene.width*(longLines ? 0.4 : 0.28))),Math.max(76,space));
   box.dataset.side=side;box.style.width=width+'px';
   box.style.left=Math.max(edge,Math.min(scene.width-edge-width,(side==='left'?figure.left-scene.left-width-gap:figure.right-scene.left+gap)))+'px';
@@ -147,14 +148,14 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
  }
  function activeTalkSpeech(){
   const pools=chatterPools(),active=dialogueProfiles[snapshot?.npc.id]?.activeTalk||[];
-  return chooseChatter({...pools,active});
+  return snapshot?.npc.id==='one'?chooseChatter({active}):chooseChatter({...pools,active});
  }
  function talkToBartender(){
   if(!open||!snapshot?.npc||snapshot.npc.id==='none'||!welcomeShown||menu.open||document.hidden||Date.now()<talkReadyAt||!$('[data-bar-bubble]').hidden)return;
   interactionStats?.talk();
   const visibleFor=bubble(activeTalkSpeech(),4500);
-  talkReadyAt=Date.now()+visibleFor+3000;
-  pendingChatter=false;scheduleChatter();paintTalkButton();
+  talkReadyAt=Date.now()+visibleFor+(snapshot?.npc.id==='one'?30000:3000);
+  if(snapshot?.npc.id!=='one'){pendingChatter=false;scheduleChatter();}paintTalkButton();
  }
  $('[data-bar-talk]').onclick=talkToBartender;
  function showPendingChatter(){if(showPendingKeptDrink())return;if(!pendingChatter||!open||document.hidden||menu.open||!snapshot?.npc||snapshot.npc.id==='none'||!$('[data-bar-bubble]').hidden)return;pendingChatter=false;bubble(localChatter(),4500);}
@@ -270,7 +271,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
  async function enter({fromRoute=false}={}){
   if(open||!getUser())return;window.AVEDBarClink?.({warmup:true});window.AVEDBarInviteSound?.(true);identity.value=stored('aved_bar_identity_'+getUser().id,'anonymous')==='real'?'real':'anonymous';open=true;interactionStats?.start();const visit=++version,owner=getUser().id;window.AVEDBarSipSound?.(true);if(!fromRoute){returnHash=location.hash||'#/profile';history.pushState({...history.state,avedBar:true},'','#/bar');window.dispatchEvent(new Event('aved-bar-change'));}else returnHash='#/profile';
   root.hidden=false;syncBarViewport();document.body.classList.add('bar-room-open');document.documentElement.classList.add('bar-room-root-open');document.querySelector('#inner-app-view').inert=true;root.querySelector('[data-bar-exit]').focus();
-  messageStore.clear();messages.dataset.key='';nextBefore=null;paginationStarted=false;layout='';duyiBigCup=false;welcomeShown=false;welcomeFinished=false;pendingChatter=false;announcedKeptIds.clear();pendingKeptLines.length=0;jiangNoticeAt=null;lastAlbumTrack=null;currentMusicTrack=null;snapshot=null;paintedBalance=null;touchFeedback=window.AVEDBarTouchFeedback.create({api,active:()=>open&&version===visit,authorized:()=>getUser()?.id===owner,onBalance:paintBalance,onLine:data=>{if(data.bartenderLine)bubble(data.bartenderLine,5000);if(data.bartenderNotice)jiangNoticeAt??=new Date();},onCharge:(item,amount)=>showChargeEffect(item.scene,item.point,item.x,item.y,amount),onError:message=>tell(message)});prepareChargeSound();$('[data-bar-glasses]').replaceChildren();tell('');$('[data-bar-menu]').disabled=true;clearBubble();paintMusic();
+  oneAppearanceShown=false;messageStore.clear();messages.dataset.key='';nextBefore=null;paginationStarted=false;layout='';duyiBigCup=false;welcomeShown=false;welcomeFinished=false;pendingChatter=false;announcedKeptIds.clear();pendingKeptLines.length=0;jiangNoticeAt=null;lastAlbumTrack=null;currentMusicTrack=null;snapshot=null;paintedBalance=null;touchFeedback=window.AVEDBarTouchFeedback.create({api,active:()=>open&&version===visit,authorized:()=>getUser()?.id===owner,onBalance:paintBalance,onLine:data=>{if(data.bartenderLine)bubble(data.bartenderLine,5000);if(data.bartenderNotice)jiangNoticeAt??=new Date();},onCharge:(item,amount)=>showChargeEffect(item.scene,item.point,item.x,item.y,amount),onError:message=>tell(message)});prepareChargeSound();$('[data-bar-glasses]').replaceChildren();tell('');$('[data-bar-menu]').disabled=true;clearBubble();paintMusic();
   try{
    const data=await api('/api/player/bar/enter',{method:'POST',body:{}});if(!open||version!==visit)return;drinks=data.menu;renderMenu();receive(data,{initial:true});if(!muted)music.play().catch(()=>{muted=true;paintMusic();});
    source=new EventSource('/api/player/bar/events');source.addEventListener('bar',event=>{if(!open||version!==visit)return;try{receive(JSON.parse(event.data));}catch{}});source.onerror=()=>{if(version===visit){tell('连接中断，正在重试。');$('[data-bar-online]').textContent='— 人在座';api('/api/me',{retries:0}).catch(error=>{if(error.status===401&&version===visit){leave();window.AVEDFeedback.alert('接入已失效，请重新登录。');}});}};
@@ -289,7 +290,7 @@ window.AVEDBar=function({api,esc,getUser,onBalance,onExit}){
  let switchingBartender=false;
  $('[data-bar-switch]').onclick=async()=>{
   if(switchingBartender||!snapshot)return;
-  const options=snapshot.bartenderOptions||[],index=options.findIndex(item=>item.id===snapshot.npc.id),next=options[(index+1)%options.length];if(!next||next.id===snapshot.npc.id)return;
+  const options=snapshot.bartenderOptions||[],index=options.findIndex(item=>item.id===(snapshot.npc.id==='one'?'afulei':snapshot.npc.id)),next=options[(index+1)%options.length];if(!next||next.id===snapshot.npc.id)return;
   const visit=version,button=$('[data-bar-switch]');switchingBartender=true;button.disabled=true;clearTimeout(welcomeTimer);
   try{const data=await api('/api/player/bar/bartender',{method:'POST',body:{bartenderId:next.id}});if(open&&visit===version){receive(data);bubble(localGreeting(),5000);}}
   catch(error){if(open&&visit===version)tell(error.message);}finally{switchingBartender=false;button.disabled=false;}
