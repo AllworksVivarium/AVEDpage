@@ -190,7 +190,7 @@ export function installPlayerService({rankingIdentity=row=>row,db,send,readBody,
     const aggregateLeverage=plan.nextMargin?plan.nextNotional/plan.nextMargin:0;
     db.prepare('INSERT INTO stock_holdings(employee_id,code,quantity,cost_basis,position_notional,margin_used,realized_pnl,leverage,stop_loss,take_profit) VALUES(?,?,?,?,?,?,?,?,NULL,NULL) ON CONFLICT(employee_id,code) DO UPDATE SET quantity=excluded.quantity,cost_basis=excluded.cost_basis,position_notional=excluded.position_notional,margin_used=excluded.margin_used,realized_pnl=excluded.realized_pnl,leverage=excluded.leverage,stop_loss=NULL,take_profit=NULL').run(id,stock.code,plan.next,plan.nextMargin,plan.nextNotional,plan.nextMargin,nextRealized,aggregateLeverage);
     db.prepare('INSERT INTO stock_trades(employee_id,code,action,quantity,price,amount,leverage,holding_before,holding_after,cost_before,cost_after,realized_pnl_change,balance_after,intent,position_side,close_reason,fee,net_pnl) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id,stock.code,delta>0?'buy':'sell',Math.abs(delta),stock.price,amount,actualLeverage,plan.held,plan.next,position?.cost_basis||0,plan.nextMargin,realized,balanceFor(id),plan.closeQuantity?(plan.openQuantity?'mixed':'close'):'open',plan.openQuantity?(delta>0?'long':'short'):(delta>0?'short':'long'),plan.closeQuantity?reason:'',fee,netPnl);
-    marketService.trade(stock.code,delta,stock.price);
+    marketService.trade(stock.code,delta,stock.price,plan.openMargin+Math.min(plan.closeMargin,plan.closeQuantity*stock.price));
   }
   function processStockAutomations(id) {
     market(id);

@@ -1673,19 +1673,19 @@
   body.theme-inner #game-panel-skydive .flight-feedback { z-index: 14 !important; }
   body.theme-inner #game-panel-skydive .flight-result { z-index: 15 !important; }
 
-  /* Stocks Summary: 4 horizontal strips (prevents large balance wrapping) */
+  /* Keep the desktop portfolio totals in one compact row. */
   body.theme-inner #inner-app-view #game-panel-stocks .stock-funds-grid {
-    display: flex !important;
-    flex-direction: column !important;
+    display: grid !important;
+    grid-template-columns: repeat(4,minmax(0,1fr)) !important;
     gap: 6px !important;
   }
   body.theme-inner #inner-app-view #game-panel-stocks .stock-funds-card {
     display: flex !important;
-    flex-direction: row !important;
+    flex-direction: column !important;
     align-items: center !important;
     justify-content: space-between !important;
-    gap: 12px !important;
-    padding: 9px 14px !important;
+    gap: 3px !important;
+    padding: 6px 8px !important;
     border: 1px solid var(--inner-border-soft) !important;
     background: var(--inner-card-bg) !important;
     box-sizing: border-box !important;
@@ -1968,4 +1968,10 @@
  body.theme-inner #inner-app-view #view-forum #forum-detail-reply-form {margin:12px 0!important;padding-top:12px!important}
  body.theme-inner #inner-app-view #view-forum #forum-detail-reply-form textarea {height:auto;min-height:42px!important;max-height:none!important;resize:none!important;overflow:hidden!important;box-sizing:border-box!important}
  body.theme-inner #inner-app-view #view-forum #forum-detail-reply-form .forum-compose-quote p {display:none!important}
+}
+
+@layer aved-retro-override {
+ @media(max-width:999px) {
+  body.theme-inner #inner-app-view #game-panel-stocks .stock-funds-grid {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ }
 }

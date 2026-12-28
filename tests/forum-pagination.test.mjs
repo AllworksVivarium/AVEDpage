@@ -61,7 +61,7 @@ test('forum paging, searching and comment-targeted unread receipts',async t=>{
  assert.equal((await as(reader,'/api/player/forum?q='+encodeURIComponent('长正文'))).data.items[0].viewCount,2);
  assert.equal((await as(reader,'/api/player/forum/999999/view','POST',{})).status,400);
  const parent=(await post(reader,oldest,'我在别人主题里的评论')).data.id;
- for(let i=0;i<24;i++)await post(owner,oldest,'普通回复 '+i);
+ for(let i=0;i<34;i++)await post(owner,oldest,'普通回复 '+i);
  const addressed=(await post(planner,oldest,'回复你的楼层',{replyToId:parent})).data.id;
  const later=(await post(owner,oldest,'另一个定向回复',{replyToId:parent})).data.id;
  let inbox=(await as(reader,'/api/player/forum/notifications')).data;
@@ -69,8 +69,11 @@ test('forum paging, searching and comment-targeted unread receipts',async t=>{
  await post(reader,oldest,'自己回复自己',{replyToId:parent});assert.equal((await as(reader,'/api/player/forum/notifications')).data.unread,2);
  assert.equal((await as(reader,'/api/player/forum?sort=hot')).data.items[0].id,oldest,'real replies contribute to popular ordering');
  const target=(await as(reader,'/api/player/forum/'+oldest+'?reply='+addressed)).data;
- assert.equal(target.page,2);assert.ok(target.items.some(x=>x.id===addressed));assert.ok(target.items.length<=15);
- const quoted=target.items.find(x=>x.id===addressed);assert.equal(quoted.replyToFloor,1);assert.equal(quoted.replyToId,parent);assert.equal(quoted.floor,26);
+ assert.equal(target.pageSize,30);assert.equal(target.page,2);assert.equal(target.pages,2);assert.ok(target.items.some(x=>x.id===addressed));assert.equal(target.items.length,8);
+ const firstReplies=(await as(reader,'/api/player/forum/'+oldest+'?page=1')).data;
+ assert.equal(firstReplies.items.length,30);assert.equal(firstReplies.items.at(-1).floor,30);
+ assert.equal(target.items[0].floor,31);assert.ok(target.items.every(x=>!firstReplies.items.some(y=>y.id===x.id)));
+ const quoted=target.items.find(x=>x.id===addressed);assert.equal(quoted.replyToFloor,1);assert.equal(quoted.replyToId,parent);assert.equal(quoted.floor,36);
  const context=(await as(reader,'/api/player/forum/'+oldest+'?reply='+parent+'&context=1')).data;
  assert.equal(context.items.length,1);assert.equal(context.items[0].body,'我在别人主题里的评论');
  const noChange=(await as(reader,'/api/player/forum/'+oldest+'?page=2&revision='+target.changesCursor)).data;assert.equal(noChange.notModified,true);
@@ -93,7 +96,7 @@ test('forum paging, searching and comment-targeted unread receipts',async t=>{
  assert.notEqual((await as(reader,'/api/player/forum?sort=newest')).data.items[0].id,oldest);
  await a('/api/admin/forum/replies/'+parent,'DELETE');
  const afterDelete=(await as(reader,'/api/player/forum/'+oldest+'?reply='+addressed)).data.items.find(x=>x.id===addressed);
- assert.equal(afterDelete.floor,26);assert.equal(afterDelete.replyToId,null);
+ assert.equal(afterDelete.floor,36);assert.equal(afterDelete.replyToId,null);
  assert.equal((await as(reader,'/api/player/forum/'+oldest+'?reply='+parent+'&context=1')).status,400);
  const moderator=await create('AVED','论坛值班员'),impostor=await create('not-aved','AVED');
  const targetThread=await createTopic('删除范围验证'),otherThread=await createTopic('必须保留的另一个主题');

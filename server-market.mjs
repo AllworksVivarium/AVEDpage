@@ -1,6 +1,8 @@
 import {businessDayStart} from './server-business-day.mjs';
 import { randomBytes, createHmac } from 'node:crypto';
 import {installMarketBulletins} from './server-market-bulletins.mjs';
+import {syncStockETFs} from './server-stock-etfs.mjs';
+import {installStockPressure} from './server-stock-pressure.mjs';
 
 // Every candle is built from recorded server quotes; the browser never invents OHLC data.
 export function installMarket(db, {clock=()=>Date.now(), automatic=true}={}) {
@@ -11,8 +13,9 @@ export function installMarket(db, {clock=()=>Date.now(), automatic=true}={}) {
     CREATE TABLE IF NOT EXISTS stock_market_bases(code TEXT PRIMARY KEY,price INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS stock_quote_clock(id INTEGER PRIMARY KEY CHECK(id=1),quoted_at INTEGER NOT NULL);
     INSERT OR IGNORE INTO stock_quote_clock VALUES(1,0);
-    INSERT OR IGNORE INTO stock_market_bases SELECT code,price FROM stock_prices WHERE code<>'KARMA';`);
+    INSERT OR IGNORE INTO stock_market_bases SELECT code,price FROM stock_prices WHERE code NOT IN ('KARMA','AVED.FRONT','AVED.SUPPLY');`);
   const bulletins=installMarketBulletins(db);
+  const pressure=installStockPressure(db);
   let quoteListener=null;
   // Version checks use SQLite counters, not scans of quotes/candles. External writers
   // and rollbacks invalidate the view; uncommitted reads never populate the cache.
@@ -35,7 +38,7 @@ export function installMarket(db, {clock=()=>Date.now(), automatic=true}={}) {
     upsert.run(code,bucketFor(at),open,Math.max(open,close),Math.min(open,close),close,seed);
   }
   function indexValue() {
-    const list=db.prepare("SELECT s.price,b.price AS base FROM stock_prices s JOIN stock_market_bases b ON b.code=s.code WHERE s.code<>'KARMA'").all();
+    const list=db.prepare("SELECT s.price,b.price AS base FROM stock_prices s JOIN stock_market_bases b ON b.code=s.code WHERE s.code NOT IN ('KARMA','AVED.FRONT','AVED.SUPPLY')").all();
     return list.length?Math.round(list.reduce((sum,s)=>sum+s.price/s.base,0)/list.length*1000000):1000000;
   }
   function syncIndex(at){
@@ -43,25 +46,28 @@ export function installMarket(db, {clock=()=>Date.now(), automatic=true}={}) {
   }
   // New listings acquire a baseline automatically; the index itself is not a constituent.
   syncIndex(clock());
+  syncStockETFs(db,clock());
   function advance(at=clock()) {
     const currentVersion=version();
     if(currentVersion!==observedVersion)lastQuoteAt=db.prepare('SELECT quoted_at FROM stock_quote_clock WHERE id=1').get().quoted_at;
-    if(at-lastQuoteAt<5000){if(currentVersion!==observedVersion)syncIndex(at);observedVersion=db.isTransaction?'':version();return;}
+    if(at-lastQuoteAt<5000){if(currentVersion!==observedVersion){syncStockETFs(db,at);syncIndex(at);}observedVersion=db.isTransaction?'':version();return;}
     const owned=!db.isTransaction;
     if(owned)db.exec('BEGIN IMMEDIATE');
     try {
-      db.exec("INSERT OR IGNORE INTO stock_market_bases SELECT code,price FROM stock_prices WHERE code<>'KARMA'");
+      db.exec("INSERT OR IGNORE INTO stock_market_bases SELECT code,price FROM stock_prices WHERE code NOT IN ('KARMA','AVED.FRONT','AVED.SUPPLY')");
       bulletins.advance(at);
       const before=indexValue(),seed=randomBytes(32).toString('hex');
-      for(const s of db.prepare("SELECT code,price FROM stock_prices WHERE code<>'KARMA'").all()) {
+      const tradeDrift=pressure.snapshot(at);
+      for(const s of db.prepare("SELECT code,price FROM stock_prices WHERE code NOT IN ('KARMA','AVED.FRONT','AVED.SUPPLY')").all()) {
         const entropy=createHmac('sha256',Buffer.from(seed,'hex')).update(s.code).digest();
         const roll=entropy.readUInt32BE(0)/4294967296;
-        const raw=s.price*(1+(roll-.5)*.012+bulletins.drift(s.code,at)),whole=Math.floor(raw);
+        const raw=s.price*(1+(roll-.5)*.012+bulletins.drift(s.code,at)+(tradeDrift.get(s.code)||0)),whole=Math.floor(raw);
         // Unbiased integer rounding keeps low-priced securities from freezing below 84.
         const price=Math.max(30,whole+Number(entropy.readUInt32BE(4)/4294967296<raw-whole));
         candle(s.code,s.price,price,seed,at);
         db.prepare('UPDATE stock_prices SET price=?,tick=? WHERE code=?').run(price,Math.floor(at/60000),s.code);
       }
+      for(const fund of syncStockETFs(db,at))candle(fund.code,fund.open,fund.close,seed,at);
       syncIndex(at);
       candle('KARMA',before,indexValue(),seed,at);
       db.prepare('UPDATE stock_quote_clock SET quoted_at=? WHERE id=1').run(at);
@@ -158,7 +164,8 @@ export function installMarket(db, {clock=()=>Date.now(), automatic=true}={}) {
     const trades=employeeId==null||!candles.length?[]:db.prepare(`SELECT id,action,quantity,price,holding_before AS holdingBefore,holding_after AS holdingAfter,CAST(strftime('%s',created_at) AS INTEGER)*1000 AS tradedAt FROM stock_trades WHERE employee_id=? AND code=? AND created_at>=datetime(?/1000,'unixepoch') ORDER BY created_at DESC,id DESC LIMIT 300`).all(employeeId,code,candles[0].bucket);
     return {...structuredClone(common),trades};
   }
-  function trade(code,quantity,price) {
+  function trade(code,quantity,price,capital=Math.abs(quantity)*price) {
+    pressure.record(code,quantity,capital,clock());
     const volume=Math.abs(quantity),bucket=bucketFor(clock());
     if(code!=='KARMA')candle(code,price,price,'',clock());
     candle('KARMA',indexValue(),indexValue(),'',clock());
