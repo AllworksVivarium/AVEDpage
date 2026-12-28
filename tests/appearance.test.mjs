@@ -43,8 +43,8 @@ function shopFixture(t,initialBalance=160000){
 
 test('background shop defaults are free; the sphere and three textures charge once and survive restart',async t=>{
  const {db,balanceFor,options,service,request,login}=shopFixture(t);
- assert.deepEqual(service.snapshot(1).backgrounds,{owned:['image'],prices:{image:0,sphere:100000}});
- assert.deepEqual(service.snapshot(1).patterns,{owned:['plain'],prices:{plain:0,halftone:20000,fade:20000,grain:20000,ascii:50000,phase:50000,rain:50000,grid:20000}});
+ assert.deepEqual(service.snapshot(1).backgrounds,{owned:['image'],prices:{image:0,sphere:100000,cosmos:500000}});
+ assert.deepEqual(service.snapshot(1).patterns,{owned:['plain'],prices:{plain:0,halftone:20000,fade:20000,grain:20000,ascii:50000,phase:50000,rain:50000,grid:20000,silk:50000,beams:50000}});
  await request({background:'image'});await request({pattern:'plain'});assert.equal(balanceFor(1),160000);
  const sphere=await request({background:'sphere',price:1,balance:900000});assert.equal(sphere.data.balance,60000);
  assert.ok(sphere.data.appearance.backgrounds.owned.includes('sphere'));
@@ -156,4 +156,51 @@ test('new waterfall and drafting grid preserve existing purchases through the pr
  for(const pattern of ['rain','grid'])await request({pattern});
  assert.equal(balanceFor(1),balance-70000);assert.equal(db.prepare('PRAGMA foreign_key_check').all().length,0);
  assert.deepEqual(installAppearance(options).snapshot(1).patterns.owned,['plain','ascii','grid','phase','rain']);
+});
+
+test('cosmos costs 500000 on the server, charges only once, and stays account-specific',async t=>{
+ const {db,options,request,service,balanceFor,login}=shopFixture(t,550000);
+ assert.equal(service.snapshot(1).backgrounds.prices.cosmos,500000);
+ assert.equal(service.snapshot(1).backgrounds.owned.includes('cosmos'),false);
+ const purchased=await request({background:'cosmos',price:1,balance:9999999});
+ assert.equal(purchased.status,200);assert.equal(purchased.data.balance,50000);
+ assert.ok(purchased.data.appearance.backgrounds.owned.includes('cosmos'));
+ await Promise.all([request({background:'cosmos'}),request({background:'cosmos'})]);
+ assert.equal(balanceFor(1),50000);assert.equal(db.prepare('SELECT COUNT(*) n FROM balance_ledger').get().n,1);
+ assert.ok(installAppearance(options).snapshot(1).backgrounds.owned.includes('cosmos'));
+ login(2);assert.equal((await request({background:'cosmos'})).status,400);
+ assert.equal(balanceFor(2),9999);assert.deepEqual(service.snapshot(2).backgrounds.owned,['image']);
+});
+
+test('adding cosmos preserves old background purchases, custom indexes and triggers',async t=>{
+ const {db,options,request,balanceFor}=shopFixture(t,800000);
+ await request({background:'sphere'});await request({pattern:'grain'});
+ db.exec(`ALTER TABLE employee_backgrounds RENAME TO before_cosmos;
+ CREATE TABLE employee_backgrounds(employee_id INTEGER NOT NULL REFERENCES employees(id),kind TEXT NOT NULL,item TEXT NOT NULL,ledger_id INTEGER NOT NULL UNIQUE REFERENCES balance_ledger(id),created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(employee_id,kind,item),CHECK((kind='background' AND item='sphere') OR (kind='pattern' AND item IN ('halftone','fade','grain','ascii','phase','rain','grid'))));
+ INSERT INTO employee_backgrounds SELECT * FROM before_cosmos;DROP TABLE before_cosmos;
+ CREATE INDEX appearance_item_idx ON employee_backgrounds(item);
+ CREATE TABLE appearance_audit(item TEXT);
+ CREATE TRIGGER appearance_audit_insert AFTER INSERT ON employee_backgrounds BEGIN INSERT INTO appearance_audit VALUES(NEW.item); END;`);
+ const rows=db.prepare('SELECT * FROM employee_backgrounds ORDER BY item').all(),balance=balanceFor(1);
+ const service=installAppearance(options);
+ assert.deepEqual(db.prepare('SELECT * FROM employee_backgrounds ORDER BY item').all(),rows);
+ assert.equal(balanceFor(1),balance);assert.equal(db.prepare('PRAGMA foreign_key_check').all().length,0);
+ const response={};await service.handle({method:'POST',body:{background:'cosmos'}},response,new URL('http://localhost/api/player/appearance'));
+ assert.equal(response.status,200);assert.equal(balanceFor(1),balance-500000);
+ assert.equal(db.prepare('SELECT item FROM appearance_audit').get().item,'cosmos');
+ assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name='appearance_item_idx'").get());
+});
+
+test('Silk and Beams cost 50000 each, ignore client prices and never debit twice',async t=>{
+ const {db,request,service,balanceFor,login}=shopFixture(t,100000);
+ for(const pattern of ['silk','beams']){assert.equal(service.snapshot(1).patterns.prices[pattern],50000);assert.equal((await request({pattern,price:0})).status,200);await request({pattern});assert.ok(service.snapshot(1).patterns.owned.includes(pattern));}
+ assert.equal(balanceFor(1),0);assert.equal(db.prepare('SELECT COUNT(*) n FROM balance_ledger').get().n,2);
+ login(2);assert.equal((await request({pattern:'silk'})).status,400);assert.deepEqual(service.snapshot(2).backgrounds.owned,['image']);
+});
+test('adding Silk and Beams migrates the Cosmos catalog without losing purchases',async t=>{
+ const {db,options,request,balanceFor}=shopFixture(t,700000);await request({background:'cosmos'});
+ db.exec("ALTER TABLE employee_backgrounds RENAME TO old_effects;CREATE TABLE employee_backgrounds(employee_id INTEGER NOT NULL REFERENCES employees(id),kind TEXT NOT NULL,item TEXT NOT NULL,ledger_id INTEGER NOT NULL UNIQUE REFERENCES balance_ledger(id),created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(employee_id,kind,item),CHECK((kind='background' AND item IN ('sphere','cosmos')) OR (kind='pattern' AND item IN ('halftone','fade','grain','ascii','phase','rain','grid'))));INSERT INTO employee_backgrounds SELECT * FROM old_effects;DROP TABLE old_effects;");
+ const rows=db.prepare('SELECT * FROM employee_backgrounds').all(),service=installAppearance(options);assert.deepEqual(db.prepare('SELECT * FROM employee_backgrounds').all(),rows);
+ for(const pattern of ['silk','beams']){const res={};await service.handle({method:'POST',body:{pattern}},res,new URL('http://localhost/api/player/appearance'));assert.equal(res.status,200);}
+ assert.equal(balanceFor(1),100000);assert.equal(db.prepare('PRAGMA foreign_key_check').all().length,0);
 });

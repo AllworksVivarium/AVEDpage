@@ -13,6 +13,7 @@ import {installEmployeeImport} from './server-employee-import.mjs';
 import personnelNames from './public/personnel-name.js';
 import {installSealdiceSync} from './server-sealdice-sync.mjs';
 import {installDossierImages,normalizeDossierImage} from './server-dossier-images.mjs';
+import {installPersonnelSpaces} from './server-personnel-spaces.mjs';
 import {installLogRetention} from './server-log-retention.mjs';
 import {installAvatarPresets,storedAvatar,avatarPresets} from './server-default-avatar.mjs';
 import {installRadioRetention} from './server-radio-retention.mjs';
@@ -304,6 +305,7 @@ const barMusic=installBarMusic({db,send,readBody,requireEmployee,requireAdmin,da
 const bar=installBar({db,send,readBody,requireAdmin,requireEmployee,sessionEmployee,balanceFor,recordLedger,isContainment:isPlayerContainment,getMusic:()=>barMusic.playlist()});
 const derby=installDerby({db,send,readBody,requireEmployee,sessionEmployee,balanceFor,recordLedger,highlights,companyRobots,gameTax});
 const community=installCommunity({db,send,readBody,requireEmployee,requireAdmin,publicProfile,balanceFor,log:playerService.log});
+const personnelSpaces=installPersonnelSpaces({db,send,readBody,requireEmployee,requireAdmin});
 const lifeSupportTimer=setInterval(()=>{try{community.tickLife();}catch(error){console.error('Life support:',error.message);}},60000);lifeSupportTimer.unref();
 const radioRetention=installRadioRetention(db);
 const logRetention=installLogRetention(db);
@@ -373,6 +375,7 @@ const server = createServer({headersTimeout:15000,requestTimeout:30000},async (r
       const actor=requireEmployee(req,res);if(!actor)return;const retry=actionBursts(actor.id);
       if(retry)return send(res,429,{error:'操作过于频繁，请稍后重试。',code:'ACTION_LIMITED'},{'Retry-After':String(retry)});
     }
+    if(await personnelSpaces.handle(req,res,url))return;
     if(await handleEmployeeAttributes({db,send,readBody,requireAdmin},req,res,url))return;
     if(await employeeImport.handle(req,res,url))return;
     if(sealdiceSync.handle(req,res,url))return;
@@ -479,7 +482,7 @@ const server = createServer({headersTimeout:15000,requestTimeout:30000},async (r
     }
     if (url.pathname === '/api/admin/employees' && req.method === 'GET') {
       if (!requireAdmin(req,res)) return;
-      return send(res,200,{items:db.prepare(`SELECT e.id,e.username,e.display_name AS displayName,e.qq_number AS qqNumber,e.department,e.identity_kind AS identityKind,e.containment_classification AS containmentClassification,e.position_title AS positionTitle,e.team_name AS teamName,e.is_npc AS isNpc,e.is_leadership AS isLeadership,e.role,e.enabled,e.attributes_json AS attributes,
+      return send(res,200,{items:db.prepare(`SELECT e.id,e.username,e.display_name AS displayName,e.qq_number AS qqNumber,e.department,e.identity_kind AS identityKind,e.containment_classification AS containmentClassification,e.position_title AS positionTitle,e.team_name AS teamName,e.is_npc AS isNpc,e.is_leadership AS isLeadership,e.role,e.enabled,e.profile_visible AS profileVisible,e.attributes_json AS attributes,
         COALESCE((SELECT SUM(delta) FROM balance_ledger l WHERE l.employee_id=e.id),0) AS balance,COALESCE((SELECT bio FROM profiles p WHERE p.employee_id=e.id),'') AS archiveBio,COALESCE((SELECT anonymous_name FROM profiles p WHERE p.employee_id=e.id),'') AS intranetId FROM employees e WHERE NOT EXISTS(SELECT 1 FROM company_robots r WHERE r.employee_id=e.id) AND (?=0 OR e.identity_kind IN ('player_employee','player_containment','planning_member','company_containment')) ORDER BY e.id`).all(url.searchParams.get('roster')==='personnel'?1:0).map(e=>({...e,attributes:attributeValues(e.attributes)}))});
     }
     if (url.pathname === '/api/admin/employees' && req.method === 'POST') {
@@ -489,6 +492,7 @@ const server = createServer({headersTimeout:15000,requestTimeout:30000},async (r
       const {username,password,displayName,qqNumber,role,initialBalance}=data;
       let assignment;try{assignment=personnelAssignment(data);}catch(e){return send(res,400,{error:e.message});}
       const {identityKind,department,positionTitle,isNpc,isLeadership,containmentClassification,teamName}=assignment;
+      if(data.profileVisible!==undefined&&typeof data.profileVisible!=='boolean')return send(res,400,{error:'资料内容无效。'});
       let attributes;try{attributes=normalizeAttributes(data.attributes===undefined?null:data.attributes,{identityKind});}catch(e){return send(res,400,{error:e.message});}
       if(data.archiveBio!==undefined&&(typeof data.archiveBio!=='string'||data.archiveBio.length>500))return send(res,400,{error:'收容简介最多 500 字。'});
       if(typeof isNpc!=='boolean'||typeof isLeadership!=='boolean'||typeof positionTitle!=='string'||positionTitle.length>80||((isNpc||isLeadership)&&!positionTitle.trim()))return send(res,400,{error:'请填写有效职务名称（最多 80 字）。'});
@@ -502,6 +506,7 @@ const server = createServer({headersTimeout:15000,requestTimeout:30000},async (r
         const result = db.prepare('INSERT INTO employees (username,password_hash,display_name,qq_number,department,role,position_title,is_npc,is_leadership,enabled,identity_kind,attributes_json,containment_classification,team_name) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
           .run(isNpc?'npc-'+randomBytes(8).toString('hex'):username.trim(),passwordHash,displayName.trim(),validText(qqNumber,30)?qqNumber.trim():null,department,!isNpc&&role==='admin'?'admin':'employee',positionTitle.trim(),isNpc?1:0,isLeadership?1:0,isNpc?0:1,identityKind,attributes,containmentClassification,teamName);
         const id=Number(result.lastInsertRowid);db.prepare('INSERT INTO profiles(employee_id,anonymous_name,bio) VALUES(?,?,?)').run(id,`匿名员工-${id}`,data.archiveBio?.trim()||'');
+        if(data.profileVisible===false)db.prepare('UPDATE employees SET profile_visible=0 WHERE id=?').run(id);
         if(!isNpc&&initialBalance)db.prepare('INSERT INTO balance_ledger(employee_id,delta,reason,created_by) VALUES(?,?,?,?)').run(id,initialBalance,'员工初始余额',admin.id);
         db.exec('COMMIT');return send(res,201,{id});
       } catch { if(db.isTransaction)db.exec('ROLLBACK');return send(res,409,{error:'账号或 QQ 号已存在，请检查后重试。'}); }
@@ -512,6 +517,7 @@ const server = createServer({headersTimeout:15000,requestTimeout:30000},async (r
       const data=await readBody(req);data.displayName=personnelNames.normalizeRealName(data.displayName);const {displayName,qqNumber,password}=data;
       const previous=db.prepare('SELECT is_npc AS isNpc,identity_kind AS identityKind,containment_classification AS containmentClassification,department,position_title AS positionTitle,team_name AS teamName,attributes_json AS attributesRaw FROM employees WHERE id=?').get(employeeId);
       if(!previous)return send(res,404,{error:'员工档案不存在。'});
+      if(data.profileVisible!==undefined&&typeof data.profileVisible!=='boolean')return send(res,400,{error:'资料内容无效。'});
       previous.isNpc=!!previous.isNpc;
       let assignment;try{assignment=personnelAssignment(data,previous);}catch(e){return send(res,400,{error:e.message});}
       const {identityKind,department,positionTitle,isNpc,isLeadership,containmentClassification,teamName}=assignment;
@@ -527,6 +533,7 @@ const server = createServer({headersTimeout:15000,requestTimeout:30000},async (r
       try{
         const result=db.prepare('UPDATE employees SET display_name=?,qq_number=?,department=?,enabled=?,position_title=?,is_npc=?,is_leadership=?,identity_kind=?,attributes_json=?,containment_classification=?,team_name=? WHERE id=?').run(displayName.trim(),qq,department,isNpc?0:1,positionTitle.trim(),isNpc?1:0,isLeadership?1:0,identityKind,attributes,containmentClassification,teamName,employeeId);
         if(!result.changes)return send(res,404,{error:'员工账号不存在。'});
+        if(data.profileVisible!==undefined)db.prepare('UPDATE employees SET profile_visible=? WHERE id=?').run(data.profileVisible?1:0,employeeId);
         if(data.archiveBio!==undefined)db.prepare('UPDATE profiles SET bio=? WHERE employee_id=?').run(data.archiveBio.trim(),employeeId);
         if(typeof password==='string'&&password)db.prepare('UPDATE employees SET password_hash=? WHERE id=?').run(passwordHash,employeeId);
         return send(res,200,{ok:true});

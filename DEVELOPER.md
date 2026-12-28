@@ -37,6 +37,7 @@
 | --- | --- |
 | 论坛 | server-forum-replies.mjs、forum-browser.js、forum-replies.js |
 | 收容图片 | server-dossier-images.mjs、server-dossier-content.mjs、dossier-content.js |
+| 员工个人空间 | server-personnel-spaces.mjs、personnel-space.js、personnel-space.css；见 [个人空间](docs/personnel-spaces.md) |
 | Sloper | server-bar.mjs、server-bar-drinking.mjs、server-bar-coasters.mjs、server-bar-hospitality.mjs |
 | 速降 | server-sky.mjs、sky-ui.js、sky-scene.js |
 | 竞速 | server-derby.mjs、derby-ui.js、derby-scene.js |
@@ -268,3 +269,10 @@
 - 已补充编辑权限、只读条件、版本冲突、消费汇总和事务回滚用例；本轮未运行自动测试。
 
 新增成就：今晚算我的（全场买单实际替别人付费）、第一份作品（审核通过）、被人喜欢（其他玩家真实点赞，不含自动补赞）。只保存三个布尔进度，事件随原事务提交，既有可核实记录仅迁移一次；无额外请求、轮询或现金奖励。
+
+## 行星天体登录页（2026-12-29，本地）
+
+- 登录背景商店增加 `cosmos`「行星天体」，一次性 500,000 内网货币；沿用 `/api/player/appearance` 的服务端定价、扣费事务和账号独立解锁。原建筑背景与信号球体继续保留。
+- `gateway-preferences.js` 保存本机选中的已购背景；登出与刷新保留选择，登录其他账号后按实际所有权核对。只有选中 cosmos 时挂载新组件和样式，切回原背景会恢复原有标志、文案及结构。
+- 开发源代码与可重现构建位于 `tools/gateway-effects/`；`npm ci --prefix tools/gateway-effects` 后执行 `npm run build --prefix tools/gateway-effects`，同时生成 scoped CSS 和浏览器脚本。
+- 首屏原三语标语采用单栏逐字、逐行循环；新增英文池集中在 `EntryConsole.jsx`。Noise 参数为 250 / 1 / 1 / 2 / 15，暂停与特效开关联动。木星支持有限拖动与滚轮缩放，在线模型限制与署名见第三方引用清单。

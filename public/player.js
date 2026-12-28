@@ -376,6 +376,8 @@
         if(!currentUser)return;
         if(location.hash==='#/bar'){barUI?.enter({fromRoute:true});return;}
         barUI?.leave({navigation:false});
+        const personnelRoute=location.hash.match(/^#\/personnel\/(\d+)$/);
+        if(personnelRoute){switchMainView('personnel-space',{spaceId:Number(personnelRoute[1]),navigation:initial?'replace':'none'});return;}
         const route=AVEDStartup.resolveRoute(location.hash,['profile',...mainViews]);
         switchMainView(route.page,{game:route.game,dossierId:route.dossierId,dossierPage:route.dossierPage,navigation:initial?'replace':'none'});
         if(route.page==='forum'){
@@ -387,12 +389,12 @@
       window.addEventListener('hashchange',()=>restorePlayerRoute());
       window.addEventListener('popstate',()=>restorePlayerRoute());
       let containmentVisit=0;
-      function switchMainView(target,{game='home',navigation='push',dossierId=null,dossierPage=0}={}) {
+      function switchMainView(target,{game='home',navigation='push',dossierId=null,dossierPage=0,spaceId=null}={}) {
         if(!currentUser)return;
         if(target!=='welcome'&&!['profile',...mainViews].includes(target))return;
         if(target==='welcome'){showProfile().catch(e=>showToast(e.message));return;}
         barUI?.leave({navigation:false});
-        const path=target==='casino'?(AVEDStartup.gamePath(game)||AVEDStartup.gamePath('home')):target==='containment'&&dossierId?AVEDDossierReader.path(dossierId,dossierPage):'#/'+target;
+        const path=target==='personnel-space'?'#/personnel/'+spaceId:target==='casino'?(AVEDStartup.gamePath(game)||AVEDStartup.gamePath('home')):target==='containment'&&dossierId?AVEDDossierReader.path(dossierId,dossierPage):'#/'+target;
         if(navigation==='none'&&renderedPlayerRoute===path&&location.hash===path)return;
         if(location.hash!==path){
           if(navigation==='push')history.pushState(null,'',path);
@@ -402,7 +404,7 @@
         const enteringContainment=target==='containment'&&document.getElementById('view-containment').classList.contains('hidden');
         const visit=++containmentVisit;
         if(enteringContainment)deferredSections.delete('containment');
-        const sectionReady=target!=='profile'&&target!=='welcome'?loadDeferredPlayerData(target):null;
+        const sectionReady=!['profile','welcome','personnel-space'].includes(target)?loadDeferredPlayerData(target):null;
         if(sectionReady)Promise.resolve(sectionReady).then(async()=>{
           if(!enteringContainment||visit!==containmentVisit)return;
           await nextPaint();
@@ -436,6 +438,8 @@
         const gameTitle=target==='casino'&&game!=='home'?document.querySelector('[data-game="'+game+'"]')?.getAttribute('aria-label'):'';
         document.title=gameTitle?gameTitle+' '+playerPageTitle:playerPageTitle;
         if(target==='profile')renderProfile();
+        if(target==='personnel-space')personnelSpaceUI.show(spaceId);
+        if(target==='departments'&&navigation==='none'&&history.state?.avedDirectory){const saved=history.state.avedDirectory;window.AVEDDepartmentArchive?.showPersonnel(saved.filter);renderDepartmentsAndPersonnel();requestAnimationFrame(()=>window.scrollTo(0,saved.scrollY));}
         if (target === 'containment') {
           if(enteringContainment){scpBoardSelection=null;selectedScpId=null;}renderScpArchives();
           randomizeScpDualNamePlaceholder();
@@ -499,7 +503,7 @@
           const deptDisplay = [['所属部门',emp.department&&!/^公司直属(?:部|领导)?$/.test(emp.department)?emp.department:''],['职务',emp.positionTitle],['收容分类',emp.containmentClassification]].filter(([,value])=>value).map(([label,value])=>`<div class="directory-detail-row"><dt>${label}</dt><dd>${value}</dd></div>`).join('');
 
           return `
-            <div class="retro-corner-box directory-personnel-card p-5 space-y-4">
+            <div class="retro-corner-box directory-personnel-card p-5 space-y-4" data-personnel-id="${emp.id}" role="button" tabindex="0" aria-label="${emp.name}">
               <div class="directory-personnel-heading">
                 <span>A.V.E. DIRECTORATE // ID</span>
                 <span class="directory-personnel-role">${emp.bracketTag}</span>
@@ -1313,7 +1317,8 @@ ${emp.abilityNote&&!emp.personalMessage?`                <dl class="directory-de
         syncUserHeaderUI();renderCompanyNewsView();renderDepartmentsAndPersonnel();renderScpArchives();renderForumView();
         renderScratchTiersAndLobby();initSlot5x3Game();
         const requestedDossier=window.AVEDDossierReader?.route(location.hash);
-        if(requestedDossier)switchMainView('containment',{navigation:'replace',dossierId:requestedDossier.id,dossierPage:requestedDossier.page});
+        if(/^#\/personnel\/\d+$/.test(location.hash))restorePlayerRoute(true);
+        else if(requestedDossier)switchMainView('containment',{navigation:'replace',dossierId:requestedDossier.id,dossierPage:requestedDossier.page});
         else if(freshLogin||newVisit)switchMainView('profile',{navigation:'replace'});
         else restorePlayerRoute(true);
         communityUI.refresh();
@@ -1601,6 +1606,11 @@ ${emp.abilityNote&&!emp.personalMessage?`                <dl class="directory-de
       adsUI=AVEDAds({api,esc,getUser:()=>currentUser,onBalance:b=>{if(currentUser){currentUser.balance=b;syncUserHeaderUI();profileFreshAt=0;}}});
       setInterval(()=>{if(currentUser&&!document.hidden&&!byId('view-departments').classList.contains('hidden'))refreshDirectory().catch(()=>{});},30000);
       const personalUI=AVEDPersonalUI({api,esc,byId,getUser:()=>currentUser,getProfile:()=>playerProfile,getAchievements:()=>playerAchievements,getRecords:()=>playerGameRecords,welfare:()=>welfareUI,onBalance:b=>{if(currentUser){currentUser.balance=b;syncUserHeaderUI();profileFreshAt=0;}},onDailyCheckin:performDailyCheckin,showToast});
+      const personnelSection=document.createElement('section');personnelSection.id='view-personnel-space';personnelSection.className='hidden';byId('view-profile').parentElement.append(personnelSection);mainViews.push('personnel-space');
+      const personnelSpaceUI=AVEDPersonnelSpace.create({getUser:()=>currentUser,root:personnelSection,onOpen:id=>{if(location.hash==='#/departments')history.replaceState({...history.state,avedDirectory:{filter:window.avedDepartmentFilter,scrollY:window.scrollY}},'',location.href);switchMainView('personnel-space',{spaceId:id});history.replaceState({...history.state,avedPersonnelFrom:true},'',location.href);},onBack:()=>{if(history.state?.avedPersonnelFrom)history.back();else switchMainView('profile');},openWork:id=>communityUI.openLifeWork(id)});
+      document.addEventListener('click',event=>{const own=event.target.closest('[data-own-space-edit]');if(own&&currentUser){personnelSpaceUI.openEditor(currentUser.id);return;}const card=event.target.closest('[data-personnel-id]');if(card&&currentUser)personnelSpaceUI.openSummary(Number(card.dataset.personnelId),card);});
+      document.addEventListener('keydown',event=>{const card=event.target.closest('[data-personnel-id]');if(card&&(event.key==='Enter'||event.key===' ')){event.preventDefault();card.click();}});
+      new MutationObserver(()=>{if(!currentUser)personnelSpaceUI.reset();}).observe(innerAppView,{attributes:true,attributeFilter:['class']});
       window.AVEDRefreshPersonal=()=>{if(currentUser&&!byId('view-profile').classList.contains('hidden'))renderProfile();};
       AVEDRewardsUI({api,byId,getUser:()=>currentUser,onBalance:b=>{currentUser.balance=b;syncUserHeaderUI();},showToast});
       AVEDDerbyUI({api,esc,byId,getUser:()=>currentUser,onBalance:b=>{currentUser.balance=b;syncUserHeaderUI();},showToast,playSfx});

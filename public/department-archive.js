@@ -90,5 +90,5 @@
   host.innerHTML='<nav class="division-view-tabs" aria-label="部门页面"><button type="button" data-division-view="department" aria-pressed="'+(view==='department')+'">部门展示 <small>DIVISIONS</small></button><button type="button" data-division-view="personnel" aria-pressed="'+(view==='personnel')+'">员工档案 <small>PERSONNEL</small></button></nav>'+nav+tools+(view==='department'?(selected?department(selected):overview()):'');
   watchImages(host);
  }
- window.AVEDDepartmentArchive={render,roster,isPersonnel:()=>view==='personnel',reset(){view='department';window.avedDepartmentFilter='';lastKey='';uniform=0;sort='default';}};
+ window.AVEDDepartmentArchive={render,roster,isPersonnel:()=>view==='personnel',showPersonnel(filter='*'){view='personnel';window.avedDepartmentFilter=filter;lastKey='';},reset(){view='department';window.avedDepartmentFilter='';lastKey='';uniform=0;sort='default';}};
 })();

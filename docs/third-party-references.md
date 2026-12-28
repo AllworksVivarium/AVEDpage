@@ -63,3 +63,15 @@ Nocturne for Dramoir 使用每首录音已有的演奏者信息，专辑作者�
 - 处理：取原件 0.30–1.50 秒的第一声门铃，保留约 1.2 秒；头部 10 ms 淡入、末尾 250 ms 淡出，音量乘 0.7。
 - 播放条件：初始在座列表加载完成后，有其他客人新加入。
 - 开发时使用 FFmpeg（通过 npm ffmpeg-static 取得）离线裁剪，网页播放裁剪后的 MP3。
+
+## 未登录首屏动效（2026-12-29）
+
+- Beams 与 DecryptedText 来源：[DavidHDev/react-bits](https://github.com/DavidHDev/react-bits/tree/c83b5e7e026f)，固定来源 revision `c83b5e7e026f`，MIT + Commons Clause；[许可原文](../public/assets/vendor/REACT-BITS-LICENSE.md)。保留原光束几何、着色器和解密逻辑，接入原生页面的独立 React 区域；增加特效开关、按需渲染与静态辅助阅读文本。
+- Three.js 0.170.0：[项目](https://github.com/mrdoob/three.js/tree/r170)，[MIT 许可](../public/assets/vendor/THREE-LICENSE.txt)。React、React DOM、React Three Fiber、Motion 与 esbuild 版本见 `tools/gateway-effects/package-lock.json`；打包产物保留上游版权标记。
+- 组件源代码及构建入口：`tools/gateway-effects/`；安装与构建：`npm ci --prefix tools/gateway-effects`、`npm run build --prefix tools/gateway-effects`。只生成 `public/gateway-study.js`，不依赖运行时 CDN，不改变登录接口和其他页面的渲染方式。
+
+- 当前木星候选为 Nestaeric 的 [Jupiter](https://sketchfab.com/3d-models/jupiter-6380860bdb4247b98b30643615c3afab)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。本地首屏先使用官方嵌入查看器并保留模型信息与署名；模型无附带音轨。原文件下载接口要求账号授权，当前未下载或重新打包模型；查看器运行时需要访问 Sketchfab。原扭结源组件保留于 `tools/gateway-effects/Knot.jsx`。
+- 木星查看器进一步使用 Viewer API 1.12.1：默认重新居中并固定观察距离，关闭自由缩放和平移，保留小幅鼠标视差；`Jupiter` 的 `freeOrbit` 参数可恢复原生互动。模型在线查看器的真正透明输出受账号权限限制，当前使用纯黑背景与 screen 混合实现视觉融合，并叠加灰度、暗角配色处理。署名链接固定显示在页面右下方。SDK 来源：https://static.sketchfab.com/api/sketchfab-viewer-1.12.1.js 。
+
+- 银缎流光（Silk）与光束垂幕（Beams）个人面板纹理（各 50,000）：沿用上述 React Bits revision 与许可。Silk 保留原着色器及用户参数，补充暂停渲染；两种纹理渲染在终端内容面板底层，不改动登录页。
+- Noise 同样取自 React Bits revision `c83b5e7e026f` 的 `src/content/Animations/Noise/Noise.jsx`；适配为 250 像素重复噪音块并响应特效暂停，保留 MIT + Commons Clause 许可。

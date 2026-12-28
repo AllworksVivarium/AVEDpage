@@ -40,3 +40,17 @@ test('personal textures default to plain; paid textures persist and are validate
  const next=init();next.context.AVEDAppearance.setEntitlements(ownership);assert.equal(next.document.body.dataset.terminalPattern,'grain');
  next.context.AVEDAppearance.setEntitlements({owned:['oxblood'],patterns:{owned:['plain']}});assert.equal(next.document.body.dataset.terminalPattern,'plain');
 });
+
+test('cosmos is a paid optional gateway and persists only while owned by the current account',()=>{
+ const storage=new Map(),first=browser(storage);
+ assert.equal(first.firstScene,'image');assert.equal(first.context.AVEDGateway.select('cosmos'),false);
+ first.context.AVEDGateway.setEntitlements({backgrounds:{owned:['image','cosmos']}});
+ assert.ok(first.context.AVEDGateway.select('cosmos').saved);assert.ok(first.classes.has('landing-cosmos'));
+ const returned=browser(storage);assert.equal(returned.firstScene,'cosmos');assert.ok(returned.classes.has('landing-cosmos'));
+ returned.context.AVEDGateway.setEntitlements({backgrounds:{owned:['image']}});
+ assert.equal(returned.context.AVEDGateway.selected,'image');assert.equal(browser(storage).firstScene,'image');
+});
+
+test('Silk and Beams are paid personal textures and never login backgrounds',()=>{
+ for(const kind of ['silk','beams']){const b=browser();vm.runInContext(read('visual-style.js'),b.context);b.context.AVEDVisualStyle({byId:id=>id==='left-sidebar'?{querySelector:()=>null}:null});assert.equal(b.context.AVEDGateway.select(kind),false);b.context.AVEDAppearance.setEntitlements({owned:['oxblood'],patterns:{owned:['plain',kind]},backgrounds:{owned:['image']}});b.context.AVEDAppearance.setPattern(kind);assert.equal(b.document.body.dataset.terminalPattern,kind);assert.equal(b.document.documentElement.dataset.landingScene,'image');b.context.AVEDAppearance.setEntitlements({owned:['oxblood'],patterns:{owned:['plain']},backgrounds:{owned:['image']}});assert.equal(b.document.body.dataset.terminalPattern,'plain');}
+});

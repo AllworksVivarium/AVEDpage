@@ -1,0 +1,8 @@
+/* Animated personal-panel textures. */
+.terminal-purchased-art{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:.22}
+body.dark-mode .terminal-purchased-art{opacity:.48}
+.terminal-purchased-art canvas{display:block;width:100%;height:100%}
+body:is([data-terminal-pattern="silk"],[data-terminal-pattern="beams"]) .terminal-content-pane::before{display:none}
+
+#view-profile.personal-hud .hud-pattern-silk{background:url(/assets/texture-silk-preview.svg) center/cover}
+#view-profile.personal-hud .hud-pattern-beams{background:url(/assets/texture-beams-preview.svg) center/cover}

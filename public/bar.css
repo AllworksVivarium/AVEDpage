@@ -24,16 +24,14 @@ html.bar-room-root-open{overflow:hidden!important}
 .bar-stage .bar-npc{inset:auto;left:var(--bar-portrait-left,56%);top:var(--bar-portrait-top,5%);width:auto;height:var(--bar-portrait-height,81%);z-index:2;image-rendering:auto;filter:drop-shadow(2px 2px #0003);transform-origin:50% 100%}
 .bar-stage .bar-npc.bar-npc-touched{animation:bar-portrait-touch 400ms ease-out both}
 @keyframes bar-portrait-touch{0%{transform:scale(1)}22%{transform:scale(.97)}57%{transform:scale(1.008)}100%{transform:scale(1)}}
-.bar-portrait-spark{position:absolute;z-index:7;width:8px;height:8px;border-radius:50%;pointer-events:none;background:#efcf8e;box-shadow:0 0 0 2px #d9b76f80,0 0 7px 2px #d9b76f66;transform:translate(-50%,-50%);animation:bar-touch-core 450ms ease-out both}
-.bar-portrait-spark::before{content:"";position:absolute;inset:-6px;border:1px solid #e6c47c;border-radius:50%;animation:bar-touch-ring 450ms ease-out both}
-.bar-portrait-spark::after{content:"";position:absolute;left:50%;top:50%;width:18px;height:18px;background:#dfbd78;clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);transform:translate(-50%,-50%);animation:bar-touch-star 450ms ease-out both}
+.bar-portrait-spark{--spark-color:#ffffff;--spark-size:10px;--spark-radius:15px;position:absolute;z-index:7;width:0;height:0;pointer-events:none;overflow:visible;animation:bar-click-spark-lifetime 400ms linear both}
+.bar-portrait-spark>i{position:absolute;left:0;top:-1px;width:var(--spark-size);height:2px;background:var(--spark-color);border-radius:1px;transform-origin:0 50%;pointer-events:none;animation:bar-click-spark-ray 400ms ease-out both}
+@keyframes bar-click-spark-ray{from{transform:rotate(var(--spark-angle)) translateX(0) scaleX(1);opacity:1}to{transform:rotate(var(--spark-angle)) translateX(var(--spark-radius)) scaleX(0);opacity:0}}
+@keyframes bar-click-spark-lifetime{from{visibility:visible}to{visibility:hidden}}
 .bar-touch-charge{position:absolute;z-index:8;pointer-events:none;white-space:nowrap;color:#ffe28a;font:700 15px/1 var(--type-ui,"Noto Sans SC",sans-serif);text-shadow:1px 1px #49350e,0 0 5px #f9df78b3;transform:translate(-50%,-50%);animation:bar-touch-charge 1.2s ease-out both}
 @keyframes bar-touch-charge{from{opacity:0;translate:0 6px}15%{opacity:1}to{opacity:0;translate:0 -38px}}
-@keyframes bar-touch-core{0%{opacity:0;scale:.5}15%{opacity:1;scale:1}100%{opacity:0;scale:1.6}}
-@keyframes bar-touch-ring{0%{opacity:1;scale:.35}100%{opacity:0;scale:2.3}}
-@keyframes bar-touch-star{0%{opacity:0;rotate:-30deg;scale:.4}25%{opacity:1;scale:1}100%{opacity:0;rotate:25deg;scale:1.5}}
-@media(prefers-reduced-motion:reduce){.bar-stage .bar-npc.bar-npc-touched,.bar-portrait-spark,.bar-portrait-spark::before,.bar-portrait-spark::after{animation:none}}
-body.effects-off .bar-stage .bar-npc.bar-npc-touched,body.effects-off .bar-portrait-spark,body.effects-off .bar-portrait-spark::before,body.effects-off .bar-portrait-spark::after{animation:none}
+@media(prefers-reduced-motion:reduce){.bar-stage .bar-npc.bar-npc-touched{animation:none}.bar-portrait-spark{display:none}}
+body.effects-off .bar-stage .bar-npc.bar-npc-touched{animation:none}body.effects-off .bar-portrait-spark{display:none}
 /* Visual heights: Jiang 188, Waer 189, Duyi/OnE 180, Afulei 168 cm.
    Calibrate visible headroom, not PNG bounds; preserve overlap with the counter. */
 .bar-stage .bar-npc[data-bartender=jiang-zhengyi]{--bar-portrait-left:49.1%;--bar-portrait-top:6.1%;--bar-portrait-height:77%}

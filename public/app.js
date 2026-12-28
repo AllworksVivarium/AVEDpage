@@ -138,6 +138,7 @@ function enhancePersonnelForms(employees){
   const classification=document.createElement('div');classification.dataset.containmentClassification='';classification.innerHTML=window.AVEDAdminDossierContent.classification({classification:current?.containmentClassification||''});fields.querySelector('[data-archive-bio]').before(classification);
   const department=form.querySelector('[name=department]'),departmentLabel=document.createElement('label');departmentLabel.textContent='所属部门';department.before(fields);fields.querySelector('[data-position-mode]').before(departmentLabel);departmentLabel.append(department);
   const attributes=document.createElement('fieldset');attributes.className='employee-attributes-fields';attributes.innerHTML='<legend>六维属性</legend><p>从顶部顺时针排列；每项 0–100，全部留空表示未录入。</p><div class="employee-attribute-grid">'+['力量','意志','洞察','敏捷','智力','体质'].map((label,i)=>'<label>'+label+'<input name="attribute'+i+'" type="number" min="0" max="100" step="1" aria-label="六维 '+label+'" value="'+(current?.attributes?.[i]??'')+'"></label>').join('')+'</div>';fields.after(attributes);
+  const visibility=document.createElement('label');visibility.innerHTML='<input name="profileVisible" type="checkbox" '+(current?.profileVisible!==0?'checked':'')+'>资料公开';fields.append(visibility);if(current){const edit=document.createElement('button');edit.type='button';edit.className='small-action';edit.textContent='编辑个人空间';edit.onclick=()=>{window.AVEDAdminPersonnelSpaces??=AVEDPersonnelSpace.create({getUser:()=>currentUser,admin:true});window.AVEDAdminPersonnelSpaces.openEditor(current.id);};fields.append(edit);}
   const kind=fields.querySelector('[name=identityKind]'),position=fields.querySelector('[name=positionTitle]'),npc=fields.querySelector('[name=isNpc]'),note=fields.querySelector('p');
   kind.value=current?.identityKind||'player_employee';position.value=current?.positionTitle||'';npc.checked=!!current?.isNpc;fields.querySelector('[name=archiveBio]').value=current?.archiveBio||'';
   const teamLabel=document.createElement('label'),teamId='personnel-team-'+(current?.id||'new');teamLabel.dataset.personnelTeam='';teamLabel.innerHTML='后勤部下属组<input name="teamName" maxlength="30" list="'+teamId+'" placeholder="选择或输入组名"><datalist id="'+teamId+'"><option value="安保组"><option value="财务组"><option value="人事组"></datalist>';fields.querySelector('[data-position-mode]').after(teamLabel);const team=teamLabel.querySelector('input');team.value=current?.teamName||'';
@@ -223,7 +224,7 @@ async function renderAdmin() {
     password: v.get("password"),
     displayName: v.get("displayName"),
     qqNumber: v.get("qqNumber"),
-    department: v.get("department")||"",positionTitle:v.get("positionTitle")||"",identityKind:v.get("identityKind"),containmentClassification:v.get("classification")||"",teamName:v.get("teamName")||"",isNpc:v.has("isNpc"),attributes:personnelAttributeValues(v),...(v.has("archiveBio")?{archiveBio:v.get("archiveBio")}: {}),
+    department: v.get("department")||"",positionTitle:v.get("positionTitle")||"",identityKind:v.get("identityKind"),containmentClassification:v.get("classification")||"",teamName:v.get("teamName")||"",isNpc:v.has("isNpc"),profileVisible:v.has("profileVisible"),attributes:personnelAttributeValues(v),...(v.has("archiveBio")?{archiveBio:v.get("archiveBio")}: {}),
     initialBalance: Number(v.get("initialBalance") || 0),
   }));
 
@@ -242,7 +243,7 @@ async function renderAdmin() {
       const payload = {
         displayName: v.get("displayName"),
         qqNumber: v.get("qqNumber"),
-        department: v.get("department")||"",positionTitle:v.get("positionTitle")||"",identityKind:v.get("identityKind"),containmentClassification:v.get("classification")||"",teamName:v.get("teamName")||"",isNpc:v.has("isNpc"),attributes:personnelAttributeValues(v),...(v.has("archiveBio")?{archiveBio:v.get("archiveBio")}: {}),
+        department: v.get("department")||"",positionTitle:v.get("positionTitle")||"",identityKind:v.get("identityKind"),containmentClassification:v.get("classification")||"",teamName:v.get("teamName")||"",isNpc:v.has("isNpc"),profileVisible:v.has("profileVisible"),attributes:personnelAttributeValues(v),...(v.has("archiveBio")?{archiveBio:v.get("archiveBio")}: {}),
       };
       if (v.get("password")) payload.password = v.get("password");
       try {

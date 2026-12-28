@@ -1,0 +1,19 @@
+{
+  "name": "aved-gateway-effects",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@react-three/fiber": "^8.18.0",
+    "motion": "^11.18.2",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.2",
+    "postcss": "^8.5.6"
+  }
+}
