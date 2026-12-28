@@ -35,7 +35,7 @@ test('payroll excludes containment, NPC, disabled and robots; batches are atomic
  assert.equal(db.prepare('SELECT COUNT(*) n FROM payroll_notices').get().n,4);
 });
 
-test('salary receipts are account-scoped, claimed once across devices and expire at the business-day boundary',async t=>{
+test('salary receipts are account-scoped and stay unread across day changes until explicitly acknowledged',async t=>{
  const {request,advance,deps}=fixture(t);
  assert.equal((await request('/api/player/payroll-notices','GET',undefined,null)).status,401);
  assert.deepEqual((await request('/api/player/payroll-notices','GET',undefined,1)).data.items,[]);
@@ -52,9 +52,10 @@ test('salary receipts are account-scoped, claimed once across devices and expire
  assert.equal((await request('/api/player/payroll-notices','GET',undefined,1)).data.items.length,0);
  const [other]=(await request('/api/player/payroll-notices','GET',undefined,2)).data.items;
  advance(60000);
- assert.equal((await request('/api/player/payroll-notices','GET',undefined,2)).data.items.length,0);
- assert.equal((await request('/api/player/payroll-notices/read','POST',{id:other.id},2)).data.claimed,false);
+ assert.equal((await request('/api/player/payroll-notices','GET',undefined,2)).data.items.length,1);
  await request('/api/admin/payroll','POST',{requestId:'salary-notice-002',expectedCount:2},1);
+ assert.equal((await request('/api/player/payroll-notices','GET',undefined,2)).data.items.length,2,'new payroll must preserve an older unread receipt');
+ assert.equal((await request('/api/player/payroll-notices/read','POST',{id:other.id},2)).data.claimed,true);
  assert.equal((await request('/api/player/payroll-notices','GET',undefined,1)).data.items.length,1);
  assert.equal((await request('/api/player/payroll-notices/read','POST',{id:'invalid'},1)).status,400);
  assert.equal((await request('/api/player/payroll-notices','POST',{},1)).status,405);

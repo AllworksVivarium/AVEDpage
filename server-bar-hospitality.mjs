@@ -1,3 +1,4 @@
+import {installHospitalityAchievements} from './server-hospitality-achievements.mjs';
 import {installBarOrderIds} from './server-bar-retention.mjs';
 import {barDrinks} from './server-bar-catalog.mjs';
 
@@ -15,6 +16,7 @@ export function installBarHospitality({db,clock,dayFor,name,isOnline,balanceFor,
  const key=value=>{if(typeof value!=='string'||! /^[A-Za-z0-9_-]{16,100}$/.test(value))throw Error('请重新提交这份请客委托。');return value;};
  const item=id=>{const drink=barDrinks.find(x=>x.id===id&&x.orderable!==false);if(!drink)throw Error('请选择有效饮品。');return drink;};
  const alias=(actor,mode)=>{if(!['real','anonymous'].includes(mode))throw Error('请选择实名或匿名。');return mode==='real'?db.prepare('SELECT display_name FROM employees WHERE id=?').get(actor.id)?.display_name||name(actor.id):name(actor.id);};
+ installHospitalityAchievements(db);
  function transaction(fn){db.exec('BEGIN IMMEDIATE');try{const result=fn();db.exec('COMMIT');return result;}catch(error){db.exec('ROLLBACK');throw error;}}
  const roundView=r=>r?{id:r.id,employeeId:r.employee_id,alias:r.alias,budget:r.budget,spent:r.spent,endsAt:r.ends_at,status:r.status}:null;
  function activeRound(){

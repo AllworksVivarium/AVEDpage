@@ -21,7 +21,7 @@
  const direct=person=>person.department==='公司直属'&&!person.identityKind?.endsWith('_containment');
  function roster(items,filter=window.avedDepartmentFilter){
   const compare=sort==='stroke'?stroke:pinyin,direction=sort==='name-desc'?-1:1;
-  return items.filter(person=>filter==='*'||(filter==='公司直属'? !order.includes(person.department):person.department===filter)).sort((a,b)=>(sort==='default'?Number(direct(b))-Number(direct(a)):0)||direction*compare.compare(name(a),name(b))||pinyin.compare(String(a.id??''),String(b.id??'')));
+  return items.filter(person=>filter==='*'||(filter==='公司直属'? !order.includes(person.department)&&person.identityKind!=='player_containment':person.department===filter)).sort((a,b)=>(sort==='default'?Number(direct(b))-Number(direct(a)):0)||direction*compare.compare(name(a),name(b))||pinyin.compare(String(a.id??''),String(b.id??'')));
  }
  const cards={'医疗部':'card-medical','武装部':'card-armed','科研部':'card-research','收容部':'card-containment','后勤部':'card-general'};
  const art=name=>name==='card-containment'?'/assets/department-cards/card-containment.91f0da994b01.jpeg':Object.values(cards).includes(name)?'/assets/department-cards/'+name+'.png':'/assets/uniforms/'+name+(['medical','armed-dark','armed-light','suit','containment-headset','containment-helmet'].includes(name)?'-clean.webp':'.jpeg');

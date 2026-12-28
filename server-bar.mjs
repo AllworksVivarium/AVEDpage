@@ -1,3 +1,4 @@
+import {createBarPenaltyAward} from './server-bar-achievements.mjs';
 import {AsyncLocalStorage} from 'node:async_hooks';
 import {createStateDelta,encodeStateFields} from './server-state-delta.mjs';
 import dialogueData from './public/bar-dialogue.js';
@@ -79,6 +80,7 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
   const other=guests?.find(guest=>guest.employeeId!==id),otherId=[...streams.values()].find(client=>client.id!==id)?.id;
   return {'{偏好乐曲名}':extras.preferredMusic(id)?.title,'{真名}':db.prepare('SELECT display_name FROM employees WHERE id=?').get(id)?.display_name,'{饮品名}':barDrinks.find(drink=>drink.id===order?.drinkId)?.name,'{常喝饮品名}':regular?.name,'{其她客人}':other?.alias||(otherId?name(otherId):undefined),'{瓶数}':waterCountQuery.get(id,id).count,'{留酒人}':storedDrinks.items.find(item=>item.direction==='incoming'&&item.status==='pending')?.senderName};
  }
+ const markPenaltyAchievement=createBarPenaltyAward(db);
  const duyi=installDuyiDialogue({db,clock,recordLedger,onTouch:(charge,count=1)=>stats.recordTouch('duyi',charge,count),lines:bartenderProfiles.duyi.lines,water:dialogueData.bindGroup('duyi','water',dialogueData.defaults.water,()=>dialogue.overrides(),allow,getDialogueContext),managedProbability:true,originalLine:(key,text)=>dialogueData.originalLine('duyi','server',key,text,()=>dialogue.overrides(),getDialogueContext)});
  const touchVisits=new Map();
  const touchVisit=id=>{if(!touchVisits.has(id)){touchVisits.set(id,randomUUID());while(touchVisits.size>4096)touchVisits.delete(touchVisits.keys().next().value);}return touchVisits.get(id);};
@@ -150,6 +152,7 @@ export function installBar({db,send,readBody,requireEmployee,sessionEmployee,bal
      if(npc.id==='duyi')results=batch?duyi.batch(actor.id,items,()=>triggerContext.getStore().begin()):[duyi.touch({employeeId:actor.id,part:data.part,requestId:data.requestId})];
      else{const before=jiangTouches.get(actor.id)?.count||0;results=items.map(item=>{triggerContext.getStore().begin();return jiangTouch(actor.id,item.requestId,{at:item.at,record:!batch});});if(batch&&(jiangTouches.get(actor.id)?.count||0)>before)stats.recordTouch('jiang-zhengyi',0,(jiangTouches.get(actor.id)?.count||0)-before);}
     }
+    if(npc.id==='duyi'&&results.some(item=>item.charge>=10000)||npc.id==='jiang-zhengyi'&&results.some(item=>item.notice))markPenaltyAchievement(actor.id);
     const spoken=results.findLast(item=>item.text)||results.at(-1),compact=batch||data.compact;
     send(res,200,{...(compact?{selfId:actor.id,npcId:npc.id,stateVersion:++stateVersion,serverTime:clock(),balance:balanceFor(actor.id),touchState:npc.id==='duyi'?duyi.touchState(actor.id):null}:state(actor.id)),bartenderLine:spoken?.text??null,touchCharge:results.reduce((total,item)=>total+item.charge,0),bartenderNotice:npc.id==='jiang-zhengyi'&&results.some(item=>item.notice),...(batch?{touchResults:items.map((item,index)=>({requestId:item.requestId,charge:results[index]?.charge||0})),acknowledgedTouches:items.map(item=>item.requestId)}:{})});return true;
    }

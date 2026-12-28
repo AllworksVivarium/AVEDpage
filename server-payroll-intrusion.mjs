@@ -30,12 +30,12 @@ export function installPayrollIntrusion({db,send,readBody,requireEmployee,requir
   try{
    if(path==='/api/player/payroll-notices'){
     if(req.method!=='GET'){send(res,405,{error:'请求方式无效。'});return true;}
-    send(res,200,{items:db.prepare("SELECT id,amount,day FROM payroll_notices WHERE employee_id=? AND day=? AND read_at='' ORDER BY id").all(actor.id,day())});return true;
+    send(res,200,{items:db.prepare("SELECT id,amount,day FROM payroll_notices WHERE employee_id=? AND read_at='' ORDER BY id").all(actor.id)});return true;
    }
    if(path==='/api/player/payroll-notices/read'){
     if(req.method!=='POST'){send(res,405,{error:'请求方式无效。'});return true;}
     const d=await readBody(req);if(!Number.isSafeInteger(d.id)||d.id<1)throw Error('工资提醒无效。');
-    const result=db.prepare("UPDATE payroll_notices SET read_at=? WHERE id=? AND employee_id=? AND day=? AND read_at=''").run(new Date(clock()).toISOString(),d.id,actor.id,day());
+    const result=db.prepare("UPDATE payroll_notices SET read_at=? WHERE id=? AND employee_id=? AND read_at=''").run(new Date(clock()).toISOString(),d.id,actor.id);
     send(res,200,{ok:true,claimed:result.changes===1});return true;
    }
    if(path==='/api/admin/payroll'){
@@ -47,8 +47,8 @@ export function installPayrollIntrusion({db,send,readBody,requireEmployee,requir
      db.prepare('INSERT INTO payroll_batches(request_key,created_by,recipient_count,total) VALUES(?,?,?,?)').run(key,actor.id,ids.length,ids.length*200000);
      const notice=db.prepare('INSERT INTO payroll_notices(employee_id,batch_key,amount,day) VALUES(?,?,?,?)'),date=day();
      for(const {id} of ids){if(!Number.isSafeInteger(balanceFor(id)+200000))throw Error('账户余额超出范围，未发放本批工资。');recordLedger(id,200000,'公司工资 / 批次 '+key);notice.run(id,key,200000,date);}
-     // Read receipts need only survive the reminder's business day.
-     db.prepare('DELETE FROM payroll_notices WHERE day<?').run(date);
+     // Only acknowledged historical notices may be removed; unread receipts survive logout and day changes.
+     db.prepare("DELETE FROM payroll_notices WHERE day<? AND read_at<>''").run(date);
      return {count:ids.length,total:ids.length*200000,replayed:false};});
     send(res,200,{...result,amount:200000});return true;
    }

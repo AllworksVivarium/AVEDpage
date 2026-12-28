@@ -1,3 +1,4 @@
+import {installHospitalityAchievements} from './server-hospitality-achievements.mjs';
 import {randomInt} from 'node:crypto';
 import {departmentsData} from './server-content.mjs';
 
@@ -96,5 +97,6 @@ export function installLifeSocial({db,send,readBody,clock=Date.now,random=random
     }
     send(res,405,{error:'指令无效。'});return true;
   }
+  installHospitalityAchievements(db);
   return {handle,summary,catalog,validateTags,ensure,sweep};
 }

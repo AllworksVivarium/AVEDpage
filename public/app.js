@@ -114,11 +114,11 @@ async function loadPortal({verified=null,interactive=false}={}) {
       .forEach((tab) =>
         tab.classList.toggle(
           "hidden",
-          !["admin","content","dossiers","moderation","activity","speech","terminology","robots","forumAdmin","lifeAdmin","barMusic","barDialogue","ads"].includes(tab.dataset.tab),
+          !["admin","content","dossiers","moderation","activity","speech","terminology","robots","forumAdmin","lifeAdmin","barMusic","barDialogue","achievements","ads"].includes(tab.dataset.tab),
         ),
       );
     show(dashboard);
-    await renderTab(['dossiers','robots','barMusic','barDialogue','ads'].includes(location.hash.slice(1))?location.hash.slice(1):'admin');
+    await renderTab(['dossiers','robots','barMusic','barDialogue','achievements','ads'].includes(location.hash.slice(1))?location.hash.slice(1):'admin');
   } catch(error) {
     if(generation!==portalGeneration)return;
     if(interactive)throw error;
@@ -339,6 +339,7 @@ async function renderTab(tab) {
   try {
     if(tab === 'forumAdmin')await renderForumAdmin();
     else if(tab === 'lifeAdmin')await renderLifeAdmin();
+    else if(tab === 'achievements')await renderAchievementCopyAdmin();
     else if(tab === 'barDialogue')await renderBarDialogueAdmin();
     else if(tab === 'barMusic')await renderBarMusicAdmin();
     else if(tab === 'ads')await renderAdsAdmin();

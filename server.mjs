@@ -1,3 +1,4 @@
+import {installAchievementCopy} from './server-achievement-copy.mjs';
 import {businessDay} from './server-business-day.mjs';
 import {installAds} from './server-ads.mjs';
 import {DAILY_REWARD} from './server-rewards.mjs';
@@ -292,6 +293,7 @@ highlights=installGameHighlights({db,send,requireEmployee});
 gameTax=installGameTax({db,recordLedger});
 const sky=installSky({db,send,readBody,requireEmployee,sessionEmployee,balanceFor,recordLedger,economy,highlights,companyRobots,gameTax});
 personal=installPersonal({db,send,requireEmployee,balanceFor,recordLedger,publicProfile,today,highlights});
+const achievementCopy=installAchievementCopy({db,send,readBody,requireAdmin,log:playerService.log});
 installContainmentWelcome(db);
 const payrollIntrusion=installPayrollIntrusion({db,send,readBody,requireEmployee,requireAdmin,balanceFor,recordLedger});
 payrollIntrusion.runAutomatic();
@@ -378,6 +380,7 @@ const server = createServer({headersTimeout:15000,requestTimeout:30000},async (r
     if(dossierImages.handle(req,res,url))return;
     if(await cardTables.handle(req,res,url))return;
     if(await highlights.handle(req,res,url))return;
+    if(await achievementCopy.handle(req,res,url))return;
     if(await achievementAlerts.handle(req,res,url))return;
     if(await barMusic.handle(req,res,url))return;
     if(await bar.handle(req,res,url))return;

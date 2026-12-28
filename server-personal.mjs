@@ -1,3 +1,4 @@
+import {installBarAchievements} from './server-bar-achievements.mjs';
 import {installHourlyRewards} from './server-rewards.mjs';
 import {installSocialAchievements} from './server-social-achievements.mjs';
 import {achievementCatalog} from './achievement-catalog.mjs';
@@ -6,18 +7,19 @@ import {installGameplayAchievements} from './server-game-achievements.mjs';
 
 export function installPersonal({db,send,requireEmployee,balanceFor,recordLedger,publicProfile,today,highlights}) {
  const personalMetrics=['zero_count','relief_count','peak','debt','donated','checkin_count','hourly_count','prize_max','loss_max'];
- db.exec(`CREATE TABLE IF NOT EXISTS achievement_definitions(code TEXT PRIMARY KEY,title TEXT NOT NULL,description TEXT NOT NULL,metric TEXT NOT NULL,threshold INTEGER NOT NULL,enabled INTEGER NOT NULL DEFAULT 1);
+ db.exec(`CREATE TABLE IF NOT EXISTS achievement_definitions(code TEXT PRIMARY KEY,title TEXT NOT NULL,description TEXT NOT NULL,metric TEXT NOT NULL,threshold INTEGER NOT NULL,enabled INTEGER NOT NULL DEFAULT 1,copy_revision INTEGER NOT NULL DEFAULT 0);
  CREATE TABLE IF NOT EXISTS personal_metrics(employee_id INTEGER PRIMARY KEY REFERENCES employees(id) ON DELETE CASCADE,balance INTEGER NOT NULL DEFAULT 0,peak INTEGER NOT NULL DEFAULT 0,debt INTEGER NOT NULL DEFAULT 0,zero_count INTEGER NOT NULL DEFAULT 0,relief_count INTEGER NOT NULL DEFAULT 0,donated INTEGER NOT NULL DEFAULT 0,checkin_count INTEGER NOT NULL DEFAULT 0,hourly_count INTEGER NOT NULL DEFAULT 0,prize_max INTEGER NOT NULL DEFAULT 0,loss_max INTEGER NOT NULL DEFAULT 0);
  CREATE TABLE IF NOT EXISTS hourly_claims(employee_id INTEGER REFERENCES employees(id) ON DELETE CASCADE,hour INTEGER NOT NULL,reward INTEGER NOT NULL,PRIMARY KEY(employee_id,hour));
  CREATE INDEX IF NOT EXISTS ledger_employee_id ON balance_ledger(employee_id,id);
  CREATE INDEX IF NOT EXISTS tickets_employee_id ON game_tickets(employee_id,id);
  DROP TRIGGER IF EXISTS award_balance;
  DROP TRIGGER IF EXISTS personal_metrics_game;`);
+ if(!db.prepare('PRAGMA table_info(achievement_definitions)').all().some(column=>column.name==='copy_revision'))db.exec('ALTER TABLE achievement_definitions ADD COLUMN copy_revision INTEGER NOT NULL DEFAULT 0');
  for(const d of achievementCatalog)db.prepare('INSERT OR IGNORE INTO achievement_definitions(code,title,description,metric,threshold) VALUES(?,?,?,?,?)').run(d.code,d.title,d.description,d.metric,d.threshold);
  // Correct only unchanged built-in game names; retain custom achievement copy.
- for(const d of achievementCatalog.filter(d=>d.description.includes('智斗太姥')))db.prepare('UPDATE achievement_definitions SET description=? WHERE code=? AND description=?').run(d.description,d.code,d.description.replaceAll('智斗太姥','斗太姥'));
+ for(const d of achievementCatalog.filter(d=>d.description.includes('智斗太姥')))db.prepare('UPDATE achievement_definitions SET description=? WHERE code=? AND description=? AND copy_revision=0').run(d.description,d.code,d.description.replaceAll('智斗太姥','斗太姥'));
  // Migrate the old derby name in unchanged default descriptions, including earned achievements.
- for(const d of achievementCatalog.filter(d=>d.description.includes('随便跑跑')))db.prepare('UPDATE achievement_definitions SET description=? WHERE code=? AND description=?').run(d.description,d.code,d.description.replaceAll('随便跑跑','下班竞速'));
+ for(const d of achievementCatalog.filter(d=>d.description.includes('随便跑跑')))db.prepare('UPDATE achievement_definitions SET description=? WHERE code=? AND description=? AND copy_revision=0').run(d.description,d.code,d.description.replaceAll('随便跑跑','下班竞速'));
  // Update built-in wording only when it still matches the previous default.
  for(const d of achievementCatalog){
   let previous=d.description;
@@ -26,7 +28,7 @@ export function installPersonal({db,send,requireEmployee,balanceFor,recordLedger
   if(d.code==='forum-night')previous=previous.replace('在 0','在\u5317\u4eac\u65f6\u95f4 0');
   if(['fun-money-visited','fun-charity'].includes(d.code))previous='\u5317\u4eac\u65f6\u95f4'+previous;
   if(d.code==='fun-smiling')previous=previous.replace('至少刮得很熟练。','刮开的是涂层，也是嘴角。');
-  if(previous!==d.description)db.prepare('UPDATE achievement_definitions SET description=? WHERE code=? AND description=?').run(d.description,d.code,previous);
+  if(previous!==d.description)db.prepare('UPDATE achievement_definitions SET description=? WHERE code=? AND description=? AND copy_revision=0').run(d.description,d.code,previous);
  }
  // One-time historical backfill; subsequent awards use incremental counters.
  if(!db.prepare("SELECT 1 FROM economy_migrations WHERE code='personal-metrics-v1'").get()) {
@@ -56,6 +58,7 @@ export function installPersonal({db,send,requireEmployee,balanceFor,recordLedger
  installGameplayAchievements(db);
  installSocialAchievements(db);
  installFunAchievements(db);
+ installBarAchievements(db);
  const earned=id=>db.prepare(`SELECT d.code,d.title,d.description,a.created_at AS createdAt FROM earned_achievements a JOIN achievement_definitions d ON d.code=a.code WHERE a.employee_id=? AND d.enabled=1 ORDER BY a.created_at DESC,d.rowid`).all(id);
  const hourlyRewards=installHourlyRewards({db,recordLedger});
  function rewards(id) {return {...hourlyRewards.state(id),balance:balanceFor(id),dailyClaimed:!!db.prepare('SELECT 1 FROM checkins WHERE employee_id=? AND checkin_date=?').get(id,today())};}
