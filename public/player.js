@@ -1649,9 +1649,9 @@ ${emp.abilityNote&&!emp.personalMessage?`                <dl class="directory-de
             retry.addEventListener('click',()=>location.reload());logs.replaceChildren(message,retry);retry.focus();
           }
         });
-        window.AVEDEntryBoot?.done();
         document.documentElement.dataset.entryState=entryState;signalOverlay.setAttribute('aria-busy','false');
         if(entryState!=='checking'){signalOverlay.classList.add('hidden');signalOverlay.classList.remove('flex');delete signalOverlay.dataset.assetLoading;}
+        window.AVEDEntryBoot?.done(entryState);
       })().catch(()=>window.AVEDEntryBoot?.fail());
       function marketVisible(){return !!currentUser&&!document.hidden&&!byId('view-casino').classList.contains('hidden')&&!byId('game-panel-stocks').classList.contains('hidden');}
       const marketVisibility=new MutationObserver(()=>{if(marketVisible())refreshMarket().catch(()=>{});});

@@ -64,7 +64,7 @@ export function installDerby({db,send,readBody,requireEmployee,sessionEmployee,b
   robotBets(race);
   const now=clock(),phase=race.settled?'RESULT':now<race.start_at?'BETTING':'RACING',config=raceRules(race);
   {
-   const plan=planFor(race),elapsed=(now-race.start_at)*25000/(race.finish_at-race.start_at),lookahead=phase==='RACING'?Math.min(now+1000,race.finish_at):now;
+   const plan=planFor(race),elapsed=(now-race.start_at)*25000/(race.finish_at-race.start_at),lookahead=phase==='RACING'?Math.min(now+3000,race.finish_at):now;
    const motion=animalMotion(plan,elapsed,(lookahead-race.start_at)*25000/(race.finish_at-race.start_at));
    const frame=animalFrame(plan,elapsed),next=animalFrame(plan,(lookahead-race.start_at)*25000/(race.finish_at-race.start_at));
    return {supporters:supporters(race),round:race.id,version:2,phase,serverTime:now,startAt:race.start_at,finishAt:race.finish_at,nextAt:race.next_at,frameAt:lookahead,seedHash:race.seed_hash,
@@ -84,18 +84,18 @@ export function installDerby({db,send,readBody,requireEmployee,sessionEmployee,b
   return {...shared,self,bets,balance:balanceFor(id),gameHighlight:context?.events?context.events.get(id)||null:highlights.roundEvent(id,'derby',race.id)};
  }
  function write(s,race,shared,context){if(s.res.destroyed||s.res.writableLength>262144){s.res.destroy();streams.delete(s);return;}s.res.write('data: '+JSON.stringify(snapshot(s.id,race,shared,context))+'\n\n');}
- let wakeTask=null,wakeAt=0,broadcastTask=null;
+ let wakeTask=null,wakeAt=0,broadcastTask=null,nextBroadcastAt=0;
  function arm(race){const now=clock(),active=streams.size||db.prepare('SELECT 1 FROM derby_wagers WHERE settled=0 LIMIT 1').get(),next=!active?0:now<race.start_at?race.start_at:now<race.finish_at?race.finish_at:race.next_at;if(next===wakeAt)return;clearTimer(wakeTask);wakeAt=next;if(next){wakeTask=setTimer(()=>{wakeAt=0;try{broadcast();}catch(e){console.error('Race phase:',e.message);}},Math.max(1,next-now));wakeTask?.unref();}}
- function broadcast(){const race=current(),shared=sharedSnapshot(race),bets=new Map();if(streams.size)for(const row of db.prepare('SELECT employee_id,market,runner,cost,prize,settled FROM derby_wagers WHERE race_id=? ORDER BY market').all(race.id)){const {employee_id,...bet}=row;if(!bets.has(employee_id))bets.set(employee_id,[]);bets.get(employee_id).push(bet);}const context={bets,events:streams.size?highlights.roundEvents?.('derby',race.id):null};for(const s of streams)write(s,race,shared,context);arm(race);}
+ function broadcast(){const race=current(),shared=sharedSnapshot(race),bets=new Map();nextBroadcastAt=clock()+(shared.phase==='RACING'?2000:15000);if(streams.size)for(const row of db.prepare('SELECT employee_id,market,runner,cost,prize,settled FROM derby_wagers WHERE race_id=? ORDER BY market').all(race.id)){const {employee_id,...bet}=row;if(!bets.has(employee_id))bets.set(employee_id,[]);bets.get(employee_id).push(bet);}const context={bets,events:streams.size?highlights.roundEvents?.('derby',race.id):null};for(const s of streams)write(s,race,shared,context);arm(race);}
  function queueBroadcast(){if(broadcastTask)return;broadcastTask=setImmediate(()=>{broadcastTask=null;try{broadcast();}catch(e){console.error('Race update:',e.message);}});broadcastTask.unref();}
- const timer=setInterval(()=>{try{if(!streams.size&&!db.prepare('SELECT 1 FROM derby_wagers WHERE settled=0 LIMIT 1').get())return;broadcast();}catch(e){console.error('Shared derby:',e.message);}},1000);timer.unref();
+ const timer=setInterval(()=>{try{if(clock()<nextBroadcastAt)return;if(!streams.size&&!db.prepare('SELECT 1 FROM derby_wagers WHERE settled=0 LIMIT 1').get())return;broadcast();}catch(e){console.error('Shared derby:',e.message);}},1000);timer.unref();
  return {forgetAccount(id){taxDetails.delete(id);for(const s of streams)if(s.id===id){streams.delete(s);s.res.end();}queueBroadcast();},close(){clearInterval(timer);clearImmediate(broadcastTask);clearTimer(wakeTask);for(const s of streams)s.res.end();},async handle(req,res,url){
   if(!url.pathname.startsWith('/api/player/games/derby'))return false;const employee=requireEmployee(req,res);if(!employee)return true;
   try {
    const path=url.pathname;if(path==='/api/player/games/derby/current'&&req.method==='GET'){send(res,200,snapshot(employee.id));return true;}
    if(path==='/api/player/games/derby/stream'&&req.method==='GET') {
     for(const old of [...streams].filter(s=>s.id===employee.id).slice(0,-1)){old.res.end();streams.delete(old);}
-    res.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});const s={id:employee.id,res};streams.add(s);const race=current();write(s,race);arm(race);const auth=setInterval(()=>{if(!sessionEmployee(req))res.end();},15000);auth.unref();res.on('close',()=>{clearInterval(auth);streams.delete(s);});return true;
+    res.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});const s={id:employee.id,res};streams.add(s);const race=current();write(s,race);arm(race);const auth=setInterval(()=>{if(!sessionEmployee(req))res.end();else if(!res.destroyed&&res.writableLength<=262144)res.write('event: heartbeat\ndata: {}\n\n');else res.destroy();},15000);auth.unref();res.on('close',()=>{clearInterval(auth);streams.delete(s);});return true;
    }
    if(path==='/api/player/games/derby/bet'&&req.method==='POST') {
     const d=await readBody(req),receivedAt=clock(),race=current(receivedAt),config=raceRules(race),market=d.market??'first';tx(()=>{

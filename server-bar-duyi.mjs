@@ -10,11 +10,13 @@ export function duyiBottleSipLine(drink,drinkFrom,random=randomInt,lines=duyiLin
  return lines.bottledBeer.length?lines.bottledBeer[random(lines.bottledBeer.length)]:null;
 }
 
-export function installDuyiDialogue({db,clock,recordLedger,lines:duyiLines=dialogueData.defaults.duyi,water=duyiWaterLines,originalLine=(key,text)=>text,managedProbability=false,onTouch=()=>{}}){
+export function installDuyiDialogue({db,clock,recordLedger,lines:duyiLines=dialogueData.defaults.duyi,water=duyiWaterLines,originalLine=(key,text)=>text,managedProbability=false,onTouch=()=>{},random=randomInt}){
  db.exec(`CREATE TABLE IF NOT EXISTS bar_duyi_finished(order_id INTEGER PRIMARY KEY REFERENCES bar_orders(id) ON DELETE CASCADE,employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,drink_id TEXT NOT NULL,finished_at INTEGER NOT NULL);
  CREATE INDEX IF NOT EXISTS bar_duyi_finished_recent ON bar_duyi_finished(employee_id,finished_at DESC);
  CREATE TABLE IF NOT EXISTS bar_duyi_water_lines(order_id INTEGER PRIMARY KEY REFERENCES bar_orders(id) ON DELETE CASCADE,employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,line TEXT NOT NULL);`);
- const touches=new Map(),receipts=new Map();
+ const touches=new Map(),receipts=new Map(),finishedVisits=new Map();
+ function beginVisit(id){finishedVisits.delete(id);touches.delete(id);}
+ function visitFinished(id,event){let events=finishedVisits.get(id)||[];events=events.filter(item=>clock()-item.at<=300000);events.push(event);finishedVisits.delete(id);finishedVisits.set(id,events);while(finishedVisits.size>4096)finishedVisits.delete(finishedVisits.keys().next().value);return events;}
  function order({employeeId,orderId,drink,regular,containment,realName,rapid=false}){
   const prior=db.prepare('SELECT drink_id AS drinkId FROM bar_orders WHERE employee_id=? AND id<? ORDER BY id DESC LIMIT 1').get(employeeId,orderId);
   const recent=db.prepare('SELECT 1 FROM bar_orders WHERE employee_id=? AND drink_id=? AND id<? AND created_at>=? LIMIT 1').get(employeeId,drink.id,orderId,new Date(clock()-3*86400000).toISOString());
@@ -49,9 +51,15 @@ export function installDuyiDialogue({db,clock,recordLedger,lines:duyiLines=dialo
  function finished({employeeId,orderId,drinkId,drinkName,otherGuests=[],topDrinkers=[]}){
   const inserted=db.prepare('INSERT OR IGNORE INTO bar_duyi_finished(order_id,employee_id,drink_id,finished_at) VALUES(?,?,?,?)').run(orderId,employeeId,drinkId,clock());
   if(!inserted.changes)return null;
-  const rows=db.prepare('SELECT drink_id AS drinkId FROM bar_duyi_finished WHERE employee_id=? AND finished_at>=? ORDER BY finished_at DESC,order_id DESC LIMIT 50').all(employeeId,clock()-300000);
+  const rows=visitFinished(employeeId,{drinkId,at:clock()});
   const count=rows.length,hasOther=rows.some(row=>row.drinkId!=='mineral-water');
-  if(count===10&&hasOther){const text=pick(duyiLines.ten);return {text,enlargeCup:originalLine('ten',text)==='*默默把你的杯子换成了更大的*'};}
+  if(count===10&&hasOther){
+   const pool=duyiLines.ten,isLarge=text=>!!text&&originalLine('ten',text)==='*默默把你的杯子换成了更大的*';
+   let text=pool.length?pool[random(pool.length)]:null;
+   // This action has an additional half-chance; a rejected action never emits its effect.
+   if(isLarge(text)&&random(2)!==0){const ordinary=pool.filter(line=>!isLarge(line));text=ordinary.length?ordinary[random(ordinary.length)]:null;}
+   return {text,enlargeCup:isLarge(text)};
+  }
   if(count>10&&hasOther){
    const rivals=otherGuests.filter(guest=>topDrinkers.some(top=>top.employeeId===guest.employeeId));
    const pool=[...duyiLines.finished];
@@ -88,5 +96,5 @@ export function installDuyiDialogue({db,clock,recordLedger,lines:duyiLines=dialo
   receipts.set(key,{part,value,until:now+120000});while(receipts.size>4096)receipts.delete(receipts.keys().next().value);
   onTouch(charge);return value;
  }
- return {order,finished,touch,touchState(id){const entry=touches.get(id);return {events:entry?.events.map(item=>item.at)||[],charging:!!entry?.charging,warningClicks:entry?.warningClicks||0,chargedClicks:entry?.chargedClicks||0,requestIds:[...(entry?.requests.keys()||[])]};},resetTouch(id){touches.delete(id);}};
+ return {order,finished,touch,beginVisit,touchState(id){const entry=touches.get(id);return {events:entry?.events.map(item=>item.at)||[],charging:!!entry?.charging,warningClicks:entry?.warningClicks||0,chargedClicks:entry?.chargedClicks||0,requestIds:[...(entry?.requests.keys()||[])]};},resetTouch(id){touches.delete(id);}};
 }

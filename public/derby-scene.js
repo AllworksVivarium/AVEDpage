@@ -1,4 +1,4 @@
-// Exact stops within the one-second server window; no extrapolation into sleep.
+// Exact stops within the server motion window; no extrapolation into sleep.
 window.AVEDDerbyPosition=function(r,now,serverTime,frameAt){
  const points=r.motion;
  if(points?.length){

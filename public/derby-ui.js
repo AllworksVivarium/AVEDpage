@@ -15,7 +15,7 @@ window.AVEDDerbyUI=function({api,byId,esc,getUser,onBalance,showToast,playSfx=()
  const money=n=>'¤ '+Number(n).toLocaleString(),marketName=m=>m==='first'?'第一名':'最后一名';
  const visible=()=>!!getUser()&&!document.hidden&&!byId('view-casino').classList.contains('hidden')&&!panel.classList.contains('hidden');
  const motion=()=>window.AVEDEffectsEnabled?.()!==false&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
- const now=()=>state?gameClock.now(state.serverTime+3000):0;
+ const now=()=>state?gameClock.now(state.serverTime+(source?.readyState===1?20000:3000)):0;
  // Templates use the current rendered positions, never the unrevealed final order.
  const commentary={
   start:['五位选手出发了，方向暂时一致。','比赛开始，纸箱也已准备就绪。','五条跑道，五种打算。','选手们动起来了，先看看谁比较着急。'],
@@ -104,7 +104,7 @@ window.AVEDDerbyUI=function({api,byId,esc,getUser,onBalance,showToast,playSfx=()
  function remember(){if(!state?.bets?.some(b=>b.market===market)){drafts[market]={runner:Number(form.elements.runner?.value||0),bet:byId('shared-race-bet').value};}}
  function chooseMarket(value){remember();market=value;uiKey='';updateControls();}
  function updateControls(){
-  if(!state)return;const remaining=Math.max(0,500000-state.bets.reduce((n,b)=>n+b.cost,0));const selected=state.bets.find(b=>b.market===market),fresh=performance.now()-lastMessage<3500,locked=submitting||!fresh||state.phase!=='BETTING'||now()>=state.startAt||!!selected||remaining<100;
+  if(!state)return;const remaining=Math.max(0,500000-state.bets.reduce((n,b)=>n+b.cost,0));const selected=state.bets.find(b=>b.market===market),fresh=performance.now()-lastMessage<(source?.readyState===1?20000:3500),locked=submitting||!fresh||state.phase!=='BETTING'||now()>=state.startAt||!!selected||remaining<100;
   const key=[state.round,market,locked,selected?.runner,selected?.cost,submitting,remaining].join(':');if(key===uiKey)return;uiKey=key;
   root.querySelectorAll('[data-market]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.market===market));b.disabled=submitting;});
   form.querySelectorAll('input,[data-race-chip]').forEach(el=>el.disabled=locked);
@@ -149,8 +149,8 @@ window.AVEDDerbyUI=function({api,byId,esc,getUser,onBalance,showToast,playSfx=()
  function ensure(){
   if(source&&sourceOwner!==getUser()?.id){source.close();source=null;state=null;gameClock.reset();}
   if(!visible()){setSupporters(false);source?.close();source=null;if(raf)cancelAnimationFrame(raf);raf=0;return;}
-  if(!source){sourceOwner=getUser()?.id;const owner=sourceOwner;source=new EventSource('/api/player/games/derby/stream');source.onmessage=e=>{if(owner!==getUser()?.id)return;try{render(JSON.parse(e.data));}catch(error){console.warn('Race update:',error);}};poll();}
-  if(performance.now()-lastMessage>3500&&performance.now()-lastPoll>5000)poll();schedule();
+  if(!source){sourceOwner=getUser()?.id;const owner=sourceOwner;source=new EventSource('/api/player/games/derby/stream');source.addEventListener('heartbeat',()=>{if(owner===getUser()?.id)lastMessage=performance.now();});source.onmessage=e=>{if(owner!==getUser()?.id)return;try{render(JSON.parse(e.data));}catch(error){console.warn('Race update:',error);}};poll();}
+  if(performance.now()-lastMessage>(source?.readyState===1?20000:3500)&&performance.now()-lastPoll>5000)poll();schedule();
  }
  form.onsubmit=async e=>{e.preventDefault();if(submitting||!state||form.querySelector('[type=submit]').disabled)return;remember();const body={round:state.round,market,runner:Number(form.elements.runner.value),bet:Number(byId('shared-race-bet').value)};submitting=true;updateControls();const owner=getUser()?.id,sent=performance.now();try{const d=await api('/api/player/games/derby/bet',{method:'POST',body});if(owner!==getUser()?.id)return;gameClock.measure(d.serverTime,sent);render(d);}catch(error){showToast(error.message);await poll();}finally{submitting=false;uiKey='';updateControls();}};
  form.addEventListener('input',remember);root.querySelectorAll('[data-market]').forEach(b=>b.onclick=()=>chooseMarket(b.dataset.market));root.querySelectorAll('[data-race-chip]').forEach(b=>b.onclick=()=>{byId('shared-race-bet').value=b.dataset.raceChip;remember();});

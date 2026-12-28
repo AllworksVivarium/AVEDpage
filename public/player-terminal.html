@@ -10,7 +10,7 @@
   <script>
   // Independent of the application bundle: the gateway stays visible if a dependency fails.
   (function(){
-    let ready=false,failed=false,requested=false;
+    let ready=false,failed=false,requested=false,loginRequested=false;
     const byId=id=>document.getElementById(id);
     let progressValue=0,progressTimer;
     function paintProgress(state='loading',label='CONNECTING'){
@@ -63,11 +63,11 @@
     const timer=setTimeout(()=>{if(!ready){failed=true;if(requested)show();}},25000);
     document.addEventListener('click',event=>{
       if(ready||!event.target.closest?.('#open-login-btn'))return;
-      event.preventDefault();event.stopImmediatePropagation();requested=true;show();
+      event.preventDefault();event.stopImmediatePropagation();requested=true;loginRequested=true;show();
     },true);
     window.AVEDEntryBoot={
       begin(){requested=true;show();},
-      done(){ready=true;clearTimeout(timer);window.AVEDEntryProgress.stop();},
+      done(state){ready=true;clearTimeout(timer);window.AVEDEntryProgress.stop();const openLogin=loginRequested&&state==='landing';loginRequested=false;if(openLogin)byId('open-login-btn')?.click();},
       fail(){failed=true;requested=true;clearTimeout(timer);show();}
     };
   })();
@@ -1355,7 +1355,7 @@
 <script src="/rewards-ui.js?v=reward-toasts-no-stamp-20261118" defer></script>
 <link rel="stylesheet" href="/derby-pixel.css?v=animal-habits-16">
 <script src="/derby-scene.js?v=retro-polish-20261124r" defer></script>
-<script src="/derby-ui.js?v=retro-polish-20261124r" defer></script>
+<script src="/derby-ui.js?v=multiplayer-sync-20261228" defer></script>
 <script src="/interaction-motion.js?v=performance-audit-20261117" defer></script>
 <script src="/archive-board.js?v=linked-containment-dossiers-20261118" defer></script>
 <script src="/player-session.js?v=session-return-20261119" defer></script>
@@ -1394,7 +1394,7 @@
 <script src="/bar-dialogue.js?v=bar-greeting-ready-20261228" defer></script>
 <script src="/bar-stats.js?v=aggregate-interactions-20261225" defer></script>
 <script src="/bar-touch-feedback.js?v=duyi-warning-11-12-20261226" defer></script>
-<script src="/bar-ui.js?v=bar-final-portraits-20261228" defer></script>
+<script src="/bar-ui.js?v=visit-cup-switch-reset-20261228" defer></script>
   <script src="/receipt-audio.js?v=receipt-timing-20261116" defer></script>
   <script src="/income-speech.js?v=receipt-dedup-20261119" defer></script>
 <link rel="stylesheet" href="/forum-reactions.css?v=four-price-rows-original-grin-20261119">
@@ -1406,7 +1406,7 @@
 <script src="/payroll-notices.js?v=unified-payroll-20261120" defer></script>
 <link rel="stylesheet" href="/account-settings.css?v=profile-account-20261122">
 <script src="/account-settings.js?v=profile-account-20261222b" defer></script>
-<script src="/player.js?v=forum-management-button-20261228" defer></script>
+<script src="/player.js?v=login-intent-20261228" defer></script>
   <script src="/page-headings.js?v=notice-restore-20261120" defer></script>
   <script src="/print-signal.js?v=single-gateway-grain-20261114" defer></script>
   <script src="/terminal-frame.js?v=system-theme-icons-20261113" defer></script>

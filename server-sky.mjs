@@ -113,19 +113,21 @@ export function installSky({db,send,readBody,requireEmployee,sessionEmployee,bal
    if(arrival.at!=null)deadlines.push(arrival.at);
    if(now<f.depart_at)deadlines.push(f.depart_at);
    deadlines.push(revealDeadline(f));
-  }
+   const robot=db.prepare("SELECT MIN(r.jump_at) at FROM sky_robot_plans r JOIN sky_passengers s USING(flight_id,employee_id) WHERE r.flight_id=? AND s.status='aboard' AND r.jump_at>? AND r.jump_at<?").get(f.id,now,revealTime(f));
+   if(robot.at!=null)deadlines.push(robot.at);
+  }else if(now<f.ended_at)deadlines.push(f.ended_at);
   const next=deadlines.length?Math.ceil(Math.min(...deadlines)):0;
   if(next!==eventDeadline){clearTimeout(eventTimer);eventDeadline=next;if(next){eventTimer=setTimeout(()=>{eventDeadline=0;try{if(streams.size||pending)broadcast();}catch(e){console.error('Shared flight:',e.message);}},Math.max(1,next-now));eventTimer.unref();}}
   if(streams.size){const passengers=passengersFor(f),prior=db.prepare('SELECT * FROM sky_flights WHERE id<? AND ended_at>0 AND ended_at<=? ORDER BY id DESC LIMIT 1').get(f.id,now),previous=new Map();if(prior)for(const row of db.prepare('SELECT employee_id,status,cost,depth,prize FROM sky_passengers WHERE flight_id=?').all(prior.id)){const {employee_id,...self}=row;previous.set(employee_id,self);}const context={prior,previous,events:highlights.roundEvents?.('sky',f.id)};for(const s of streams)write(s,f,passengers,context);}}
  let broadcastTask=null;
  function queueBroadcast(){if(broadcastTask)return;broadcastTask=setImmediate(()=>{broadcastTask=null;try{broadcast();}catch(e){console.error('Shared flight:',e.message);}});broadcastTask.unref();}
- const timer=setInterval(()=>{try{if(streams.size||pending)broadcast();}catch(e){console.error('Shared flight:',e.message);}},1000);timer.unref();
+ const timer=setInterval(()=>{try{if(streams.size||pending)broadcast();}catch(e){console.error('Shared flight:',e.message);}},2000);timer.unref();
  return {forgetAccount(id){input.forget(id);payoutDetails.clear();for(const s of streams)if(s.id===id){streams.delete(s);s.res.end();}queueBroadcast();},close(){input.clear();clearImmediate(broadcastTask);clearInterval(timer);clearTimeout(eventTimer);for(const s of streams)s.res.end();streams.clear();},async handle(req,res,url){if(!url.pathname.startsWith('/api/player/games/sky/'))return false;const actor=requireEmployee(req,res);if(!actor)return true;try{
   const path=url.pathname;
   if(path.endsWith('/input-sync')&&req.method==='POST'){const data=await readBody(req);send(res,200,input.acknowledge(actor.id,Number(data.round),data.token));return true;}
   if(path.endsWith('/stream')&&req.method==='GET'){
    for(const old of [...streams].filter(x=>x.id===actor.id).slice(0,-1)){old.res.end();streams.delete(old);}
-   res.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});const stream={id:actor.id,res};streams.add(stream);write(stream,current());
+   res.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});const stream={id:actor.id,res};streams.add(stream);write(stream,current());queueBroadcast();
    const authTimer=setInterval(()=>{if(!sessionEmployee(req)){res.end();streams.delete(stream);}},15000);authTimer.unref();res.on('close',()=>{clearInterval(authTimer);streams.delete(stream);});return true;
   }
   if(path.endsWith('/current')&&req.method==='GET'){send(res,200,snapshot(actor.id));return true;}

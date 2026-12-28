@@ -19,7 +19,7 @@ test('static compression, conditional caching, HEAD, large streams and text-edit
  t.after(async()=>{server.closeAllConnections();await new Promise(r=>server.close(r));assert.ok(resolve(dir).startsWith(resolve(tmpdir())+sep));await rm(dir,{recursive:true,force:true});});
  const first=await fetch(base+'/app.js',{headers:{'accept-encoding':'gzip'}});assert.equal(first.status,200);assert.equal(first.headers.get('content-encoding'),'gzip');assert.ok((await first.text()).endsWith('one'));
  const html=await fetch(base+'/index.html');assert.equal(html.headers.get('cache-control'),'no-cache');assert.equal((await fetch(base+'/index.html',{headers:{'if-none-match':html.headers.get('etag')}})).status,304);
- assert.match((await fetch(base+'/big.woff2')).headers.get('cache-control'),/max-age=3600/);
+ assert.match((await fetch(base+'/big.woff2')).headers.get('cache-control'),/max-age=86400/);
  assert.match((await fetch(base+'/image.123456789abc.webp')).headers.get('cache-control'),/immutable/);
  const etag=first.headers.get('etag');assert.equal((await fetch(base+'/app.js',{headers:{'if-none-match':etag}})).status,304);
  const head=await fetch(base+'/app.js',{method:'HEAD'});assert.equal(head.status,200);assert.equal(await head.text(),'');

@@ -215,7 +215,7 @@ test('editing an action sentence preserves its original action and server placeh
  await f.request('PUT',{poolId:pool.id,revision:0,lines:[{id:action.id,text:'*换了一个大杯子*'}]});
  assert.equal(dialogue.originalLine('duyi','server','ten','*换了一个大杯子*',()=>f.service.overrides()),'*默默把你的杯子换成了更大的*');
  f.db.exec('CREATE TABLE employees(id INTEGER PRIMARY KEY);CREATE TABLE bar_orders(id INTEGER PRIMARY KEY);INSERT INTO employees VALUES(1);');
- const duyi=installDuyiDialogue({db:f.db,clock:()=>1000,recordLedger(){},lines:dialogue.bindServers(()=>f.service.overrides()).duyi.lines,originalLine:(key,text)=>dialogue.originalLine('duyi','server',key,text,()=>f.service.overrides())});
+ const duyi=installDuyiDialogue({db:f.db,clock:()=>1000,recordLedger(){},lines:dialogue.bindServers(()=>f.service.overrides()).duyi.lines,originalLine:(key,text)=>dialogue.originalLine('duyi','server',key,text,()=>f.service.overrides()),random:()=>0});
  let finished;for(let i=1;i<=10;i++){f.db.prepare('INSERT INTO bar_orders(id) VALUES(?)').run(i);finished=duyi.finished({employeeId:1,orderId:i,drinkId:'test-drink'});}
  assert.equal(finished.text,'*换了一个大杯子*');assert.equal(finished.enlargeCup,true);
  await f.save('waer/server/containmentRegularNamed',['{真名}，您的{饮品名}。']);

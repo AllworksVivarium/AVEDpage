@@ -287,3 +287,21 @@ test('an empty bartender choice is private and silent, but a fresh entry restore
  assert.equal((await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:''})).data.npc.id,'none');
  assert.equal((await f.request(1,'/api/player/bar/enter','POST',{})).data.npc.id,scheduled);
 });
+
+
+test('bar delta streams reconstruct full state, isolate accounts and reset on reconnect',async t=>{
+ const f=setup(t),events=res=>res.output.split('event: bar\ndata: ').slice(1).map(chunk=>JSON.parse(chunk.split('\n')[0]));
+ const first=await f.request(1,'/api/player/bar/events?delta=1');
+ const initial=events(first)[0];assert.equal(initial.selfId,1);assert.ok(initial.dialogueOverrides);assert.equal(initial._delta,undefined);
+ const legacy=await f.request(2,'/api/player/bar/events');
+ let patches=events(first);assert.equal(patches.at(-1)._delta,true);assert.equal(patches.at(-1).dialogueOverrides,undefined);assert.equal(patches.at(-1).selfId,undefined);
+ const posted=await f.request(2,'/api/player/bar/messages','POST',{body:'delta chat',identityMode:'anonymous'});assert.equal(posted.status,201);
+ patches=events(first);let rebuilt=null;for(const {_delta,...fields} of patches)rebuilt=_delta?{...rebuilt,...fields}:fields;
+ const full=(await f.request(1)).data;
+ for(const key of ['items','guests','myDrink','balance','dialogueOverrides','npc'])assert.deepEqual(rebuilt[key],full[key],key);
+ assert.equal(rebuilt.items.at(-1).body,'delta chat');assert.equal(rebuilt.selfId,1);assert.equal(events(legacy).at(-1).selfId,2);assert.equal(events(legacy).at(-1)._delta,undefined);
+ const reconnect=await f.request(1,'/api/player/bar/events?delta=1');assert.equal(events(reconnect)[0]._delta,undefined);assert.equal(events(reconnect)[0].selfId,1);assert.deepEqual(events(reconnect)[0].items,full.items);
+ const unchanged=JSON.parse(first.output.split('event: bar\ndata: ').at(-1).split('\n')[0]);
+ t.diagnostic('fixture full='+Buffer.byteLength(JSON.stringify(initial))+' bytes, quiet delta='+Buffer.byteLength(JSON.stringify(unchanged))+' bytes');
+ assert.ok(Buffer.byteLength(JSON.stringify(unchanged))<Buffer.byteLength(JSON.stringify(initial))/2,'unchanged room metadata is not resent');
+});

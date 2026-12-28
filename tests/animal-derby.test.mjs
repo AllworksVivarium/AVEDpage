@@ -83,7 +83,7 @@ test('two markets settle once across restart; balances, privacy, closed rounds a
  db.exec("CREATE TRIGGER reject_test BEFORE INSERT ON derby_wagers WHEN NEW.employee_id=3 BEGIN SELECT RAISE(ABORT,'test write failure'); END;");
  assert.equal((await call(3,'bet',{...first,bet:100})).status,400);assert.equal(deps.balanceFor(3),150);assert.equal(db.prepare('SELECT COUNT(*) n FROM ledger WHERE employee_id=3').get().n,0);db.exec('DROP TRIGGER reject_test');
  db.prepare('UPDATE derby_races SET start_at=?,finish_at=?,next_at=? WHERE id=?').run(Date.now()-5000,Date.now()+20000,Date.now()+26000,race.round);
- const running=(await call(1,'current')).data;assert.equal(running.phase,'RACING');for(const field of ['seed','winner','last','order','plan'])assert.ok(!(field in running));assert.ok(running.frameAt<=running.serverTime+1000);
+ const running=(await call(1,'current')).data;assert.equal(running.phase,'RACING');for(const field of ['seed','winner','last','order','plan'])assert.ok(!(field in running));assert.ok(running.frameAt<=running.serverTime+3000);
  assert.ok(running.runners.every(r=>r.place===null),'lookahead cannot publish a place before the actual finish');
  db.prepare('UPDATE derby_races SET start_at=?,finish_at=?,next_at=? WHERE id=?').run(Date.now()-21000,Date.now()+4000,Date.now()+10000,race.round);
  const crossed=(await call(1,'current')).data;assert.equal(crossed.runners.find(r=>r.place===1).id,plan.order[0]);assert.equal(crossed.runners.filter(r=>r.place!==null).length,1);
