@@ -21,6 +21,7 @@ export function installForumCategories(db){
    db.exec('ALTER TABLE forum_threads ADD COLUMN category_id INTEGER REFERENCES forum_categories(id)');
    db.prepare('UPDATE forum_threads SET category_id=?').run(forumCategoryList(db)[0].id);
   }
+  if(!db.prepare('PRAGMA table_info(forum_threads)').all().some(c=>c.name==='pinned_category_id'))db.exec('ALTER TABLE forum_threads ADD COLUMN pinned_category_id INTEGER REFERENCES forum_categories(id)');
   // Older clients and scripts use the first category when they omit the new field.
   db.exec(`CREATE TRIGGER IF NOT EXISTS forum_category_default AFTER INSERT ON forum_threads WHEN NEW.category_id IS NULL BEGIN
    UPDATE forum_threads SET category_id=(SELECT id FROM forum_categories ORDER BY sort_order,id LIMIT 1) WHERE id=NEW.id; END;

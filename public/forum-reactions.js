@@ -23,7 +23,7 @@ window.AVEDForumReactions=function({api,esc,getUser,getThread,onBalance,showToas
  view.addEventListener('click',event=>{
   const trigger=event.target.closest('[data-forum-react]');if(trigger){open(trigger.dataset.forumReact,Number(trigger.dataset.forumReactId));return;}
   const row=event.target.closest('[data-reactions-kind]');if(row){const b=event.target.closest('button');if(b)open(row.dataset.reactionsKind,Number(row.dataset.reactionsId),b.dataset.reaction);return;}
-  if(event.target.closest('button,a,input,textarea,select,dialog,img')||window.getSelection()?.toString())return;
+  if(event.target.closest('button,a,input,textarea,select,dialog,img,summary,details,.forum-management')||window.getSelection()?.toString())return;
   const reply=event.target.closest('.forum-reply-entry'),topic=event.target.closest('#forum-detail-main-post');if(reply)return;else if(topic&&getThread())open('thread',getThread().id);
  });
  view.addEventListener('keydown',event=>{

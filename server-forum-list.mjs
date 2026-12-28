@@ -24,17 +24,18 @@ export function installForumList(db){
   const total=db.prepare('SELECT COUNT(*) AS n FROM forum_threads f WHERE '+where).get(...args).n,pageSize=15,pages=Math.max(1,Math.ceil(total/pageSize)),page=Math.min(requested,pages);
   const replyCount="(SELECT COUNT(*) FROM forum_replies r WHERE r.thread_id=f.id AND r.status='published' AND r.moderation='approved' AND r.deleted_at='')";
   const score=sort==='activity'?"MAX(julianday(f.created_at),COALESCE((SELECT MAX(julianday(r.created_at)) FROM forum_replies r WHERE r.thread_id=f.id AND r.status='published' AND r.moderation='approved' AND r.deleted_at=''),julianday(f.created_at)))":sort==='hot'?`(${replyCount}*5+MIN(f.view_count,200))`:'f.id';
+  const pinRank=categoryId?'CASE WHEN f.pinned_category_id=f.category_id THEN 1 ELSE 0 END':'0';
   let cursor=null;
   if(q.has('cursor')){
    try{if(q.get('cursor').length>2048)throw Error();cursor=JSON.parse(Buffer.from(q.get('cursor'),'base64url').toString());}catch{throw Error('无效的帖子加载位置。');}
-   if(cursor.sort!==sort||cursor.q!==search||cursor.categoryId!==categoryId||cursor.scope!==scope||!Number.isFinite(cursor.score)||!Number.isSafeInteger(cursor.id)||cursor.id<1)throw Error('无效的帖子加载位置。');
+   if(cursor.sort!==sort||cursor.q!==search||cursor.categoryId!==categoryId||cursor.scope!==scope||![0,1].includes(cursor.pin??0)||!Number.isFinite(cursor.score)||!Number.isSafeInteger(cursor.id)||cursor.id<1)throw Error('无效的帖子加载位置。');
   }
-  const rows=db.prepare(`WITH feed AS (SELECT f.id,f.title,f.category_id AS categoryId,(SELECT name FROM forum_categories WHERE id=f.category_id) AS categoryName,f.view_count AS viewCount,substr(f.body,1,240) AS body,length(f.body)>240 AS truncated,${forumAuthorSQL('f')},f.created_at AS createdAt,f.edited_at AS editedAt,(f.employee_id=?) AS canEdit,
+  const rows=db.prepare(`WITH feed AS (SELECT f.id,f.title,(f.pinned_category_id=f.category_id) AS categoryPinned,${pinRank} AS pinRank,f.category_id AS categoryId,(SELECT name FROM forum_categories WHERE id=f.category_id) AS categoryName,f.view_count AS viewCount,substr(f.body,1,240) AS body,length(f.body)>240 AS truncated,${forumAuthorSQL('f')},f.created_at AS createdAt,f.edited_at AS editedAt,(f.employee_id=?) AS canEdit,
    ${replyCount} AS replyCount,${score} AS orderScore
-   FROM forum_threads f JOIN profiles p ON p.employee_id=f.employee_id WHERE ${where}) SELECT * FROM feed ${cursor?'WHERE (orderScore<? OR (orderScore=? AND id<?))':''} ORDER BY orderScore DESC,id DESC LIMIT ? OFFSET ?`).all(viewer,...args,...(cursor?[cursor.score,cursor.score,cursor.id]:[]),pageSize+1,cursor?0:(page-1)*pageSize);
+   FROM forum_threads f JOIN profiles p ON p.employee_id=f.employee_id WHERE ${where}) SELECT * FROM feed ${cursor?'WHERE (pinRank,orderScore,id)<(?,?,?)':''} ORDER BY pinRank DESC,orderScore DESC,id DESC LIMIT ? OFFSET ?`).all(viewer,...args,...(cursor?[cursor.pin??0,cursor.score,cursor.id]:[]),pageSize+1,cursor?0:(page-1)*pageSize);
   const hasMore=rows.length>pageSize,items=rows.slice(0,pageSize),last=items.at(-1);
-  const nextCursor=hasMore?Buffer.from(JSON.stringify({sort,q:search,categoryId,scope,score:last.orderScore,id:last.id})).toString('base64url'):null;
-  return {items:items.map(({orderScore,...row})=>({...mapForumAuthor(row),preview:true,...preferences(viewer,row.id)})),page,pages,pageSize,total,sort,scope,q:search,categoryId,categories:forumCategoryList(db),next:hasMore?last.id:null,nextCursor};
+  const nextCursor=hasMore?Buffer.from(JSON.stringify({sort,q:search,categoryId,scope,pin:last.pinRank,score:last.orderScore,id:last.id})).toString('base64url'):null;
+  return {items:items.map(({orderScore,pinRank,...row})=>({...mapForumAuthor(row),preview:true,...preferences(viewer,row.id)})),page,pages,pageSize,total,sort,scope,q:search,categoryId,categories:forumCategoryList(db),next:hasMore?last.id:null,nextCursor};
  };
  browse.preferences=preferences;
  browse.savePreferences=(viewer,thread,data)=>{

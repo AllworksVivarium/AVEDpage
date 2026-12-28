@@ -88,7 +88,7 @@ export function installBarDialogue({db,send,readBody,requireAdmin,onChange=()=>{
    const part=/^(head|arms|body)(Repeat|Four|Six)?$/.exec(item.key);
    if(part){const name={head:'头部',arms:'胳膊',body:'身体'}[part[1]],stage={base:'未进入收费提醒，十秒内所有部位合计第1～4次',Repeat:'未进入收费提醒，十秒内所有部位合计第2～4次',Four:'未进入收费提醒，十秒内所有部位合计第5～10次',Six:'所有部位共用的收费前提醒，第11～12次'};condition=stage[part[2]||'base']+'；本次触碰'+name+'。';}
   }
-  if(item.npc==='one'){const specific={purchase:'点任意饮料（黑咖啡、能量饮料、酒类除外）',purchaseAlcohol:'点酒精度大于0的饮品',coffee:'点冰黑咖啡，不包含拿铁',energy:'点莓果或青柠能量饮料',firstAppearance:'本次停留首次看到OnE',activeTalk:'玩家主动搭话，默认10%概率回应，冷却30秒，不重置自然闲聊计时'};condition=specific[item.key]||condition;}
+  if(item.npc==='one'){const specific={purchase:'点任意饮料（黑咖啡、能量饮料、酒类除外）',purchaseAlcohol:'点酒精度大于0的饮品',coffee:'点冰黑咖啡，不包含拿铁',energy:'点莓果或青柠能量饮料',firstAppearance:'本次停留首次看到OnE',activeTalk:'玩家主动搭话，与其他调酒师采用相同抽取方式，气泡结束后冷却5秒'};condition=specific[item.key]||condition;}
   if(item.npc==='duyi'&&item.scope==='server'&&item.key==='armsSix')condition='头部、胳膊、身体合并计数；最近10秒内第11～12次提醒，第13次起收费。首次收费前，超出10秒的触碰不再计数。';
   return {...item,label:composition.chineseName,condition,composition,lines:saved[item.id]?.lines??item.lines,revision:saved[item.id]?.revision??0,trigger:{...trigger(item.id),defaultChance:dialogue.triggerDefault(item.id)<1?dialogue.triggerDefault(item.id):0.5}};
  })});

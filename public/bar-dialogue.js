@@ -47,7 +47,7 @@ const duyiLines={
 
 const bartenderProfiles={
  'jiang-zhengyi':{
-  id:'jiang-zhengyi',name:'蔣正一',image:'/assets/bar/bartender-jiang-zhengyi.png',
+  id:'jiang-zhengyi',name:'蔣正一',image:'/assets/bar/bartender-jiang-zhengyi.0e3e4e58e564.webp',
   lines:{
    water:['多喝水。很好。','嗯，很好。','只喝水也不错。','喝什么都很好。'],
    repeatWater:['嗯，很好。多喝水总是没错的。','又是一瓶？你今天的水分摄入大概已经达标了。','……我开始怀疑你是不是来这里批发货源的。','矿泉水要多少有多少，不过别喝太快了。','看着你一直喝水，我竟然觉得值班也没那么难熬了。','很好，保持这个习惯。如果所有人都能像你一样省心就好了。','……你干脆拿一箱带走吧。','看来你确实很渴。慢点喝。'],
@@ -74,7 +74,7 @@ const bartenderProfiles={
   }
  },
  'waer':{
-  id:'waer',name:'德兰·瓦尔',image:'/assets/bar/bartender-waer.png',
+  id:'waer',name:'德兰·瓦尔',image:'/assets/bar/bartender-waer.dee22925baf3.webp',
   lines:{
    water:['每天多喝水！不错不错！','天呐，你居然在一堆美味中选择了一瓶矿泉水！究竟是内心的坚守还是见底的钱包使你做下如此选择？','只喝水吗？要不要我送你杯可乐？','每天～🎵多喝～一杯水🎵🌹健康🎤生活🎸every day💗记得～多尿尿～🎼🎹❤️‍🔥'],
    repeatWater:['哇哦……又是矿泉水！你今天的水分摄入直接满分啦！','*唱起来* 每天～🎵多喝～水💧健康生活✨不掉队🎶再来一～瓶～🎙️','你该不会是想把 Sloper 的矿泉水库存全部搬空吧？某人又要头疼补货了哈哈哈！'],
@@ -99,7 +99,7 @@ const bartenderProfiles={
   }
  },
  'afulei':{
-  id:'afulei',name:'阿芙蕾',image:'/assets/bar/bartender-afulei.png',
+  id:'afulei',name:'阿芙蕾',image:'/assets/bar/bartender-afulei.2d3fc1e0abaa.webp',
   lines:{
    water:['纳尼？','纳尼？！','(°ロ°)!','当然，矿泉水也是明智的选择，健康最重要。','在公司也可以喝水喝到尿变白。','那我也来一杯含水浓度高达%99的凉白开吧！'],
    same:drink=>[`又是${drink}？你这是在卡 bug 吗？`,`复制粘贴。${drink}，拿好。`],
@@ -121,7 +121,7 @@ const bartenderProfiles={
   }
  },
  'bicuillute':{id:'bicuillute',name:'碧翠鲁特',image:null,lines:{}},
- 'duyi':{id:'duyi',name:'独一',image:'/assets/bar/bartender-duyi.png?v=20261224-final',lines:duyiLines},
+ 'duyi':{id:'duyi',name:'独一',image:'/assets/bar/bartender-duyi.099cb29c3627.webp',lines:duyiLines},
  'guanjue':{id:'guanjue',name:'观觉',image:null,lines:{}}
 };
 
@@ -246,7 +246,7 @@ const emptyDialogue=value=>typeof value==='function'?()=>[]:Array.isArray(value)
 dialogueProfiles.one=emptyDialogue(dialogueProfiles.afulei);
 dialogueProfiles.one.usualGreetings=()=>[];
 dialogueProfiles.one.greetings=dialogueProfiles.afulei.greetings.map(({from,to})=>({from,to,lines:[]}));
-bartenderProfiles.one={...bartenderProfiles.afulei,id:'one',name:'OnE',image:'/assets/bar/one.png',lines:emptyDialogue(bartenderProfiles.afulei.lines)};
+bartenderProfiles.one={...bartenderProfiles.afulei,id:'one',name:'OnE',image:'/assets/bar/one.ec2ff2c9f468.webp',lines:emptyDialogue(bartenderProfiles.afulei.lines)};
 keptDrinkLines.one=emptyDialogue(keptDrinkLines.afulei);
 dialogueProfiles.one.firstAppearance=['如果你是来找部长的，现在可以走了。','部长今天不会过来。'];
 dialogueProfiles.one.activeTalk=[
@@ -340,7 +340,7 @@ function descriptors(){
 }
 const catalog=descriptors(),byId=new Map(catalog.map(item=>[item.id,item]));
 function entries(npc,scope,key,getOverrides){const id=poolId(npc,scope,key);return getOverrides()[id]??byId.get(id)?.lines??[];}
-function triggerDefault(id){if(id==='one/client/activeTalk')return 0.1;if(id==='one/client/smallTalk')return 0.25;if(/^one\/server\/(purchase|purchaseAlcohol|coffee|energy)$/.test(id))return 1/2;return ['duyi/server/newDrink','duyi/server/bottledBeer','duyi/server/finished'].includes(id)?1/3:1;}
+function triggerDefault(id){if(/^one\/server\/(purchase|purchaseAlcohol|coffee|energy)$/.test(id))return 1/2;return ['duyi/server/newDrink','duyi/server/bottledBeer','duyi/server/finished'].includes(id)?1/3:1;}
 function createTriggerRolls(getSettings,random=Math.random){
  let decisions=new Map(),seen=new Set(),orderRoots=new Map();
  const config=id=>{const value=getSettings()[id];return typeof value==='number'?{probability:value,enabled:true}:{probability:value?.probability??triggerDefault(id),enabled:value?.enabled!==false};};
@@ -426,7 +426,7 @@ function poolRelation({npc,scope,key,label=key}){
  }
  if(npc==='one'){
   if(scope==='client'&&key==='firstAppearance')set('independent','首次出现',[],'本次停留首次看到OnE时抽取；切走再切回不重播。');
-  if(scope==='client'&&key==='activeTalk')set('base','主动搭话池',[],'玩家主动搭话时只抽取本池，默认10%概率回应；搭话冷却30秒，不重置自然闲聊计时。');
+  if(scope==='client'&&key==='activeTalk')set('weighted','主动搭话池',[ordinary,special],'主动搭话时沿用其他调酒师的2/3权重选择本池，否则使用普通／收容闲聊分支；气泡结束后冷却5秒。');
   if(scope==='server'&&['purchase','purchaseAlcohol','coffee','energy'].includes(key))set('independent',({purchase:'点任意饮料',purchaseAlcohol:'点酒',coffee:'点黑咖啡',energy:'点能量饮料'})[key],[],'黑咖啡、能量饮料、酒类优先于通用点单；只判定对应池，不触发时保持沉默。');
  }
  const used={
