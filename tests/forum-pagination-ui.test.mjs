@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
 test('reply paging has no automatic read observer and discards responses after navigation',async()=>{
- class Element{constructor(){this.dataset={};this.children=[];this.innerHTML='';}before(){}after(){}setAttribute(name,value){this[name]=value;}replaceChildren(...nodes){this.children=nodes;}append(n){this.children.push(n);}contains(n){return this.children.includes(n);}scrollIntoView(){}}
+ class Element{constructor(){this.dataset={};this.children=[];this.innerHTML='';}insertBefore(n,before){const old=this.children.indexOf(n);if(old>=0)this.children.splice(old,1);const index=before?this.children.indexOf(before):this.children.length;this.children.splice(index,0,n);n.parentElement=this;}remove(){if(this.parentElement)this.parentElement.children=this.parentElement.children.filter(n=>n!==this);}before(){}after(){}setAttribute(name,value){this[name]=value;}replaceChildren(...nodes){this.children=nodes;nodes.forEach(n=>n.parentElement=this);}append(n){this.children.push(n);n.parentElement=this;}contains(n){return this.children.includes(n);}scrollIntoView(){}}
  const container=new Element(),requests=[],seen=[],topics=[];let observed=false;
  const context={window:{AVEDForumPager:()=>({el:new Element(),render(){}})},URLSearchParams,document:{createElement:()=>new Element()},IntersectionObserver:class{constructor(){observed=true;}observe(){}disconnect(){}}};
  const source=readFileSync(new URL('../public/forum-replies.js',import.meta.url),'utf8');
@@ -44,7 +44,7 @@ test('pager keeps previous-page text when a text effect adds a span before the p
 
 
 test('publishing a reply keeps the current page, preserves reactions, and mounts the confirmed reply near its parent',async()=>{
- class Element{constructor(){this.dataset={};this.children=[];this.innerHTML='';}before(){}after(){}setAttribute(k,v){this[k]=v;}replaceChildren(...nodes){this.children=nodes;}append(n){this.children.push(n);}scrollIntoView(){throw Error('publishing must not scroll to a different page');}}
+ class Element{constructor(){this.dataset={};this.children=[];this.innerHTML='';}insertBefore(n,before){const old=this.children.indexOf(n);if(old>=0)this.children.splice(old,1);const index=before?this.children.indexOf(before):this.children.length;this.children.splice(index,0,n);n.parentElement=this;}remove(){if(this.parentElement)this.parentElement.children=this.parentElement.children.filter(n=>n!==this);}before(){}after(){}setAttribute(k,v){this[k]=v;}replaceChildren(...nodes){this.children=nodes;nodes.forEach(n=>n.parentElement=this);}append(n){this.children.push(n);n.parentElement=this;}scrollIntoView(){throw Error('publishing must not scroll to a different page');}}
  const container=new Element(),requests=[],hooks=[];
  const context={window:{AVEDForumPager:()=>({el:new Element(),render(){}})},URLSearchParams,document:{createElement:()=>new Element()}};
  const source=readFileSync(new URL('../public/forum-replies.js',import.meta.url),'utf8');runInNewContext(source.slice(source.indexOf('window.AVEDForumReplies=')),context);

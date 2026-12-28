@@ -21,7 +21,7 @@ test('classification migrates once; optional blocks retain order, whitespace and
 test('admin edits structured dossiers and six dimensions; players only read them; restart preserves data',async t=>{
  const folder=mkdtempSync(join(tmpdir(),'aved-archive-')),password=randomBytes(16).toString('hex');
  const port=await new Promise(done=>{const s=createServer();s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>done(p));});});const base='http://127.0.0.1:'+port;let child,errors='';
- const env={...process.env,DATA_DIR:folder,PORT:String(port),HOST:'127.0.0.1',COOKIE_SECURE:'false',SESSION_SECRET:randomBytes(32).toString('hex'),BOOTSTRAP_ADMIN_USERNAME:'archive-admin',BOOTSTRAP_ADMIN_PASSWORD:password};
+ const env={...process.env,DATA_DIR:folder,PORT:String(port),HOST:'127.0.0.1',COOKIE_SECURE:'false',SESSION_SECRET:randomBytes(32).toString('hex'),BOOTSTRAP_ADMIN_NAME:'archive-admin',BOOTSTRAP_ADMIN_USERNAME:'archive-admin',BOOTSTRAP_ADMIN_PASSWORD:password};
  async function start(){child=spawn(process.execPath,['server.mjs'],{cwd:new URL('../',import.meta.url),env,stdio:['ignore','pipe','pipe']});child.stdout.resume();child.stderr.on('data',d=>errors+=d);for(let n=0;n<100;n++){if(child.exitCode!==null)throw Error(errors);try{if((await fetch(base+'/api/health')).ok)return;}catch{}await new Promise(r=>setTimeout(r,50));}throw Error(errors||'Server not ready');}
  async function stop(){if(child?.exitCode===null){const ended=new Promise(r=>child.once('exit',r));child.kill();await ended;}}
  t.after(async()=>{await stop();assert.equal(dirname(resolve(folder)),resolve(tmpdir()));assert.ok(basename(folder).startsWith('aved-archive-'));rmSync(folder,{recursive:true,force:true});});await start();
@@ -29,7 +29,7 @@ test('admin edits structured dossiers and six dimensions; players only read them
  let admin=await login('archive-admin'),player;
  async function req(cookie,path,method='GET',data){const r=await fetch(base+path,{method,headers:{cookie,origin:base,'content-type':'application/json'},body:data===undefined?undefined:JSON.stringify(data)});return {status:r.status,data:await r.json()};}
  const a=(...args)=>req(admin,...args),p=(...args)=>req(player,...args);
- const person=await a('/api/admin/employees','POST',{username:'archive-player',password,displayName:'录入测试员',attributes:[0,20,40,60,80,100]});assert.equal(person.status,201);player=await login('archive-player');const attrPath='/api/admin/employees/'+person.data.id+'/attributes';
+ const person=await a('/api/admin/employees','POST',{username:'archive-player',password,displayName:'录入测试员',attributes:[0,20,40,60,80,100]});assert.equal(person.status,201);player=await login('录入测试员');const attrPath='/api/admin/employees/'+person.data.id+'/attributes';
  assert.deepEqual((await p('/api/profile')).data.profile.attributes,[0,20,40,60,80,100]);assert.equal((await p(attrPath,'PUT',{values:[1,2,3,4,5,6]})).status,403);
  assert.equal((await a(attrPath,'PUT',{values:[0,20,40,60,80,101]})).status,400);assert.deepEqual((await a(attrPath)).data.values,[0,20,40,60,80,100]);
  assert.equal((await a('/api/admin/employees/'+person.data.id,'PUT',{displayName:'录入测试员',attributes:[100,80,60,40,20,0]})).status,200);
@@ -41,7 +41,7 @@ test('admin edits structured dossiers and six dimensions; players only read them
  row=(await a('/api/admin/dossiers')).data.items.find(x=>x.id===id);assert.equal(row.procedures,'措施正文');assert.equal(row.abstract,'卡片短摘要');assert.equal(row.sections.length,2,'unrelated edits preserve optional modules');
  assert.equal((await p(path,'PUT',document)).status,403);assert.equal((await a(path,'PUT',{...document,classification:'INVALID'})).status,400);
  assert.equal((await a(path,'PUT',{...document,classification:'',procedures:'',sections:[]})).status,200);
- await stop();await start();admin=await login('archive-admin');player=await login('archive-player');row=(await p('/api/dossiers')).data.items.find(x=>x.id===id);assert.equal(row.classification,'');assert.equal(row.procedures,'');assert.deepEqual(row.sections,[]);assert.deepEqual((await p('/api/profile')).data.profile.attributes,[100,80,60,40,20,0]);
+ await stop();await start();admin=await login('archive-admin');player=await login('录入测试员');row=(await p('/api/dossiers')).data.items.find(x=>x.id===id);assert.equal(row.classification,'');assert.equal(row.procedures,'');assert.deepEqual(row.sections,[]);assert.deepEqual((await p('/api/profile')).data.profile.attributes,[100,80,60,40,20,0]);
  assert.equal((await a(attrPath,'PUT',{values:null})).status,200);assert.equal((await p('/api/profile')).data.profile.attributes,null);
 });
 

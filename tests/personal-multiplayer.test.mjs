@@ -20,13 +20,13 @@ test('hidden achievements, lazy finance, hourly idempotency and shared race sett
  const base='http://127.0.0.1:'+port;
  const ready=async()=>{for(let i=0;i<70;i++){try{if((await fetch(base+'/api/health')).ok)return;}catch{}await new Promise(r=>setTimeout(r,100));}assert.fail(errors);};
  start();await ready();
- const login=async name=>{const r=await fetch(base+'/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({identifier:name,password:name==='personal-admin'?adminPassword:employeePassword})});assert.equal(r.status,200);return r.headers.get('set-cookie').split(';')[0];};
+ const login=async name=>{const r=await fetch(base+'/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({identifier:name,password:name==='测试监察员'?adminPassword:employeePassword})});assert.equal(r.status,200);return r.headers.get('set-cookie').split(';')[0];};
  const request=async(cookie,path,method='GET',body)=>{const r=await fetch(base+path,{method,headers:{cookie,origin:base,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return {status:r.status,data:await r.json()};};
- const admin=await login('personal-admin'),a=(path,m,b)=>request(admin,path,m,b);
+ const admin=await login('测试监察员'),a=(path,m,b)=>request(admin,path,m,b);
  const first=(await a('/api/admin/employees','POST',{username:'pilot-one',password:employeePassword,displayName:'测试员工甲',initialBalance:120000})).data.id;
  const second=(await a('/api/admin/employees','POST',{username:'pilot-two',password:employeePassword,displayName:'测试员工乙',initialBalance:120000})).data.id;
  await a('/api/admin/employees','POST',{username:'newcomer',password:employeePassword,displayName:'测试新员工'});
- const one=await login('pilot-one'),two=await login('pilot-two'),fresh=await login('newcomer');
+ const one=await login('测试员工甲'),two=await login('测试员工乙'),fresh=await login('测试新员工');
  const p=(path,m,b)=>request(one,path,m,b);
  const empty=(await request(fresh,'/api/profile')).data;assert.deepEqual(empty.achievements,[],'new zero-balance accounts must not unlock zero');
  const profile=(await p('/api/profile')).data;assert.deepEqual(profile.achievements.map(x=>x.code),['100k']);assert.ok(profile.achievements.every(x=>x.title&&!('earned' in x)));assert.ok(!('history' in profile));
@@ -34,7 +34,7 @@ test('hidden achievements, lazy finance, hourly idempotency and shared race sett
  const hourly=await Promise.all([p('/api/player/rewards/hourly','POST'),p('/api/player/rewards/hourly','POST')]);assert.equal(hourly.reduce((s,x)=>s+x.data.reward,0),2000);assert.equal((await p('/api/me')).data.balance,122000);
  const policy=(await p('/api/player/rewards')).data;assert.equal(policy.dailyReward,8000);assert.equal(policy.hourlyReward,2000);
  await a('/api/admin/employees','POST',{username:'reward-review',displayName:'配给核验员',password:employeePassword});
- const rewardCookie=await login('reward-review');
+ const rewardCookie=await login('配给核验员');
  const dailyClaims=await Promise.all([request(rewardCookie,'/api/checkin','POST'),request(rewardCookie,'/api/checkin','POST')]);
  assert.deepEqual(dailyClaims.map(x=>x.status).sort(),[200,409]);assert.equal(dailyClaims.find(x=>x.status===200).data.reward,8000);
  assert.equal((await request(rewardCookie,'/api/checkin')).data.reward,8000);assert.equal((await request(rewardCookie,'/api/me')).data.balance,8000);

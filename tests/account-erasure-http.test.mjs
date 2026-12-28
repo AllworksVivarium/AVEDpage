@@ -12,14 +12,14 @@ test('the real administrator endpoint erases account content and backups, refund
  const folder=mkdtempSync(join(tmpdir(),'aved-erasure-http-')),password=randomBytes(16).toString('hex');
  const port=await new Promise(r=>{const server=createServer();server.listen(0,'127.0.0.1',()=>{const p=server.address().port;server.close(()=>r(p));});});
  const base='http://127.0.0.1:'+port;
- const child=spawn(process.execPath,['server.mjs'],{cwd:new URL('../',import.meta.url),env:{...process.env,HOST:'127.0.0.1',PORT:String(port),DATA_DIR:folder,NODE_ENV:'production',COOKIE_SECURE:'false',SESSION_SECRET:randomBytes(32).toString('hex'),BOOTSTRAP_ADMIN_USERNAME:'erase-admin',BOOTSTRAP_ADMIN_PASSWORD:password},stdio:['ignore','ignore','pipe']});
+ const child=spawn(process.execPath,['server.mjs'],{cwd:new URL('../',import.meta.url),env:{...process.env,HOST:'127.0.0.1',PORT:String(port),DATA_DIR:folder,NODE_ENV:'production',COOKIE_SECURE:'false',SESSION_SECRET:randomBytes(32).toString('hex'),BOOTSTRAP_ADMIN_NAME:'erase-admin',BOOTSTRAP_ADMIN_USERNAME:'erase-admin',BOOTSTRAP_ADMIN_PASSWORD:password},stdio:['ignore','ignore','pipe']});
  let stderr='',db;child.stderr.on('data',data=>stderr+=data);
  t.after(async()=>{db?.close();if(child.exitCode===null){const exited=new Promise(r=>child.once('exit',r));child.kill();await exited;}assert.ok(resolve(folder).startsWith(resolve(tmpdir())+sep));rmSync(folder,{recursive:true,force:true});});
  let ready=false;for(let i=0;i<100;i++){try{ready=(await fetch(base+'/api/health')).ok;if(ready)break;}catch{}if(child.exitCode!==null)break;await new Promise(r=>setTimeout(r,50));}assert.ok(ready,stderr);
  async function login(username){const r=await fetch(base+'/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({identifier:username,password})});assert.equal(r.status,200);return r.headers.get('set-cookie').split(';')[0];}
  async function api(cookie,path,method='GET',body){const r=await fetch(base+path,{method,headers:{cookie,origin:base,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return {status:r.status,data:await r.json()};}
  const admin=await login('erase-admin');
- const user=async(username)=>{const r=await api(admin,'/api/admin/employees','POST',{username,displayName:'同名员工',password,initialBalance:100000});assert.equal(r.status,201);return {id:r.data.id,cookie:await login(username)};};
+ const user=async(username)=>{const r=await api(admin,'/api/admin/employees','POST',{username,displayName:username,password,initialBalance:100000});assert.equal(r.status,201);return {id:r.data.id,cookie:await login(username)};};
  const victim=await user('erase-victim'),peer=await user('erase-survivor');
  db=new DatabaseSync(join(folder,'wanyehui.db'));db.exec('PRAGMA foreign_keys=ON;PRAGMA busy_timeout=5000');
  const post=await api(victim.cookie,'/api/player/forum','POST',{title:'删除主题',body:'删除正文'});assert.equal(post.status,201);

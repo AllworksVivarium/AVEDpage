@@ -4,10 +4,10 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
 class Element {
- constructor(){this.children=[];this.style={minBlockSize:''};this.attrs={};this.dataset={};this.nodes=new Map();this.hidden=false;this.textContent='';this.innerHTML='';this.tagName='DIV';}
- before(){} after(){} setAttribute(k,v){this.attrs[k]=v;}
- replaceChildren(...children){this.children=children;this.innerHTML='';}
- append(child){this.children.push(child);}
+ constructor(){this.parentElement={append(){}};this.children=[];this.style={minBlockSize:''};this.attrs={};this.dataset={};this.nodes=new Map();this.hidden=false;this.textContent='';this.innerHTML='';this.tagName='DIV';}
+ insertBefore(n,before){const old=this.children.indexOf(n);if(old>=0)this.children.splice(old,1);this.children.splice(before?this.children.indexOf(before):this.children.length,0,n);n.parentElement=this;}remove(){if(this.parentElement)this.parentElement.children=this.parentElement.children.filter(n=>n!==this);}before(){} after(){} setAttribute(k,v){this.attrs[k]=v;}
+ replaceChildren(...children){this.children=children;children.forEach(n=>n.parentElement=this);this.innerHTML='';}
+ append(child){this.children.push(child);child.parentElement=this;}
  contains(el){return this.children.includes(el);}
  querySelector(key){if(!this.nodes.has(key))this.nodes.set(key,new Element());return this.nodes.get(key);}
  querySelectorAll(){return [];} scrollIntoView(){} getBoundingClientRect(){return {height:118};}

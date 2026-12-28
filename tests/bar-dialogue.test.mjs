@@ -23,7 +23,7 @@ test('fixed catalog exposes empty triggers, keeps the trigger list unchanged and
  const f=fixture(t),catalog=(await f.request()).data;
  assert.equal((await f.request('GET',undefined,{})).status,401);
  assert.equal((await f.request('GET',undefined,{actor:1})).status,403);
- assert.equal(catalog.bartenders.length,6);assert.ok(catalog.pools.every(pool=>pool.label));
+ assert.equal(catalog.bartenders.length,7);assert.ok(catalog.pools.every(pool=>pool.label));
  const id='waer/client/conditional.holding';assert.deepEqual(catalog.pools.find(pool=>pool.id===id).lines,[]);
  assert.equal((await f.save(id,['*看了一眼杯子*\n趁现在喝吧。'])).status,200);
  assert.equal((await f.save(id,[])).status,200);
@@ -63,7 +63,7 @@ test('trigger modes require confirmation, reject stale changes and persist indep
  const stored=f.db.prepare('SELECT * FROM bar_dialogue_pools').all();
  assert.equal((await change({confirmed:true})).data.trigger.probability,0.5);
  assert.equal((await change({confirmed:true,mode:'always'})).status,409);
- f.restart();assert.equal(f.service.settings()[poolId],0.5);
+ f.restart();assert.equal(f.service.settings()[poolId].probability,0.5);
  assert.deepEqual(f.db.prepare('SELECT * FROM bar_dialogue_pools').all(),stored);
  assert.equal((await change({confirmed:true,revision:1,mode:'always'})).data.trigger.probability,1);
  const rare='duyi/server/bottledBeer';
@@ -122,7 +122,7 @@ test('all bartenders reserve independent active-conversation pools without repla
  const f=fixture(t);
  for(const npc of Object.keys(dialogue.names)){
   const id=npc+'/client/activeTalk',pool=f.service.catalog().pools.find(pool=>pool.id===id);
-  assert.equal(pool.label,'基础池：主动搭话（保留原有加权）');assert.deepEqual(pool.lines,[]);assert.equal(pool.trigger.probability,1);
+  assert.equal(pool.label,'主动搭话池');assert.deepEqual(pool.lines,dialogue.catalog.find(item=>item.id===id).lines);assert.equal(pool.trigger.probability,1);
   const before=f.service.catalog().pools.find(pool=>pool.id===npc+'/client/smallTalk').lines;
   assert.equal((await f.save(id,['主动搭话专用。'])).status,200);
   assert.deepEqual(dialogue.bindClients(()=>f.service.overrides())[npc].activeTalk,['主动搭话专用。']);
@@ -137,7 +137,7 @@ test('all bartenders reserve independent active-conversation pools without repla
 
 test('future bartenders have empty editor categories that can be populated independently',async t=>{
  const f=fixture(t),catalog=(await f.request()).data;
- assert.deepEqual(catalog.bartenders.slice(-2),[{id:'bicuillute',name:'碧翠鲁特'},{id:'guanjue',name:'观觉'}]);
+ assert.deepEqual(catalog.bartenders.filter(npc=>['bicuillute','guanjue'].includes(npc.id)),[{id:'bicuillute',name:'碧翠鲁特'},{id:'guanjue',name:'观觉'}]);
  for(const id of ['bicuillute','guanjue']){
   const pools=catalog.pools.filter(pool=>pool.npc===id);assert.ok(pools.length>20);assert.ok(pools.every(pool=>pool.lines.length===0));
   for(const scope of ['client','server','kept'])assert.ok(pools.some(pool=>pool.scope===scope));
@@ -151,7 +151,7 @@ test('future bartenders have empty editor categories that can be populated indep
 
 test('Bicuillute ear touch has its own editable persistent pool and does not change head or arm dialogue',async t=>{
  const f=fixture(t),id='bicuillute/client/ears',pool=f.service.catalog().pools.find(pool=>pool.id===id);
- assert.equal(pool.label,'触碰耳朵');assert.deepEqual(pool.lines,[]);
+ assert.equal(pool.label,'耳朵触碰池');assert.deepEqual(pool.lines,[]);
  assert.equal(f.service.catalog().pools.some(pool=>pool.id==='guanjue/client/ears'),false);
  const text='*耳朵轻轻动了一下* {真名}。';
  assert.equal((await f.save(id,[text])).status,200);f.restart();
@@ -195,7 +195,7 @@ test('server edit routes change real touch and containment greeting responses an
  const song=await request('/api/player/bar/jukebox','POST',{trackId:1,identityMode:'anonymous',requestId:randomUUID()});assert.equal(song.status,200,JSON.stringify(song.data));assert.equal(song.data.bartenderLine,'改后的点歌文本。');
  const change=await request('/api/admin/bar-dialogue','PATCH',{poolId:'duyi/server/song',revision:0,mode:'chance',confirmed:true},true);assert.equal(change.status,200);
  const silent=await request('/api/player/bar/jukebox','POST',{trackId:1,identityMode:'anonymous',requestId:randomUUID()});assert.equal(silent.status,200);assert.equal(silent.data.bartenderLine,undefined);
- assert.equal(silent.data.dialogueTriggerSettings['duyi/server/song'],0.5);
+ assert.equal(silent.data.dialogueTriggerSettings['duyi/server/song'].probability,0.5);
  assert.equal((await request('/api/admin/bar-dialogue','PATCH',{poolId:'duyi/server/song',revision:1,mode:'always',confirmed:true},true)).status,200);
  db.exec('UPDATE bar_jukebox_requests SET ends_at=0');
  const certain=await request('/api/player/bar/jukebox','POST',{trackId:1,identityMode:'anonymous',requestId:randomUUID()});assert.equal(certain.status,200);assert.equal(certain.data.bartenderLine,'改后的点歌文本。');
@@ -237,8 +237,8 @@ test('full TXT export includes current saved trigger settings and every line wit
  const before=f.db.prepare('SELECT * FROM bar_dialogue_pools ORDER BY pool_id').all(),context={};
  vm.runInNewContext(readFileSync(new URL('../public/admin-bar-dialogue.js',import.meta.url),'utf8'),context);
  const catalog=f.service.catalog(),exported=context.barDialogueTextExport(catalog,'duyi');
- assert.ok(exported.startsWith(dialogue.names.duyi+' 调酒师台词'));assert.ok(exported.includes(text));assert.ok(exported.includes('概率加入候选（50%）'));assert.ok(exported.includes('（无台词）'));
- for(const pool of catalog.pools.filter(pool=>pool.npc==='duyi')){assert.ok(exported.includes('分类编号：'+pool.id));assert.ok(exported.includes('触发条件：'+(pool.label||pool.key)));for(const line of pool.lines)assert.ok(exported.includes(line.text));}
+ assert.ok(exported.startsWith(dialogue.names.duyi+' 调酒师台词'));assert.ok(exported.includes(text));assert.ok(exported.includes('满足条件时概率抽取（50%）'));assert.ok(exported.includes('（无台词）'));
+ for(const pool of catalog.pools.filter(pool=>pool.npc==='duyi'&&!['headSix','bodySix'].includes(pool.key))){assert.ok(exported.includes('分类编号：'+pool.id));assert.ok(exported.includes('触发条件：'+(pool.condition||pool.label||pool.key)));for(const line of pool.lines)assert.ok(exported.includes(line.text));}
  assert.ok(!exported.includes('分类编号：waer/'));assert.ok(exported.includes('【通用占位符】'));
  assert.deepEqual(f.db.prepare('SELECT * FROM bar_dialogue_pools ORDER BY pool_id').all(),before);assert.throws(()=>context.barDialogueTextExport(catalog,'invalid'));
 });

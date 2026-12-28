@@ -37,53 +37,8 @@
     return result;
   }
 
-  function toast(message, type = 'info', options = {}) {
-    const text = String(message);
-    const tone = ['info', 'success', 'warn', 'error'].includes(type) ? type : 'info';
-    // A native modal is in the top layer: keep its feedback in that layer too.
-    const modal = [...document.querySelectorAll('dialog[open]')].reverse().find(d => d.matches(':modal'));
-    let container = modal?.querySelector(':scope > .system-toast-stack') || (!modal && document.getElementById('toast-container'));
-    if (!container) {
-      container = document.createElement('div');
-      container.className = 'system-toast-stack';
-      if (!modal) container.id = 'toast-container';
-      (modal || document.body).append(container);
-    }
-    // Repeated failures should not cover the page with duplicate notices.
-    if ([...container.children].some(el => el.dataset.message === text && el.dataset.type === tone)) return;
-    while (container.children.length >= 3) container.firstElementChild.remove();
-    const el = document.createElement('div');
-    el.className = 'aved-toast';
-    el.dataset.type = tone;
-    el.dataset.message = text;
-    el.setAttribute('role', tone === 'error' ? 'alert' : 'status');
-    el.setAttribute('aria-atomic', 'true');
-    if (tone === 'success' && typeof options.stamp === 'string' && options.stamp) {
-      el.dataset.stamp = options.stamp;
-      const stamp = document.createElement('b');
-      stamp.className = 'feedback-paper-stamp';
-      stamp.textContent = options.stamp;
-      stamp.setAttribute('aria-hidden', 'true');
-      el.append(stamp);
-    }
-    const copy = document.createElement('span');
-    copy.textContent = text;
-    el.append(copy);
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.setAttribute('aria-label', '关闭提示');
-    close.textContent = '×';
-    el.append(close);
-    let timer;
-    const dismiss = () => { clearTimeout(timer); el.remove(); };
-    const schedule = () => { clearTimeout(timer); if (tone !== 'error') timer = setTimeout(dismiss, tone === 'warn' ? 8000 : 5000); };
-    close.onclick = dismiss;
-    el.onpointerenter = el.onfocusin = () => clearTimeout(timer);
-    el.onpointerleave = schedule;
-    el.onfocusout = e => { if (!el.contains(e.relatedTarget)) schedule(); };
-    container.append(el);
-    schedule();
-  }
+  // Unsolicited transient notifications are disabled project-wide.
+  function toast() {}
 
   window.AVEDFeedback = {
     confirm: (message, options = {}) => messageWindow(message, options, true),

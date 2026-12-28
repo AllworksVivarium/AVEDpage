@@ -26,7 +26,7 @@ test('persistent begging requests are recipient-only, capped, conserved, idempot
  const port=await new Promise(resolve=>{const server=createServer();server.listen(0,'127.0.0.1',()=>{const port=server.address().port;server.close(()=>resolve(port));});});
  const base='http://127.0.0.1:'+port;let child,stderr='',db;
  async function start(){
-  child=spawn(process.execPath,['server.mjs'],{cwd:new URL('../',import.meta.url),env:{...process.env,DATA_DIR:folder,PORT:String(port),HOST:'127.0.0.1',COOKIE_SECURE:'false',NODE_ENV:'development',SESSION_SECRET:secret,BOOTSTRAP_ADMIN_USERNAME:'begging-admin',BOOTSTRAP_ADMIN_PASSWORD:password},stdio:['ignore','ignore','pipe']});
+  child=spawn(process.execPath,['server.mjs'],{cwd:new URL('../',import.meta.url),env:{...process.env,DATA_DIR:folder,PORT:String(port),HOST:'127.0.0.1',COOKIE_SECURE:'false',NODE_ENV:'development',SESSION_SECRET:secret,BOOTSTRAP_ADMIN_NAME:'begging-admin',BOOTSTRAP_ADMIN_USERNAME:'begging-admin',BOOTSTRAP_ADMIN_PASSWORD:password},stdio:['ignore','ignore','pipe']});
   child.stderr.on('data',data=>stderr+=data);
   for(let i=0;i<100;i++){try{if((await fetch(base+'/api/health')).ok)return;}catch{}if(child.exitCode!==null)break;await new Promise(r=>setTimeout(r,50));}throw Error(stderr);
  }
@@ -35,7 +35,7 @@ test('persistent begging requests are recipient-only, capped, conserved, idempot
  async function login(username){const r=await fetch(base+'/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({identifier:username,password})});assert.equal(r.status,200);return r.headers.get('set-cookie').split(';')[0];}
  async function api(cookie,path,method='GET',body){const r=await fetch(base+path,{method,headers:{...(cookie?{cookie}:{}),origin:base,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return {status:r.status,data:await r.json()};}
  const admin=await login('begging-admin');
- async function user(username,balance){const r=await api(admin,'/api/admin/employees','POST',{username,password,displayName:'保密实名-'+username,initialBalance:balance});assert.equal(r.status,201);return {id:r.data.id,cookie:await login(username)};}
+ async function user(username,balance){const r=await api(admin,'/api/admin/employees','POST',{username,password,displayName:'保密实名-'+username,initialBalance:balance});assert.equal(r.status,201);return {id:r.data.id,cookie:await login('保密实名-'+username)};}
  const sender=await user('begging-sender',10),payer=await user('begging-payer',2000000),stranger=await user('begging-stranger',20),beneficiary=await user('begging-beneficiary',10);
  db=new DatabaseSync(join(folder,'wanyehui.db'));db.exec('PRAGMA foreign_keys=ON;PRAGMA busy_timeout=5000');
  const balance=async person=>(await api(person.cookie,'/api/player/finance')).data.balance;

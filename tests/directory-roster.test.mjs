@@ -83,7 +83,7 @@ test('personnel opens directly without redundant headings and department filters
  const render=()=>archive.render({employees:[],onChange:render});render();
  const click=dataset=>host.click({target:{closest:()=>({dataset,hasAttribute:name=>name==='data-division-back'?dataset.divisionBack!==undefined:name==='data-division-keep'?dataset.divisionKeep!==undefined:false})}});
  assert.equal(context.window.avedDepartmentFilter,'');assert.ok(host.innerHTML.includes('division-overview'));
- assert.ok(!host.innerHTML.includes('division-dossier'));assert.ok(!host.innerHTML.includes('公司直属'));
+ assert.ok(!host.innerHTML.includes('division-dossier'));assert.ok(host.innerHTML.includes('公司直属'));
  const names=[...host.innerHTML.matchAll(/data-division-department="([^"]+)"/g)].map(m=>m[1]);assert.deepEqual(names,['收容部','武装部','医疗部','科研部','后勤部']);
  click({divisionDepartment:'武装部'});assert.ok(host.innerHTML.includes('division-dossier'));
  click({divisionView:'personnel',divisionKeep:''});assert.equal(context.window.avedDepartmentFilter,'武装部');assert.equal(archive.isPersonnel(),true);

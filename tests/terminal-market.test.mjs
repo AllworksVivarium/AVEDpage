@@ -149,7 +149,7 @@ test('live API uses database login, server-priced trades and persistent quantiti
   const base='http://127.0.0.1:'+port;let ready=false;
   for(let i=0;i<80;i++){try{ready=(await fetch(base+'/api/health')).ok;if(ready)break;}catch{}await new Promise(r=>setTimeout(r,100));}
   assert.ok(ready,errors);
-  const login=await fetch(base+'/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({identifier:'review-admin',password:'review-password-123'})});
+  const login=await fetch(base+'/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({identifier:'核验员',password:'review-password-123'})});
   assert.equal(login.status,200);assert.equal((await login.json()).employee.displayName,'核验员');
   const cookie=login.headers.get('set-cookie').split(';')[0];
   async function api(path,body){const response=await fetch(base+path,{method:body?'POST':'GET',headers:{cookie,origin:base,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return {status:response.status,data:await response.json()};}
@@ -256,7 +256,7 @@ test('live API uses database login, server-priced trades and persistent quantiti
   assert.equal(trades[1].after,1);
   assert.ok(snapshot.prepare('SELECT COUNT(*) AS n FROM stock_candles').get().n>=4);snapshot.close();
   const funded=await api('/api/admin/employees',{username:'large-order-player',displayName:'大额委托核验',password:'player123',initialBalance:100000000});assert.equal(funded.status,201);
-  const fundedLogin=await fetch(base+'/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({identifier:'large-order-player',password:'player123'})});const fundedCookie=fundedLogin.headers.get('set-cookie').split(';')[0];
+  const fundedLogin=await fetch(base+'/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({identifier:'大额委托核验',password:'player123'})});const fundedCookie=fundedLogin.headers.get('set-cookie').split(';')[0];
   async function large(body){const r=await fetch(base+'/api/player/stocks',{method:'POST',headers:{cookie:fundedCookie,origin:base,'content-type':'application/json'},body:JSON.stringify(body)});return {status:r.status,data:await r.json()};}
   const cheap=[...state.stocks].filter(s=>s.code!=='KARMA').sort((a,b)=>a.price-b.price)[0].code;
   const openedLarge=await large({code:cheap,intent:'open',side:'long',quantity:1000001,leverage:10});assert.equal(openedLarge.status,200,JSON.stringify(openedLarge.data));assert.equal(openedLarge.data.items.find(s=>s.code===cheap).holding,1000001);
@@ -298,7 +298,7 @@ test('live API uses database login, server-priced trades and persistent quantiti
   assert.equal(hedgeStopped.balance,hedgeOrder.data.balance+130-200-fee(1500),'short stop closes only its own leg even when net holding was zero');
   // Qualification is checked server-side and cannot be supplied by the client.
   const gated=await api('/api/admin/employees',{username:'gate-player',displayName:'门槛测试',password:'player123',initialBalance:1000000});assert.equal(gated.status,201);
-  const gateLogin=await fetch(base+'/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({identifier:'gate-player',password:'player123'})});const gateCookie=gateLogin.headers.get('set-cookie').split(';')[0];
+  const gateLogin=await fetch(base+'/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({identifier:'门槛测试',password:'player123'})});const gateCookie=gateLogin.headers.get('set-cookie').split(';')[0];
   const rejectedLeverage=await fetch(base+'/api/player/stocks',{method:'POST',headers:{cookie:gateCookie,origin:base,'content-type':'application/json'},body:JSON.stringify({code:cheap,intent:'open',side:'long',quantity:1,leverage:3,balance:99999999})});assert.equal(rejectedLeverage.status,400);
   const rejectedLimit=await fetch(base+'/api/player/stocks',{method:'POST',headers:{cookie:gateCookie,origin:base,'content-type':'application/json'},body:JSON.stringify({code:cheap,orderType:'limit',side:'long',quantity:1,leverage:10,limitPrice:1})});assert.equal(rejectedLimit.status,400);
   // No player requests are made after the adverse quote: the existing market tick liquidates offline positions.

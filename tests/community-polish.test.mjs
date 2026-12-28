@@ -16,13 +16,13 @@ test('avatar choices, real notice identities and paged forum moderation',async t
  const base='http://127.0.0.1:'+port;let ready=false;
  for(let i=0;i<70;i++){if(child.exitCode!==null)break;try{ready=(await fetch(base+'/api/health')).ok;if(ready)break;}catch{}await new Promise(r=>setTimeout(r,100));}assert.ok(ready,errors);
  async function login(identifier,password,remember=false){const r=await fetch(base+'/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({identifier,password,remember})});assert.equal(r.status,200);if(remember)assert.match(r.headers.get('set-cookie'),/Max-Age=604800/);return r.headers.get('set-cookie').split(';')[0];}
- const admin=await login('community-admin','community-review-123');
+ const admin=await login('监察员','community-review-123');
  const request=async(cookie,path,method='GET',body)=>{const r=await fetch(base+path,{method,headers:{cookie,origin:base,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return {status:r.status,data:await r.json()};};
  const a=(p,m,b)=>request(admin,p,m,b);
 
 
  const created=await a('/api/admin/employees','POST',{username:'preview-player',displayName:'实名测试员',password:'employee123',initialBalance:10000});assert.equal(created.status,201);
- const cookie=await login('preview-player','employee123'),p=(path,method,body)=>request(cookie,path,method,body);
+ const cookie=await login('实名测试员','employee123'),p=(path,method,body)=>request(cookie,path,method,body);
  const save=body=>p('/api/profile','PUT',{anonymousName:'测试代号',bio:'',...body});
  let chosen=await save({avatarUrl:'',avatarPreset:'moss'});assert.equal(chosen.status,200);assert.match(chosen.data.profile.avatarUrl,/avatar-pixel-moss\.[a-f0-9]{12}\.svg$/);assert.equal(chosen.data.profile.avatarPreset,'moss');
  assert.equal((await fetch(base+chosen.data.profile.avatarUrl)).status,200);

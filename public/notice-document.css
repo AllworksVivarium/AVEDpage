@@ -38,3 +38,10 @@
 @keyframes noticeDiscipline {0%,31.333% {transform:translateY(0)}33.333%,64.666% {transform:translateY(-25%)}66.666%,98% {transform:translateY(-50%)}100% {transform:translateY(-75%)}}
 
 @layer aved-type-system {#view-news .notice-recipient,#view-news .notice-recipient * {font-size:var(--type-prose-size,16px)!important;line-height:1.9!important;text-align:left!important;text-indent:0!important}}
+
+/* Keep the announcement composer horizontal at every viewport width. */
+@layer aved-retro-override {
+ body.theme-inner #inner-app-view #view-news #news-detail-comment-form {display:grid!important;grid-template-columns:minmax(0,1fr) 64px!important;gap:8px!important;align-items:stretch!important;width:100%;min-width:0}
+ body.theme-inner #inner-app-view #view-news #news-detail-comment-input {width:100%!important;min-width:0!important;box-sizing:border-box;height:44px!important}
+ body.theme-inner #inner-app-view #view-news #news-detail-comment-form>button[type="submit"] {width:64px!important;min-width:0!important;height:44px!important;padding:0!important;box-sizing:border-box}
+}

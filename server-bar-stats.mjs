@@ -10,10 +10,10 @@ export function installBarStats({db,send,readBody,requireEmployee,requireAdmin,n
  const update=db.prepare('UPDATE bar_bartender_stats SET visible_ms=visible_ms+?,talk_count=talk_count+?,touch_count=touch_count+?,touch_charge=touch_charge+? WHERE bartender_id=?');
  const seen=new Map(),attempts=new Map();
  function prune(map,ttl,limit){const now=clock();for(const [key,value] of map){if(now-value.at>ttl)map.delete(key);}while(map.size>=limit)map.delete(map.keys().next().value);}
- function recordTouch(id,charge=0){
+ function recordTouch(id,charge=0,count=1){
   if(!ids.has(id))return;
   // Optional telemetry must never interrupt an already accepted gameplay action.
-  try{update.run(0,0,1,charge,id);}catch{console.error('Bar interaction counters could not be updated.');}
+  try{update.run(0,0,count,charge,id);}catch{console.error('Bar interaction counters could not be updated.');}
  }
  function collect(actor,data){
   if(!data||typeof data.requestId!=='string'||!/^[a-f0-9-]{36}$/.test(data.requestId)||!Array.isArray(data.items)||data.items.length<1||data.items.length>ids.size)throw Error('无效的互动统计。');

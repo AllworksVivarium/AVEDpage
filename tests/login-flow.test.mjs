@@ -41,14 +41,14 @@ test('proxy headers require a trusted peer and login limits are isolated',()=>{
 test('thin login state, duplicate cookies, parallel sessions and HTTPS entry',async t=>{
  const folder=mkdtempSync(join(tmpdir(),'aved-login-'));
  const port=await new Promise(r=>{const s=createServer();s.listen(0,'127.0.0.1',()=>{const n=s.address().port;s.close(()=>r(n));});});
- const child=spawn(process.execPath,['server.mjs'],{cwd:root,env:{...process.env,DATA_DIR:folder,PORT:String(port),HOST:'127.0.0.1',NODE_ENV:'production',COOKIE_SECURE:'true',SESSION_SECRET:'isolated-auth-flow-secret-for-tests-only',BOOTSTRAP_ADMIN_USERNAME:'auth-admin',BOOTSTRAP_ADMIN_PASSWORD:'auth-password-123'},stdio:['ignore','pipe','pipe']});
+ const child=spawn(process.execPath,['server.mjs'],{cwd:root,env:{...process.env,DATA_DIR:folder,PORT:String(port),HOST:'127.0.0.1',NODE_ENV:'production',COOKIE_SECURE:'true',SESSION_SECRET:'isolated-auth-flow-secret-for-tests-only',BOOTSTRAP_ADMIN_NAME:'auth-admin',BOOTSTRAP_ADMIN_USERNAME:'auth-admin',BOOTSTRAP_ADMIN_PASSWORD:'auth-password-123'},stdio:['ignore','pipe','pipe']});
  let errors='';child.stdout.resume();child.stderr.on('data',x=>errors+=x);
  t.after(async()=>{if(child.exitCode===null){const done=new Promise(r=>child.once('exit',r));child.kill();await done;}assert.ok(resolve(folder).startsWith(resolve(tmpdir())+sep));rmSync(folder,{recursive:true,force:true});});
  const base='http://127.0.0.1:'+port;let ready=false;for(let i=0;i<70;i++){if(child.exitCode!==null)break;try{ready=(await fetch(base+'/api/health')).ok;if(ready)break;}catch{}await new Promise(r=>setTimeout(r,100));}assert.ok(ready,errors);
  async function request(cookie,path,method='GET',body){return fetch(base+path,{method,headers:{cookie,origin:base,'x-forwarded-proto':'https','content-type':'application/json'},body:body?JSON.stringify(body):undefined});}
  async function login(identifier,password='auth-password-123'){const r=await request('','/api/login','POST',{identifier,password});assert.equal(r.status,200);assert.match(r.headers.get('set-cookie'),/HttpOnly.*SameSite=Strict.*Secure/);return r.headers.get('set-cookie').split(';')[0];}
  const first=await login('auth-admin');const added=await request(first,'/api/admin/employees','POST',{username:'auth-player',displayName:'双端员工',password:'auth-password-123'});assert.equal(added.status,201);
- const player=await login('auth-player'),second=await login('auth-player');
+ const player=await login('双端员工'),second=await login('双端员工');
  assert.equal((await request(player,'/api/me')).status,200);assert.equal((await request(second,'/api/me')).status,200);
  const bad='wy_session='+'z'.repeat(43);assert.equal((await request(bad+'; '+second,'/api/me')).status,200);
  const newestAdmin=await login('auth-admin');

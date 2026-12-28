@@ -54,6 +54,9 @@ export function installForumMentions(db,{nameSQL}={}){
    const rows=db.prepare(`WITH candidates AS (${candidates.join(' UNION ALL ')}), unique_names AS (SELECT DISTINCT id,label,mode FROM candidates WHERE trim(label)<>'')
     SELECT * FROM unique_names WHERE instr(lower(replace(label,'蔣','蒋')),lower(replace(?,'蔣','蒋')))>0
     ORDER BY CASE WHEN lower(replace(label,'蔣','蒋'))=lower(replace(?,'蔣','蒋')) THEN 0 ELSE 1 END,mode,label,id LIMIT 12`).all(q,q);
+   // A real name and an anonymous name may share text because the picker labels their modes.
+   // Two accounts with the same label in the same mode cannot be distinguished safely.
+   const owners=new Map();for(const row of rows){const key=row.mode+'\0'+row.label.normalize('NFKC').toLowerCase().replaceAll('蔣','蒋');if(owners.has(key)&&owners.get(key)!==row.id)return {items:[],ambiguous:true};owners.set(key,row.id);}
    return {items:rows.map(r=>target(r.id,r.mode,r.label)),ambiguous:false};
   },
 

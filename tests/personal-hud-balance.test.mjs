@@ -13,7 +13,7 @@ test('personal reset accepts signed balances, preserves ledger and is idempotent
  const password=randomBytes(24).toString('hex');
  const port=await new Promise(done=>{const s=createServer();s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>done(p));});});
  const base='http://127.0.0.1:'+port;
- const child=spawn(process.execPath,['server.mjs'],{cwd:new URL('../',import.meta.url),env:{...process.env,DATA_DIR:folder,HOST:'127.0.0.1',PORT:String(port),NODE_ENV:'production',COOKIE_SECURE:'false',SESSION_SECRET:randomBytes(32).toString('hex'),BOOTSTRAP_ADMIN_USERNAME:'hud-test',BOOTSTRAP_ADMIN_PASSWORD:password},stdio:['ignore','pipe','pipe']});
+ const child=spawn(process.execPath,['server.mjs'],{cwd:new URL('../',import.meta.url),env:{...process.env,DATA_DIR:folder,HOST:'127.0.0.1',PORT:String(port),NODE_ENV:'production',COOKIE_SECURE:'false',SESSION_SECRET:randomBytes(32).toString('hex'),BOOTSTRAP_ADMIN_NAME:'hud-test',BOOTSTRAP_ADMIN_USERNAME:'hud-test',BOOTSTRAP_ADMIN_PASSWORD:password},stdio:['ignore','pipe','pipe']});
  child.stdout.resume();let errors='';child.stderr.on('data',x=>errors+=x);let db;
  t.after(async()=>{db?.close();if(child.exitCode===null){const end=new Promise(r=>child.once('exit',r));child.kill();await end;}assert.ok(resolve(folder).startsWith(resolve(tmpdir())+sep));rmSync(folder,{recursive:true,force:true});});
  let ready=false;for(let i=0;i<80;i++){try{if((await fetch(base+'/api/health')).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,100));}assert.ok(ready,errors);

@@ -25,7 +25,7 @@ test('HTTP rejects excess game stakes atomically, combines race markets, and all
  const folder=mkdtempSync(join(tmpdir(),'aved-stake-cap-'));
  const password=randomBytes(24).toString('hex');
  const port=await new Promise(done=>{const socket=createServer();socket.listen(0,'127.0.0.1',()=>{const p=socket.address().port;socket.close(()=>done(p));});});
- const env={...process.env,DATA_DIR:folder,PORT:String(port),HOST:'127.0.0.1',NODE_ENV:'production',COOKIE_SECURE:'false',SESSION_SECRET:randomBytes(32).toString('hex'),BOOTSTRAP_ADMIN_USERNAME:'cap-admin',BOOTSTRAP_ADMIN_PASSWORD:password};
+ const env={...process.env,DATA_DIR:folder,PORT:String(port),HOST:'127.0.0.1',NODE_ENV:'production',COOKIE_SECURE:'false',SESSION_SECRET:randomBytes(32).toString('hex'),BOOTSTRAP_ADMIN_NAME:'cap-admin',BOOTSTRAP_ADMIN_USERNAME:'cap-admin',BOOTSTRAP_ADMIN_PASSWORD:password};
  const child=spawn(process.execPath,['server.mjs'],{cwd:new URL('../',import.meta.url),env,stdio:['ignore','pipe','pipe']});
  let errors='',db;child.stdout.resume();child.stderr.on('data',v=>errors+=v);
  t.after(async()=>{if(child.exitCode===null){const exit=new Promise(r=>child.once('exit',r));child.kill();await exit;}db?.close();assert.ok(resolve(folder).startsWith(resolve(tmpdir())+sep));rmSync(folder,{recursive:true,force:true});});
@@ -35,7 +35,7 @@ test('HTTP rejects excess game stakes atomically, combines race markets, and all
  const request=async(cookie,path,body)=>{const r=await fetch(base+path,{method:body?'POST':'GET',headers:{cookie,origin:base,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return{status:r.status,data:await r.json()};};
  const admin=await login('cap-admin');
  const created=await request(admin,'/api/admin/employees',{username:'cap-player',displayName:'限额测试员',password,initialBalance:10000000});assert.equal(created.status,201);
- const id=created.data.id,cookie=await login('cap-player'),call=(path,body)=>request(cookie,path,body);
+ const id=created.data.id,cookie=await login('限额测试员'),call=(path,body)=>request(cookie,path,body);
  db=new DatabaseSync(join(folder,'wanyehui.db'),{readOnly:true});
  const balance=()=>db.prepare('SELECT SUM(delta) n FROM balance_ledger WHERE employee_id=?').get(id).n;
  const before=balance();

@@ -15,7 +15,7 @@ class Response extends EventEmitter{
  state(){const events=this.output.split('event: bar\ndata: ').slice(1);return JSON.parse(events.at(-1).split('\n')[0]);}
 }
 function setup(t){
- const db=new DatabaseSync(':memory:');db.exec(`PRAGMA foreign_keys=ON;CREATE TABLE employees(id INTEGER PRIMARY KEY,balance INTEGER,display_name TEXT);CREATE TABLE profiles(employee_id INTEGER,anonymous_name TEXT);CREATE TABLE balance_ledger(employee_id INTEGER,delta INTEGER,reason TEXT);INSERT INTO employees VALUES(1,10000,'甲实名'),(2,10000,'乙实名'),(3,1,'丙实名');INSERT INTO profiles VALUES(1,'甲'),(2,'乙'),(3,'丙');`);
+ const db=new DatabaseSync(':memory:');db.exec(`PRAGMA foreign_keys=ON;CREATE TABLE employees(id INTEGER PRIMARY KEY,balance INTEGER,username TEXT,display_name TEXT);CREATE TABLE profiles(employee_id INTEGER,anonymous_name TEXT);CREATE TABLE balance_ledger(employee_id INTEGER,delta INTEGER,reason TEXT);INSERT INTO employees VALUES(1,10000,'test-one','甲实名'),(2,10000,'test-two','乙实名'),(3,1,'test-three','丙实名');INSERT INTO profiles VALUES(1,'甲'),(2,'乙'),(3,'丙');`);
  let now=Date.parse('2026-11-11T15:59:50Z');const balanceFor=id=>db.prepare('SELECT balance+COALESCE((SELECT SUM(delta) FROM balance_ledger WHERE employee_id=?),0) AS balance FROM employees WHERE id=?').get(id,id).balance;
  const options={db,isContainment:id=>id===2,send:(res,status,data)=>Object.assign(res,{status,data}),readBody:async req=>req.body,requireEmployee:(req,res)=>{if(!req.actor){Object.assign(res,{status:401});return null;}return {id:req.actor};},sessionEmployee:req=>req.actor?{id:req.actor}:null,balanceFor,recordLedger:(id,delta,reason)=>db.prepare('INSERT INTO balance_ledger VALUES(?,?,?)').run(id,delta,reason),clock:()=>now};
  let service=installBar(options);
@@ -138,7 +138,7 @@ test('Wal has her own portrait and containment lines stay private',async t=>{
  assert.equal((await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'waer'})).status,200);
  assert.equal((await f.request(2,'/api/player/bar/bartender','POST',{bartenderId:'waer'})).status,200);
  const ordinary=(await f.request(1)).data,contained=(await f.request(2)).data;
- assert.deepEqual({id:ordinary.npc.id,name:ordinary.npc.name,image:ordinary.npc.image,shiftId:ordinary.npc.shiftId},{id:'waer',name:'德兰·瓦尔',image:'/assets/bar/bartender-waer.png',shiftId:'night'});
+ assert.deepEqual({id:ordinary.npc.id,name:ordinary.npc.name,image:ordinary.npc.image,shiftId:ordinary.npc.shiftId},{id:'waer',name:'德兰·瓦尔',image:'/assets/bar/bartender-waer.dee22925baf3.webp',shiftId:'night'});
  assert.deepEqual(ordinary.npc.containmentGreetings,[]);
  assert.equal(contained.npc.containmentGreetings.length,4);
  assert.ok(contained.npc.containmentGreetings.includes('欢迎欢迎～不过别惹麻烦哦。'));
@@ -169,8 +169,8 @@ test('entry resets old choices to the current duty while the chosen bartender st
  f.setTime(Date.parse('2026-11-12T00:00:00+08:00'));
  assert.equal((await f.request(1)).data.npc.id,other,'crossing a shift boundary does not override a choice mid-visit');
  const entered=await f.request(1,'/api/player/bar/enter','POST',{}),duty=barScheduleAt(Date.parse('2026-11-12T00:00:00+08:00')).bartenderId;
- assert.equal(entered.status,200);assert.equal(entered.data.npc.id,duty);assert.equal(entered.data.menu.length,barDrinks.length);
- f.setTime(Date.parse('2026-11-12T02:00:00+08:00'));assert.equal((await f.request(1)).data.npc.id,duty,'entry freezes the default for that visit');
+ assert.equal(entered.status,200);assert.equal(entered.data.npc.id,entered.data.oneReplacement&&duty==='afulei'?'one':duty);assert.equal(entered.data.menu.length,barDrinks.length);
+ f.setTime(Date.parse('2026-11-12T02:00:00+08:00'));assert.equal((await f.request(1)).data.npc.id,entered.data.npc.id,'entry freezes the default for that visit');
  assert.equal((await f.request(1,'/api/player/bar/enter','POST',{})).data.npc.id,barScheduleAt(Date.parse('2026-11-12T02:00:00+08:00')).bartenderId);
 });
 
@@ -179,12 +179,12 @@ test('manual switching puts Duyi before Afulei and leaves unfinished profiles ou
  const preview=await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'afulei'});
  assert.equal(preview.status,200);
  assert.equal(preview.data.npc.name,'阿芙蕾');
- assert.equal(preview.data.npc.image,'/assets/bar/bartender-afulei.png');
+ assert.equal(preview.data.npc.image,'/assets/bar/bartender-afulei.2d3fc1e0abaa.webp');
  assert.deepEqual(preview.data.bartenderOptions.map(item=>item.id),['jiang-zhengyi','waer','duyi','afulei','none']);
  assert.deepEqual(preview.data.futureBartenders.map(item=>item.name),['碧翠鲁特','观觉']);
  assert.equal((await f.request(2)).data.npc.id,scheduled);
  const duyi=await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'duyi'});
- assert.equal(duyi.data.npc.image,'/assets/bar/bartender-duyi.png?v=20261224-final');
+ assert.equal(duyi.data.npc.image,'/assets/bar/bartender-duyi.099cb29c3627.webp');
 });
 
 test('Afulei has private containment greetings and her own water and finished-drink lines',async t=>{
@@ -231,7 +231,7 @@ test('Duyi touch charges rise by successful click count and duplicate requests n
  const f=setup(t);f.db.prepare('UPDATE employees SET balance=0 WHERE id=1').run();
  assert.equal((await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'duyi'})).status,200);
  const touch=(i,part='head')=>f.request(1,'/api/player/bar/touch','POST',{part,requestId:`00000000-0000-0000-0000-${String(i).padStart(12,'0')}`});
- for(let i=1;i<=12;i++){const response=await touch(i,i===10?'arms':i===11?'body':'head');assert.equal(response.status,200);assert.equal(response.data.touchCharge,0);if(i===5)assert.equal(response.data.bartenderLine,'我要上报工伤。');if(i===9)assert.equal(response.data.bartenderLine,'我要上报工伤。');if(i>=10)assert.equal(response.data.bartenderLine,'再继续碰我，就要开始收费了。');}
+ for(let i=1;i<=12;i++){const response=await touch(i,i===10?'arms':i===11?'body':'head');assert.equal(response.status,200);assert.equal(response.data.touchCharge,0);if(i===5)assert.equal(response.data.bartenderLine,'我要上报工伤。');if(i===9)assert.equal(response.data.bartenderLine,'我要上报工伤。');if(i>=11)assert.equal(response.data.bartenderLine,duyiLines.armsSix[0]);}
  for(let i=13;i<=53;i++){const response=await touch(i);assert.equal(response.status,200);assert.equal(response.data.touchCharge,i<=27?100:i<=52?1000:10000);if(i===13)assert.equal(response.data.bartenderLine,'我说过要收费的。');else assert.ok(response.data.bartenderLine);assert.equal(response.data.balance,f.balanceFor(1));}
  const balance=f.balanceFor(1),retry=await touch(53);
  assert.equal(retry.data.touchCharge,10000);assert.equal(f.balanceFor(1),balance);assert.equal(balance,-36500);
@@ -281,10 +281,10 @@ test('an empty bartender choice is private and silent, but a fresh entry restore
  assert.equal(empty.data.npc.id,'none');assert.equal(empty.data.npc.image,'');assert.deepEqual(empty.data.npc.containmentGreetings,[]);
  assert.ok(empty.data.bartenderOptions.some(item=>item.id==='none'&&item.name==='无人'));assert.equal((await f.request(2)).data.npc.id,scheduled);
  f.restart();assert.equal((await f.request(1)).data.npc.id,'none');
- assert.equal((await f.request(1,'/api/player/bar/touch','POST',{part:'head',requestId:'00000000-0000-4000-8000-000000000001'})).status,400);
+ const ignoredTouch=await f.request(1,'/api/player/bar/touch','POST',{part:'head',requestId:'00000000-0000-4000-8000-000000000001'});assert.equal(ignoredTouch.status,200);assert.equal(ignoredTouch.data.touchCharge,0);assert.equal(ignoredTouch.data.bartenderLine,null);
  const order=await f.request(1,'/api/player/bar/orders','POST',{drinkId:'mineral-water',requestId:'empty-bartender-order-0001'});assert.equal(order.status,200);assert.equal(order.data.npc.id,'none');assert.equal(order.data.bartenderLine,undefined);
  assert.equal((await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'waer'})).data.npc.id,'waer');
- assert.equal((await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:''})).data.npc.id,'none');
+ assert.equal((await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'none'})).data.npc.id,'none');
  assert.equal((await f.request(1,'/api/player/bar/enter','POST',{})).data.npc.id,scheduled);
 });
 
@@ -304,4 +304,21 @@ test('bar delta streams reconstruct full state, isolate accounts and reset on re
  const unchanged=JSON.parse(first.output.split('event: bar\ndata: ').at(-1).split('\n')[0]);
  t.diagnostic('fixture full='+Buffer.byteLength(JSON.stringify(initial))+' bytes, quiet delta='+Buffer.byteLength(JSON.stringify(unchanged))+' bytes');
  assert.ok(Buffer.byteLength(JSON.stringify(unchanged))<Buffer.byteLength(JSON.stringify(initial))/2,'unchanged room metadata is not resent');
+});
+
+
+test('batched paid touches aggregate writes, retain tariffs, reject malformed batches and stay bound to the actor',async t=>{
+ const f=setup(t);await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'duyi'});
+ const at=Date.parse('2026-11-11T15:59:50Z');const items=Array.from({length:32},(_,i)=>({part:['head','arms','body'][i%3],at,requestId:'11111111-1111-4111-8111-'+String(i).padStart(12,'0'),employeeId:2,charge:0}));
+ const visitId=(await f.request(1)).data.touchVisitId;const body={visitId,bartenderId:'duyi',touches:items};const first=await f.request(1,'/api/player/bar/touch','POST',body);
+ assert.equal(first.status,200);assert.equal(first.data.touchCharge,6500);assert.equal(f.balanceFor(1),3500);assert.equal(f.balanceFor(2),10000);assert.equal(first.data.acknowledgedTouches.length,32);
+ assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM balance_ledger').get().n,1);
+ const stats=f.db.prepare("SELECT touch_count AS count,touch_charge AS charge FROM bar_bartender_stats WHERE bartender_id='duyi'").get();assert.deepEqual({...stats},{count:32,charge:6500});
+ await f.request(1,'/api/player/bar/touch','POST',body);assert.equal(f.balanceFor(1),3500);assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM balance_ledger').get().n,1);
+ const invalid=await f.request(1,'/api/player/bar/touch','POST',{bartenderId:'duyi',touches:[...items,{...items[0],part:'invalid'}]});assert.equal(invalid.status,400);assert.equal(f.balanceFor(1),3500);
+ await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'jiang-zhengyi'});
+ const stale=await f.request(1,'/api/player/bar/touch','POST',{visitId,bartenderId:'duyi',touches:items.map((x,i)=>({...x,requestId:'22222222-2222-4222-8222-'+String(i).padStart(12,'0')}))});assert.equal(stale.data.touchCharge,0);assert.equal(f.balanceFor(1),3500);
+ await f.request(1,'/api/player/bar/enter','POST',{});await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'duyi'});
+ const priorVisit=await f.request(1,'/api/player/bar/touch','POST',{...body,touches:items.map((x,i)=>({...x,requestId:'33333333-3333-4333-8333-'+String(i).padStart(12,'0')}))});assert.equal(priorVisit.data.touchCharge,0);assert.equal(priorVisit.data.touchState.events.length,0);assert.equal(f.balanceFor(1),3500);
+
 });

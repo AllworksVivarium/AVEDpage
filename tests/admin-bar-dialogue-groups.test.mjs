@@ -19,16 +19,12 @@ test('every bartender has a dedicated active-conversation editor first in ordina
 });
 
 test('canceling trigger confirmation restores the selection without issuing a save',async()=>{
- const handler=source.match(/triggerSelect.onchange=async\(\)=>\{([\s\S]*?)\n   \};/)[1];
+ const start=source.indexOf('   async function changeTrigger('),end=source.indexOf('   switchInput.onchange=',start),handler=source.slice(start,end);
+ assert.ok(start>0&&end>start);
  for(const confirmed of [false,true]){
-  let saves=0;
-  const pool={npc:'duyi',id:'duyi/client/smallTalk',label:'闲聊',trigger:{probability:1,revision:0}};
-  const triggerSelect={value:'chance',disabled:false};
-  const state={pool,triggerSelect,data:{bartenders:[{id:'duyi',name:'独一'}]},mode:()=>pool.trigger.probability===1?'always':'chance',AVEDFeedback:{confirm:async()=>confirmed,alert:message=>assert.fail(message)},api:async(path,options)=>{
-   saves++;assert.equal(options.method,'PATCH');assert.equal(JSON.parse(options.body).confirmed,true);
-   return {trigger:{probability:0.5,revision:1}};
-  }};
-  await vm.runInNewContext('(async()=>{'+handler+'})()',state);
+  let saves=0;const pool={id:'duyi/client/smallTalk',label:'闲聊',trigger:{probability:1,enabled:true,revision:0}},triggerSelect={value:'chance',disabled:false};
+  const state={pool,triggerSelect,triggerBusy:false,paintModes(){triggerSelect.value=pool.trigger.probability===1?'always':'chance';triggerSelect.disabled=state.triggerBusy;},AVEDFeedback:{confirm:async()=>confirmed,alert:message=>assert.fail(message)},api:async(path,options)=>{saves++;assert.equal(options.method,'PATCH');assert.equal(JSON.parse(options.body).confirmed,true);return {trigger:{probability:.5,revision:1,enabled:true}};}};
+  await vm.runInNewContext('(async()=>{'+handler+';await changeTrigger({mode:"chance"},"概率抽取");})()',state);
   assert.equal(saves,confirmed?1:0);assert.equal(triggerSelect.value,confirmed?'chance':'always');assert.equal(triggerSelect.disabled,false);
  }
 });
@@ -46,7 +42,7 @@ test('Duyi-specific editors remain exclusive without hiding shared touch and dri
 
 test('all six bartender editors group every trigger exactly once while preserving editable pool objects',()=>{
  for(const npc of Object.keys(dialogue.names)){
-  const pools=dialogue.catalog.filter(pool=>pool.npc===npc),before=pools.slice(),groups=group(pools),result=flat(groups);
+  const pools=dialogue.catalog.filter(pool=>pool.npc===npc&&!(npc==='duyi'&&['headSix','bodySix'].includes(pool.key))),before=pools.slice(),groups=group(pools),result=flat(groups);
   assert.ok(groups.some(group=>group.id==='usual'));assert.ok(groups.some(group=>group.id==='song'));
   assert.equal(result.length,pools.length);assert.equal(new Set(result.map(pool=>pool.id)).size,pools.length);
   assert.deepEqual(result.map(pool=>pool.id).sort(),pools.map(pool=>pool.id).sort());

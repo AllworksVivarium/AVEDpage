@@ -53,7 +53,7 @@ test('persistent identities, editable player containment, and lazy categorized a
  let db;
  const password=randomBytes(20).toString('hex');
  const port=await new Promise(resolve=>{const socket=createServer();socket.listen(0,'127.0.0.1',()=>{const p=socket.address().port;socket.close(()=>resolve(p));});});
- const child=spawn(process.execPath,['server.mjs'],{cwd:new URL('../',import.meta.url),env:{...process.env,DATA_DIR:folder,PORT:String(port),HOST:'127.0.0.1',COOKIE_SECURE:'false',SESSION_SECRET:randomBytes(32).toString('hex'),BOOTSTRAP_ADMIN_USERNAME:'audit-admin',BOOTSTRAP_ADMIN_PASSWORD:password},stdio:['ignore','pipe','pipe']});
+ const child=spawn(process.execPath,['server.mjs'],{cwd:new URL('../',import.meta.url),env:{...process.env,DATA_DIR:folder,PORT:String(port),HOST:'127.0.0.1',COOKIE_SECURE:'false',SESSION_SECRET:randomBytes(32).toString('hex'),BOOTSTRAP_ADMIN_NAME:'audit-admin',BOOTSTRAP_ADMIN_USERNAME:'audit-admin',BOOTSTRAP_ADMIN_PASSWORD:password},stdio:['ignore','pipe','pipe']});
  let errors='';child.stdout.resume();child.stderr.on('data',x=>errors+=x);
  t.after(async()=>{db?.close();if(child.exitCode===null){const closed=new Promise(r=>child.once('exit',r));child.kill();await closed;}rmSync(folder,{recursive:true,force:true});});
  const base='http://127.0.0.1:'+port;
@@ -76,7 +76,7 @@ test('persistent identities, editable player containment, and lazy categorized a
  let english=(await a('/api/admin/employees')).data.items.find(x=>x.id===englishId);assert.equal(english.displayName,'Alice mCkay');assert.equal(english.username,'name-case-login');
  assert.equal((await a('/api/admin/employees/'+englishId,'PUT',{displayName:"o'connor"})).status,200);
  english=(await a('/api/admin/employees')).data.items.find(x=>x.id===englishId);assert.equal(english.displayName,"O'connor");assert.equal(english.username,'name-case-login');
- await login('name-case-login','player_employee');
+ await login("O'connor",'player_employee');
  assert.equal((await a('/api/admin/employees/'+englishId,'PUT',{displayName:'alice张'})).status,200);
  assert.equal((await a('/api/admin/employees')).data.items.find(x=>x.id===englishId).displayName,'alice张');
  const overflow=[150,95,100,200,0,60];assert.equal((await a('/api/admin/employees/'+playerId+'/attributes','PUT',{values:overflow})).status,200);
@@ -102,14 +102,14 @@ test('persistent identities, editable player containment, and lazy categorized a
  const robot=await a('/api/admin/company-robots','POST',{codename:'榜单机器人',balance:19277});assert.equal(robot.status,200);
  for(const path of ['/api/admin/employees','/api/admin/employees?roster=personnel'])assert.ok(!(await a(path)).data.items.some(x=>x.id===robot.data.id),'robots must never appear in human employee management');
  assert.ok((await a('/api/admin/company-robots')).data.items.some(x=>x.id===robot.data.id));
- const cookie=await login('player-object','player_containment'),player=(...args)=>req(cookie,...args);
+ const cookie=await login('玩家收容物','player_containment'),player=(...args)=>req(cookie,...args);
  const state=(await player('/api/player/state')).data;
  assert.equal(state.employee.identityKind,'player_containment');
  assert.equal(state.employee.containmentClassification,'EUCLID');
  assert.equal(state.employee.department,'公司直属','the displayed disguise must not assign a real employee department');
  const welcome=state.achievements.filter(item=>item.code==='containment-welcome');assert.equal(welcome.length,1);assert.equal(welcome[0].title,'欢迎你，“员工”。');
  assert.ok((await player('/api/player/achievement-alerts')).data.items.some(item=>item.code==='containment-welcome'));
- await login('player-object');assert.equal((await player('/api/profile')).data.achievements.filter(item=>item.code==='containment-welcome').length,1);
+ await login('玩家收容物');assert.equal((await player('/api/profile')).data.achievements.filter(item=>item.code==='containment-welcome').length,1);
  const staffCookie=await login('ordinary');assert.ok(!(await req(staffCookie,'/api/profile')).data.achievements.some(item=>item.code==='containment-welcome'));
  assert.equal((await player('/api/player/appearance')).data.appearance.effects.prices.contamination,100000);
  assert.equal((await req(staffCookie,'/api/player/appearance')).data.appearance.effects.prices.contamination,500000);

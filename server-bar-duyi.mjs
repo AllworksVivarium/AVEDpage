@@ -14,7 +14,7 @@ export function installDuyiDialogue({db,clock,recordLedger,lines:duyiLines=dialo
  db.exec(`CREATE TABLE IF NOT EXISTS bar_duyi_finished(order_id INTEGER PRIMARY KEY REFERENCES bar_orders(id) ON DELETE CASCADE,employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,drink_id TEXT NOT NULL,finished_at INTEGER NOT NULL);
  CREATE INDEX IF NOT EXISTS bar_duyi_finished_recent ON bar_duyi_finished(employee_id,finished_at DESC);
  CREATE TABLE IF NOT EXISTS bar_duyi_water_lines(order_id INTEGER PRIMARY KEY REFERENCES bar_orders(id) ON DELETE CASCADE,employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,line TEXT NOT NULL);`);
- const touches=new Map(),receipts=new Map(),finishedVisits=new Map();
+ const touches=new Map(),receipts=new Map(),finishedVisits=new Map();let settlement=null;
  function beginVisit(id){finishedVisits.delete(id);touches.delete(id);}
  function visitFinished(id,event){let events=finishedVisits.get(id)||[];events=events.filter(item=>clock()-item.at<=300000);events.push(event);finishedVisits.delete(id);finishedVisits.set(id,events);while(finishedVisits.size>4096)finishedVisits.delete(finishedVisits.keys().next().value);return events;}
  function order({employeeId,orderId,drink,regular,containment,realName,rapid=false}){
@@ -72,9 +72,9 @@ export function installDuyiDialogue({db,clock,recordLedger,lines:duyiLines=dialo
   // This pool currently has one line, so completion is deliberately occasional.
   return managedProbability||randomInt(3)===0?{text:pick(duyiLines.finished)}:null;
  }
- function touch({employeeId,part,requestId}){
+ function touch({employeeId,part,requestId,at}){
   if(!['head','arms','body'].includes(part)||typeof requestId!=='string'||!/^[a-f0-9-]{36}$/.test(requestId))throw Error('触碰操作无效。');
-  const now=clock(),key=employeeId+':'+requestId,cached=receipts.get(key);
+  const received=clock(),now=Math.max(touches.get(employeeId)?.at||0,Math.min(received,Math.max(received-30000,Number.isFinite(at)?at:received))),key=employeeId+':'+requestId,cached=receipts.get(key);
   if(cached&&cached.until>now){if(cached.part!==part)throw Error('触碰操作无效。');return cached.value;}
   const entry=touches.get(employeeId)||{at:now,events:[],charging:false,warningClicks:0,chargedClicks:0,requests:new Map()};
   if(entry.requests.has(requestId))return entry.requests.get(requestId);
@@ -90,11 +90,21 @@ export function installDuyiDialogue({db,clock,recordLedger,lines:duyiLines=dialo
   let charge=0;
   // All zones share one rolling 10-second window: 11–12 warn, 13 starts charging.
   if(entry.charging&&!justActivated&&entry.warningClicks<2){entry.warningClicks++;line=pick(duyiLines.armsSix);}
-  else if(entry.charging&&!justActivated&&entry.warningClicks>=2){charge=entry.chargedClicks<15?100:entry.chargedClicks<40?1000:10000;recordLedger(employeeId,-charge,'Sloper 调酒师触碰费用');line=entry.chargedClicks===0?pick(duyiLines.firstPaidTouch):pick(duyiLines.paidTouch);entry.chargedClicks++;}
+  else if(entry.charging&&!justActivated&&entry.warningClicks>=2){charge=entry.chargedClicks<15?100:entry.chargedClicks<40?1000:10000;if(settlement)settlement.charge+=charge;else recordLedger(employeeId,-charge,'Sloper 调酒师触碰费用');line=entry.chargedClicks===0?pick(duyiLines.firstPaidTouch):pick(duyiLines.paidTouch);entry.chargedClicks++;}
   const value={text:line,charge};entry.requests.set(requestId,value);if(entry.requests.size>256)entry.requests.delete(entry.requests.keys().next().value);touches.set(employeeId,entry);
   for(const [id,receipt] of receipts){if(receipt.until<=now)receipts.delete(id);else break;}
   receipts.set(key,{part,value,until:now+120000});while(receipts.size>4096)receipts.delete(receipts.keys().next().value);
-  onTouch(charge);return value;
+  if(settlement)settlement.count++;else onTouch(charge);return value;
  }
- return {order,finished,touch,beginVisit,touchState(id){const entry=touches.get(id);return {events:entry?.events.map(item=>item.at)||[],charging:!!entry?.charging,warningClicks:entry?.warningClicks||0,chargedClicks:entry?.chargedClicks||0,requestIds:[...(entry?.requests.keys()||[])]};},resetTouch(id){touches.delete(id);}};
+ function batch(employeeId,items,beforeEach=()=>{}){
+  const entry=touches.get(employeeId),prior=entry?{...entry,events:[...entry.events],requests:new Map(entry.requests)}:null;
+  const saved=items.map(item=>[employeeId+':'+item.requestId,receipts.get(employeeId+':'+item.requestId)]);
+  db.exec('SAVEPOINT bar_duyi_touches');settlement={charge:0,count:0};
+  try{
+   const results=items.map(item=>{beforeEach();return touch({...item,employeeId});}),{charge,count}=settlement;
+   if(charge)recordLedger(employeeId,-charge,'Sloper 调酒师触碰费用');
+   db.exec('RELEASE bar_duyi_touches');settlement=null;if(count)onTouch(charge,count);return results;
+  }catch(error){db.exec('ROLLBACK TO bar_duyi_touches; RELEASE bar_duyi_touches');settlement=null;if(prior)touches.set(employeeId,prior);else touches.delete(employeeId);for(const [key,value] of saved){if(value)receipts.set(key,value);else receipts.delete(key);}throw error;}
+ }
+ return {order,finished,touch,batch,beginVisit,touchState(id){const entry=touches.get(id);return {events:entry?.events.map(item=>item.at)||[],charging:!!entry?.charging,warningClicks:entry?.warningClicks||0,chargedClicks:entry?.chargedClicks||0,requestIds:[...(entry?.requests.keys()||[])]};},resetTouch(id){touches.delete(id);}};
 }

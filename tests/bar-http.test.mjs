@@ -1,3 +1,4 @@
+import {request as httpRequest} from 'node:http';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';import {createServer} from 'node:net';import {spawn} from 'node:child_process';import {randomBytes} from 'node:crypto';
 
@@ -19,6 +20,23 @@ test('two authenticated bar clients receive real presence, poured amounts, drink
  const textSaved=await fetch(base+'/api/admin/bar-dialogue',{method:'PUT',headers:{cookie:admin,origin:base,'content-type':'application/json'},body:JSON.stringify({poolId:textPool.id,revision:textPool.revision,lines:[{id:textPool.lines[0].id,text:'HTTP 保存的触碰文本。'}]})});assert.equal(textSaved.status,200);
  await request(first,'/api/player/bar/bartender',{bartenderId:'jiang-zhengyi'});
  assert.equal((await request(first,'/api/player/bar/touch',{part:'head',requestId:'12345678-1234-1234-1234-123456789012'})).data.bartenderLine,'HTTP 保存的触碰文本。');
+
+ await request(first,'/api/player/bar/bartender',{bartenderId:'duyi'});
+ for(let i=0;i<13;i++)await request(first,'/api/player/bar/touch',{part:['head','arms','body'][i%3],bartenderId:'duyi',requestId:'12345678-1234-1234-1234-'+String(i).padStart(12,'0'),compact:true});
+ const chargedBalance=(await request(first,'/api/player/bar')).data.balance;
+ const slowBody={part:'body',bartenderId:'duyi',requestId:'12345678-1234-1234-1234-987654321003',compact:true};
+ let slowRequest;const slowResult=new Promise((resolve,reject)=>{slowRequest=httpRequest(base+'/api/player/bar/touch',{method:'POST',headers:{cookie:first,origin:base,'content-type':'application/json'}},response=>{let text='';response.on('data',chunk=>text+=chunk);response.on('end',()=>resolve(JSON.parse(text)));});slowRequest.on('error',reject);slowRequest.write('{');});
+ await new Promise(resolve=>setTimeout(resolve,80));
+ await request(first,'/api/player/bar/bartender',{bartenderId:'jiang-zhengyi'});
+ slowRequest.end(JSON.stringify(slowBody).slice(1));const slowTouch=await slowResult;
+ assert.equal(slowTouch.touchCharge,0,'role is checked after the complete touch request arrives');assert.equal(slowTouch.balance,chargedBalance);
+ const staleTouch=await request(first,'/api/player/bar/touch',{part:'head',bartenderId:'duyi',requestId:'12345678-1234-1234-1234-987654321000',compact:true});
+ assert.equal(staleTouch.status,200);assert.equal(staleTouch.data.touchCharge,0);assert.equal(staleTouch.data.balance,chargedBalance);assert.equal(staleTouch.data.bartenderLine,null);
+ const currentTouch=await request(first,'/api/player/bar/touch',{part:'head',bartenderId:'jiang-zhengyi',requestId:'12345678-1234-1234-1234-987654321001',compact:true});
+ assert.equal(currentTouch.data.touchCharge,0);assert.equal(currentTouch.data.balance,chargedBalance);
+ await request(first,'/api/player/bar/bartender',{bartenderId:'afulei'});
+ const localTouch=await request(first,'/api/player/bar/touch',{part:'body',bartenderId:'duyi',requestId:'12345678-1234-1234-1234-987654321002',compact:true});
+ assert.equal(localTouch.data.touchCharge,0);assert.equal(localTouch.data.balance,chargedBalance);
  const musicAdmin=(await request(admin,'/api/admin/bar-music'));assert.equal(musicAdmin.status,200);assert.ok(Array.isArray(musicAdmin.data.items));
  assert.equal((await request(first,'/api/admin/bar-music')).status,403);
  const linked=await request(admin,'/api/admin/bar-music',{title:'测试曲目',url:'https://example.com/music.mp3'});assert.equal(linked.status,201);

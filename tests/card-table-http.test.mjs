@@ -11,7 +11,7 @@ import sharp from 'sharp';
 test('four real sessions, SSE privacy, duplicate/stale actions, reconnect and cached avatar derivatives',async t=>{
  const folder=mkdtempSync(join(tmpdir(),'aved-card-')),password=randomBytes(16).toString('hex');
  const port=await new Promise(r=>{const s=createServer();s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>r(p));});});const base='http://127.0.0.1:'+port;
- const env={...process.env,DATA_DIR:folder,PORT:String(port),HOST:'127.0.0.1',NODE_ENV:'production',COOKIE_SECURE:'false',SESSION_SECRET:randomBytes(32).toString('hex'),BOOTSTRAP_ADMIN_USERNAME:'card-admin',BOOTSTRAP_ADMIN_PASSWORD:password};
+ const env={...process.env,DATA_DIR:folder,PORT:String(port),HOST:'127.0.0.1',NODE_ENV:'production',COOKIE_SECURE:'false',SESSION_SECRET:randomBytes(32).toString('hex'),BOOTSTRAP_ADMIN_NAME:'card-admin',BOOTSTRAP_ADMIN_USERNAME:'card-admin',BOOTSTRAP_ADMIN_PASSWORD:password};
  let child,errors='',db;const controllers=[];function start(){child=spawn(process.execPath,['server.mjs'],{cwd:new URL('../',import.meta.url),env,stdio:['ignore','ignore','pipe']});child.stderr.on('data',x=>errors+=x);}async function stop(){controllers.forEach(c=>c.abort());if(child?.exitCode===null){const exited=new Promise(r=>child.once('exit',r));child.kill();await exited;}}
  t.after(async()=>{await stop();db?.close();assert.ok(resolve(folder).startsWith(resolve(tmpdir())+sep));rmSync(folder,{recursive:true,force:true});});
  async function ready(){for(let i=0;i<100;i++){try{if((await fetch(base+'/api/health')).ok)return;}catch{}await new Promise(r=>setTimeout(r,50));}assert.fail(errors);}
@@ -20,7 +20,7 @@ test('four real sessions, SSE privacy, duplicate/stale actions, reconnect and ca
  const view=async c=>(await req(c,'/api/player/card-table')).data.room;
  async function action(c,body,override={}){const room=await view(c);return req(c,'/api/player/card-table',{room:room?.id,revision:room?.revision,requestId:randomUUID(),...body,...override});}
  start();await ready();const admin=await login('card-admin'),cookies=[];
- for(let i=0;i<4;i++){assert.equal((await req(admin,'/api/admin/employees',{username:'card-'+i,displayName:'牌桌测试'+i,password,initialBalance:25000})).status,201);cookies.push(await login('card-'+i));}
+ for(let i=0;i<4;i++){assert.equal((await req(admin,'/api/admin/employees',{username:'card-'+i,displayName:'牌桌测试'+i,password,initialBalance:25000})).status,201);cookies.push(await login('牌桌测试'+i));}
  assert.equal((await req('','/api/player/card-table')).status,401);
  assert.equal((await req('','/api/player/card-table/rooms')).status,401);
  let created=await action(cookies[0],{action:'create',size:4});assert.equal(created.status,200);const roomId=created.data.room.id;

@@ -9,7 +9,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 
 test('real server enforces login and Origin, and serves durable edited player sources',async t=>{
   const root=await mkdtemp(join(tmpdir(),'aved-design-http-')),port=18176,base='http://127.0.0.1:'+port,password=randomBytes(20).toString('hex');
-  const env={...process.env,PORT:String(port),HOST:'127.0.0.1',DATA_DIR:root,SESSION_SECRET:randomBytes(32).toString('hex'),BOOTSTRAP_ADMIN_USERNAME:'design-http-test',BOOTSTRAP_ADMIN_PASSWORD:password};
+  const env={...process.env,PORT:String(port),HOST:'127.0.0.1',DATA_DIR:root,SESSION_SECRET:randomBytes(32).toString('hex'),BOOTSTRAP_ADMIN_NAME:'design-http-test',BOOTSTRAP_ADMIN_USERNAME:'design-http-test',BOOTSTRAP_ADMIN_PASSWORD:password};
   let child;
   async function stop(){if(child&&child.exitCode===null){const closed=new Promise(r=>child.once('close',r));child.kill();await closed;}}
   t.after(async()=>{await stop();assert.ok(root.startsWith(join(tmpdir(),'aved-design-http-')));await rm(root,{recursive:true,force:true});});

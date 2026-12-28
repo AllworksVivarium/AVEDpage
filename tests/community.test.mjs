@@ -16,12 +16,12 @@ test('community identity, edits, moderation, search and retained removals',async
  const base='http://127.0.0.1:'+port;let ready=false;
  for(let i=0;i<70;i++){if(child.exitCode!==null)break;try{ready=(await fetch(base+'/api/health')).ok;if(ready)break;}catch{}await new Promise(r=>setTimeout(r,100));}assert.ok(ready,errors);
  async function login(identifier,password,remember=false){const r=await fetch(base+'/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({identifier,password,remember})});assert.equal(r.status,200);if(remember)assert.match(r.headers.get('set-cookie'),/Max-Age=604800/);return r.headers.get('set-cookie').split(';')[0];}
- const admin=await login('community-admin','community-review-123');
+ const admin=await login('监察员','community-review-123');
  const request=async(cookie,path,method='GET',body)=>{const r=await fetch(base+path,{method,headers:{cookie,origin:base,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});return {status:r.status,data:await r.json()};};
  const a=(p,m,b)=>request(admin,p,m,b);
  const emp=(await a('/api/admin/employees','POST',{username:'employee',displayName:'实名员工',password:'employee123',qqNumber:'100001',department:'医疗部',positionTitle:'值班医师',initialBalance:100000})).data.id;
  await a('/api/admin/employees','POST',{username:'other',displayName:'另一员工',password:'employee123'});
- const cookie=await login('employee','employee123',true),other=await login('other','employee123');const p=(path,m,b)=>request(cookie,path,m,b);
+ const cookie=await login('实名员工','employee123',true),other=await login('另一员工','employee123');const p=(path,m,b)=>request(cookie,path,m,b);
  const img='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWN49+4dAAWYAst8ZjACAAAAAElFTkSuQmCC';
  const prof=await p('/api/profile','PUT',{anonymousName:'夜班代号',bio:'',avatarUrl:img});await new Promise(r=>setTimeout(r,30));assert.equal(prof.status,200,JSON.stringify(prof.data)+errors);
  let state=(await p('/api/player/state')).data;assert.match(state.employees.find(e=>e.id===emp).avatarUrl,/^\/api\/media\/avatar\//);assert.equal(state.employees.find(e=>e.id===emp).avatarUrl,state.profile.avatarUrl);assert.equal((await fetch(base+state.profile.avatarUrl,{headers:{cookie}})).status,200);assert.equal(state.stocks.filter(s=>s.code!=='KARMA').length,5);assert.ok(state.stocks.some(s=>s.code==='KARMA'));assert.ok(state.stocks.some(s=>s.name==='医疗部'));

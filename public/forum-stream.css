@@ -137,7 +137,9 @@
  body.theme-inner #inner-app-view #view-forum :is(#forum-detail-main-post,#forum-detail-replies-list>.forum-reply-entry)>.forum-post-meta>span{min-width:0;overflow-wrap:anywhere}
 }
 
-@layer aved-retro-override {body.theme-inner #inner-app-view #view-forum .forum-category-pin{font:600 10px/1.5 var(--type-ui);color:var(--inner-crimson);margin-right:6px;vertical-align:middle}}
+@layer aved-retro-override {body.theme-inner #inner-app-view #view-forum .forum-category-pin{font:400 11px/1.6 var(--type-ui)!important;letter-spacing:0!important;color:var(--inner-text-muted)!important;margin-right:6px;vertical-align:baseline}
+ body.theme-inner #inner-app-view #view-forum #forum-threads-list-container .is-category-pinned .forum-card-title{color:var(--inner-crimson)!important}
+ html[data-palette-preview="oxblood"] body.dark-mode.theme-inner #inner-app-view #view-forum #forum-threads-list-container .is-category-pinned .forum-card-title{color:#ef8f87!important}}
 
 @layer aved-retro-override {
  body.theme-inner #inner-app-view #view-forum :is(#forum-detail-main-post,#forum-detail-replies-list>.forum-reply-entry)>.forum-post-meta{align-items:flex-start!important}

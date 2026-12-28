@@ -24,7 +24,7 @@ test('only an authenticated administrator with the extra code can read aggregate
  assert.equal((await f.request(path,{code:'0401'},2,false)).status,403);
  assert.equal((await f.request(path,{code:'wrong'})).status,403);
  assert.equal((await f.request(path,null,1,true,'GET')).status,405);
- const items=await f.stats();assert.equal(items.length,6);assert.ok(items.every(row=>row.visibleMs===0&&row.talkCount===0&&row.touchCount===0&&row.touchCharge===0));
+ const items=await f.stats();assert.equal(items.length,7);assert.ok(items.every(row=>row.visibleMs===0&&row.talkCount===0&&row.touchCount===0&&row.touchCharge===0));
  assert.deepEqual(Object.keys(items[0]).sort(),['bartenderId','name','talkCount','touchCharge','touchCount','visibleMs']);
  for(let i=0;i<10;i++)await f.request(path,{code:'bad'});
  assert.equal((await f.request(path,{code:'0401'})).status,429);f.advance(60001);assert.equal((await f.request(path,{code:'0401'})).status,200);
@@ -39,7 +39,7 @@ test('client batches are bounded, atomic, deduplicated and anonymous in storage;
  f.restart();const items=await f.stats(),waer=items.find(row=>row.bartenderId==='waer'),duyi=items.find(row=>row.bartenderId==='duyi');
  assert.equal(waer.visibleMs,60000);assert.equal(waer.talkCount,3);assert.equal(waer.touchCount,7);assert.equal(waer.touchCharge,0);
  assert.equal(duyi.touchCount,0,'client cannot inflate server-counted touches');assert.equal(duyi.talkCount,2);
- assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM bar_bartender_stats').get().n,6);
+ assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM bar_bartender_stats').get().n,7);
  assert.deepEqual(f.db.prepare('PRAGMA table_info(bar_bartender_stats)').all().map(column=>column.name),['bartender_id','visible_ms','talk_count','touch_count','touch_charge']);
 });
 

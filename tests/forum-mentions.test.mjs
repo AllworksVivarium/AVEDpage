@@ -30,7 +30,7 @@ test('mention bindings survive renames, stay private and deliver read-on-open no
  assert.deepEqual(await search(author,''),{items:[],ambiguous:false},'empty mention searches never expose an employee list');
  const alias=(await search(author,'甲')).items[0],real=(await search(author,'第一实名','real')).items[0];
  assert.deepEqual(Object.keys(alias).sort(),['key','label','mode']);assert.notEqual(alias.key,real.key);assert.equal(alias.label,'甲');
- assert.equal((await search(author,'第一实名')).items.length,0);assert.equal((await search(author,'甲','real')).items.length,0);assert.equal((await search(one,'甲')).items.length,0);
+ assert.equal((await search(author,'第一实名')).items.length,0);assert.equal((await search(author,'甲','real')).items.length,0);assert.equal((await search(one,'甲')).items.length,1);
  assert.equal((await search(author,'first')).items.length,0);assert.equal((await search(author,'first','real')).items.length,0,'legacy account names are never mention names');
  const thread=await post(author,null,'@甲 你好',[span(alias)]);
  let inbox=await notices(one);assert.equal(inbox.unread,1);assert.equal(inbox.items[0].kind,'mention');assert.equal(inbox.items[0].replyId,0);assert.equal(inbox.items[0].threadId,thread);
@@ -79,7 +79,9 @@ test('mention bindings survive renames, stay private and deliver read-on-open no
  assert.equal((await search(author,'剧情线索')).items.length,0);const renamedRobot=(await search(author,'线索机器人改名')).items[0];assert.ok(renamedRobot);assert.notEqual(renamedRobot.key,robotTarget.key);
  await post(author,robotMention,'@剧情线索 原绑定仍有效',[span(robotTarget)]);
  await as(one,'/api/profile','PUT',{anonymousName:'线索机器人改名',bio:''});const collision=await search(author,'线索机器人改名');assert.equal(collision.ambiguous,true);assert.equal(collision.items.length,0,'a robot and a player with the same ID cannot be confused');
- assert.ok((await search(author,'第一实名','real')).items.length);await as(one,'/api/profile','PUT',{anonymousName:'丙',bio:''});
+ assert.ok((await search(author,'第一实名','real')).items.length);
+ await as(one,'/api/profile','PUT',{anonymousName:'第二实名',bio:''});const mixed=await search(author,'第二实名','all');assert.equal(mixed.ambiguous,false);assert.deepEqual(mixed.items.map(item=>item.mode).sort(),['anonymous','real'],'same text remains distinguishable across identity modes');
+ await as(one,'/api/profile','PUT',{anonymousName:'丙',bio:''});
  await edit(aved,'thread',workshop.data.threadId,'@甲 线索更新',[span(reused)]);assert.equal((await as(author,'/api/player/forum/'+workshop.data.threadId)).data.thread.editedAt,'');
  await a('/api/admin/forum/threads/'+workshop.data.threadId,'DELETE');assert.equal((await search(author,'线索机器人改名')).items.length,0,'a robot with no remaining public forum speech leaves the picker');
  assert.equal((await as(author,'/api/player/forum/'+robotMention,'POST',{body:'@剧情线索 已不可见',mentions:[span(robotTarget)]})).status,400);
@@ -95,6 +97,6 @@ test('mention text edits retain intact targets and escape display markup',()=>{
  assert.equal(JSON.stringify(moveSpans('好 @甲','你好 @甲',[s])),JSON.stringify([{...s,start:3,end:5}]));
  assert.equal(moveSpans('好 @甲','好 @乙',[s]).length,0);
  assert.equal(moveSpans('好 @甲','好 @甲 新增',[s])[0].key,'old');
- assert.equal(markup('<script> @甲',[{start:9,end:11,label:'甲'}]),'&lt;script&gt; <span class="forum-mention" data-type-ignore>@甲</span>');
- assert.equal(markup('😀 @甲',[{start:3,end:5,label:'甲'}]),'😀 <span class="forum-mention" data-type-ignore>@甲</span>');
+ assert.equal(markup('<script> @甲',[{start:9,end:11,label:'甲'}]),'&lt;script&gt; <span class="forum-mention" data-mention-mode="anonymous" title="匿名提及" data-type-ignore>@甲</span>');
+ assert.equal(markup('😀 @甲',[{start:3,end:5,label:'甲'}]),'😀 <span class="forum-mention" data-mention-mode="anonymous" title="匿名提及" data-type-ignore>@甲</span>');
 });

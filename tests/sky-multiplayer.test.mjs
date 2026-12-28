@@ -34,7 +34,7 @@ test('broad bell-shaped safety distribution and accelerating payouts with 125% a
 test('shared sky: sealed limit, independent cashouts, automatic crash, SSE chat and restart',async t=>{
  const folder=mkdtempSync(join(tmpdir(),'aved-sky-')),password=randomBytes(24).toString('hex');
  const port=await new Promise(r=>{const s=createServer();s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>r(p));});});
- const base='http://127.0.0.1:'+port,env={...process.env,DATA_DIR:folder,PORT:String(port),HOST:'127.0.0.1',NODE_ENV:'production',COOKIE_SECURE:'false',SESSION_SECRET:randomBytes(32).toString('hex'),BOOTSTRAP_ADMIN_USERNAME:'sky-admin',BOOTSTRAP_ADMIN_PASSWORD:password};
+ const base='http://127.0.0.1:'+port,env={...process.env,DATA_DIR:folder,PORT:String(port),HOST:'127.0.0.1',NODE_ENV:'production',COOKIE_SECURE:'false',SESSION_SECRET:randomBytes(32).toString('hex'),BOOTSTRAP_ADMIN_NAME:'sky-admin',BOOTSTRAP_ADMIN_USERNAME:'sky-admin',BOOTSTRAP_ADMIN_PASSWORD:password};
  let child,db,errors='',streams=[];
  const start=()=>{child=spawn(process.execPath,['server.mjs'],{cwd:new URL('../',import.meta.url),env,stdio:['ignore','ignore','pipe']});child.stderr.on('data',x=>errors+=x);};
  const stop=async()=>{for(const s of streams)s.abort();streams=[];if(child?.exitCode===null){const end=new Promise(r=>child.once('exit',r));child.kill();await end;}};

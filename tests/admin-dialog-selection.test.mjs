@@ -9,7 +9,7 @@ test('dialog launcher and visible title follow real counts after additions, dele
  let notify;
  const context={MutationObserver:class{constructor(callback){notify=callback;}observe(target,options){assert.equal(target,summary);assert.ok(options.subtree&&options.childList&&options.characterData);}}};
  vm.runInNewContext(helper+';globalThis.bind=syncDialogSummary;',context);
- const summary={textContent:'定时闲聊（3 句）'},button={textContent:''},title={textContent:''},close={setAttribute(key,value){this[key]=value;}};
+ const summary={querySelector:()=>null,textContent:'定时闲聊（3 句）'},button={textContent:''},title={textContent:''},close={setAttribute(key,value){this[key]=value;}};
  context.bind(summary,button,title,close);
  for(const count of [3,5,2,0,7]){
   summary.textContent='定时闲聊（'+count+' 句）';notify();

@@ -42,7 +42,7 @@ test('account creation, admin dossier editing and player archives share the same
  const folder=mkdtempSync(join(tmpdir(),'aved-linked-dossiers-')),password=randomBytes(20).toString('hex');
  const port=await new Promise(done=>{const s=createServer();s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>done(p));});});
  const base='http://127.0.0.1:'+port;let child,errors='',admin,player;
- const env={...process.env,DATA_DIR:folder,HOST:'127.0.0.1',PORT:String(port),COOKIE_SECURE:'false',SESSION_SECRET:randomBytes(32).toString('hex'),BOOTSTRAP_ADMIN_USERNAME:'linked-admin',BOOTSTRAP_ADMIN_PASSWORD:password};
+ const env={...process.env,DATA_DIR:folder,HOST:'127.0.0.1',PORT:String(port),COOKIE_SECURE:'false',SESSION_SECRET:randomBytes(32).toString('hex'),BOOTSTRAP_ADMIN_NAME:'linked-admin',BOOTSTRAP_ADMIN_USERNAME:'linked-admin',BOOTSTRAP_ADMIN_PASSWORD:password};
  async function start(){
   child=spawn(process.execPath,['server.mjs'],{cwd:new URL('../',import.meta.url),env,stdio:['ignore','pipe','pipe']});child.stdout.resume();child.stderr.on('data',d=>errors+=d);
   for(let i=0;i<100;i++){if(child.exitCode!==null)throw Error(errors);try{if((await fetch(base+'/api/health')).ok)return;}catch{}await new Promise(r=>setTimeout(r,50));}throw Error(errors||'Server not ready');
@@ -54,7 +54,7 @@ test('account creation, admin dossier editing and player archives share the same
  const a=(...args)=>req(admin,...args),p=(...args)=>req(player,...args);
  await start();admin=await login('linked-admin');
  const create=await a('/api/admin/employees','POST',{username:'linked-player',password,displayName:'玩家收容样本',identityKind:'player_containment',containmentClassification:'SAFE',archiveBio:'初始简介'});assert.equal(create.status,201);
- const owner=create.data.id;player=await login('linked-player');
+ const owner=create.data.id;player=await login('玩家收容样本');
  const read=async()=>(await a('/api/admin/dossiers')).data.items.find(d=>d.employeeId===owner);
  let dossier=await read();assert.ok(dossier);const id=dossier.id;
  assert.equal(dossier.playerVisible,1);
@@ -108,7 +108,7 @@ test('account creation, admin dossier editing and player archives share the same
  assert.equal((await p('/api/player/dossiers/'+id+'/comments','POST',{body:'隐藏期间的评议'})).status,400);
  assert.equal((await a('/api/admin/employees/'+owner,'PUT',{displayName:'账号处更名',containmentClassification:'EUCLID'})).status,200);
  assert.equal((await a('/api/admin/dossiers/'+id,'PUT',visibleEdit)).status,200,'old clients preserve hidden visibility when omitted');
- await stop();await start();admin=await login('linked-admin');player=await login('linked-player');
+ await stop();await start();admin=await login('linked-admin');player=await login('账号处更名');
  dossier=await read();assert.equal(dossier.id,id);assert.equal(dossier.summary,edit.summary);assert.equal(dossier.playerVisible,0);
  assert.ok(!(await p('/api/dossiers')).data.items.some(d=>d.id===id),'hidden state survives restart');
  assert.equal((await a('/api/admin/dossiers/'+id,'PUT',{...visibleEdit,playerVisible:true})).status,200);

@@ -13,7 +13,7 @@ test('content edits reach players, removals survive restart, and balance rejects
  const folder=mkdtempSync(join(tmpdir(),'aved-content-')),password=randomBytes(20).toString('hex');
  const port=await new Promise(resolve=>{const s=createServer();s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>resolve(p));});});
  const base='http://127.0.0.1:'+port;
- const env={...process.env,DATA_DIR:folder,PORT:String(port),HOST:'127.0.0.1',COOKIE_SECURE:'false',SESSION_SECRET:randomBytes(32).toString('hex'),BOOTSTRAP_ADMIN_USERNAME:'content-admin',BOOTSTRAP_ADMIN_PASSWORD:password};
+ const env={...process.env,DATA_DIR:folder,PORT:String(port),HOST:'127.0.0.1',COOKIE_SECURE:'false',SESSION_SECRET:randomBytes(32).toString('hex'),BOOTSTRAP_ADMIN_NAME:'content-admin',BOOTSTRAP_ADMIN_USERNAME:'content-admin',BOOTSTRAP_ADMIN_PASSWORD:password};
  let child,errors='';
  async function start(){
   child=spawn(process.execPath,['server.mjs'],{cwd:new URL('../',import.meta.url),env,stdio:['ignore','pipe','pipe']});child.stdout.resume();child.stderr.on('data',x=>errors+=x);
@@ -25,7 +25,7 @@ test('content edits reach players, removals survive restart, and balance rejects
  async function request(cookie,path,method='GET',data){const r=await fetch(base+path,{method,headers:{cookie,origin:base,'content-type':'application/json'},body:data===undefined?undefined:JSON.stringify(data)});return {status:r.status,data:await r.json()};}
  let admin=await login('content-admin');const a=(...args)=>request(admin,...args);
  const emp=await a('/api/admin/employees','POST',{username:'content-player',password,displayName:'投稿玩家',initialBalance:10000});assert.equal(emp.status,201);
- let playerCookie=await login('content-player');const p=(...args)=>request(playerCookie,...args);
+ let playerCookie=await login('投稿玩家');const p=(...args)=>request(playerCookie,...args);
  const news=await a('/api/admin/announcements','POST',{title:'原公告',body:'原正文',pinned:false});assert.equal(news.status,201);
  assert.equal((await a('/api/admin/announcements/'+news.data.id,'PUT',{title:'修改后公告',body:'同步后的正文',pinned:true})).status,200);
  let publicNews=(await p('/api/announcements')).data.items.find(x=>x.id===news.data.id);assert.equal(publicNews.title,'修改后公告');assert.equal(publicNews.body,'同步后的正文');assert.equal(publicNews.pinned,1);
@@ -146,13 +146,13 @@ test('content edits reach players, removals survive restart, and balance rejects
  assert.equal((await p('/api/announcements')).data.items.find(x=>x.id===news.data.id).createdAt,'2026-11-06T10:14:12.000Z','older clients must preserve the edited publication date');
  assert.equal((await a('/api/admin/announcements','POST',{title:'无效日期',body:'测试',pinned:false,publishedAt:'2026-02-30T08:00'})).status,400);
  assert.equal((await a('/api/admin/announcements/'+news.data.id,'PUT',{title:'无效日期',body:'测试',pinned:false,publishedAt:'2026-02-30T08:00'})).status,400);
- await stop();await start();admin=await login('content-admin');playerCookie=await login('content-player');
+ await stop();await start();admin=await login('content-admin');playerCookie=await login('投稿玩家');
  assert.equal((await p('/api/announcements')).data.items.find(x=>x.id===news.data.id).createdAt,'2026-11-06T10:14:12.000Z');timeDb.close();
  assert.deepEqual(await readPicture(),originalPicture,'dossier images survive restart');
  // Delete all defaults as well: they must not be re-seeded on restart.
  for(const item of (await p('/api/dossiers')).data.items)assert.equal((await a('/api/admin/dossiers/'+item.id,'DELETE')).status,200);
  for(const item of (await p('/api/announcements')).data.items)assert.equal((await a('/api/admin/announcements/'+item.id,'DELETE')).status,200);
- await stop();await start();admin=await login('content-admin');playerCookie=await login('content-player');
+ await stop();await start();admin=await login('content-admin');playerCookie=await login('投稿玩家');
  for(const endpoint of ['/api/dossiers','/api/announcements'])assert.equal((await a(endpoint)).data.items.length,0,endpoint);
  assert.equal((await p('/api/me')).data.balance,balanceBefore);
  assert.equal((await a('/api/admin/activity?category=ledger')).status,400);

@@ -38,7 +38,7 @@ test('Jiang uses the first pool through eight touches; slow later touches never 
  assert.equal((await f.touch(2)).bartenderLine,'前八次','counts belong to each player');
  assert.match(f.catalog.pools.find(p=>p.key==='touchFirst').label,/八次以内/);
  assert.match(f.catalog.pools.find(p=>p.key==='touchRepeat').label,/超过八次/);
- assert.match(f.catalog.pools.find(p=>p.key==='touchMany').label,/十秒内.*超过八次.*离开后/);
+ assert.match(f.catalog.pools.find(p=>p.key==='touchMany').condition,/十秒内.*超过八次.*离开后/);
 });
 
 test('Jiang requires nine distinct touches inside ten seconds, prioritizes the rapid pool, and resets after leaving',async t=>{

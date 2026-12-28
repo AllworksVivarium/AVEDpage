@@ -5,10 +5,10 @@ import {runInNewContext} from 'node:vm';
 
 test('continuous forum feed deduplicates, pauses after failure, and ignores stale account responses',async()=>{
  class Element{
-  constructor(){this.dataset={};this.fields=new Map();this.children=[];this.value='';this.hidden=false;}
+  constructor(){this.parentElement={append(){}};this.dataset={};this.fields=new Map();this.children=[];this.value='';this.hidden=false;}
   querySelector(selector){if(!this.fields.has(selector))this.fields.set(selector,new Element());return this.fields.get(selector);}
   querySelectorAll(){return [];}
-  before(){}after(){}setAttribute(key,value){this[key]=value;}replaceChildren(...children){this.children=children;}focus(){}scrollIntoView(){}
+  append(...children){this.children.push(...children);}before(){}after(){}setAttribute(key,value){this[key]=value;}replaceChildren(...children){this.children=children;}focus(){}scrollIntoView(){}
  }
  const elements=new Map(),requests=[],delivered=[],errors=[];let owner={id:1},allowed=true,observe;
  const context={window:{},URLSearchParams,document:{createElement:()=>new Element(),getElementById:id=>{if(!elements.has(id))elements.set(id,new Element());return elements.get(id);}},IntersectionObserver:class{constructor(fn){observe=fn;}observe(){}}};
