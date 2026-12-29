@@ -13,7 +13,7 @@
     const bounds=landing.getBoundingClientRect(),mark=logo.getBoundingClientRect(),mobile=innerWidth<768;
     canvas.width=Math.max(1,Math.ceil(bounds.width));canvas.height=Math.max(1,Math.ceil(bounds.height));
     centerX=mark.left+mark.width/2-bounds.left;centerY=mark.top+mark.height/2-bounds.top;
-    radius=mobile?Math.min(160,bounds.width/2-20):Math.min(250,bounds.height*.34);repelRadius=mobile?60:90;
+    const nominal=mobile?Math.min(160,bounds.width/2-20):Math.min(250,bounds.height*.34),header=landing.querySelector(".landing-edge-line").getBoundingClientRect();radius=Math.max(80,Math.min(nominal,centerY-(header.bottom-bounds.top)-44));landing.style.setProperty("--gateway-sphere-radius",radius+"px");repelRadius=mobile?60:90;
     const a=Math.cos(angle),b=Math.sin(angle);
     for(let i=0;i<count;i++){x[i]=(sine[i]*a+cosine[i]*b)*latitude[i]*radius;y[i]=height[i]*radius;vx[i]=0;vy[i]=0;}
     paint(1,false);

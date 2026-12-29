@@ -23,7 +23,7 @@ export default function Jupiter({freeOrbit=false}){
     timer=setTimeout(()=>api.getCameraLookAt((error,value)=>{
      if(error||disposed)return;
      const target=value.target,v=value.position.map((n,i)=>n-target[i]);
-     base={target,distance:Math.hypot(...v)*.78,azimuth:Math.atan2(v[1],v[0]),elevation:Math.atan2(v[2],Math.hypot(v[0],v[1]))};
+     base={target,distance:Math.hypot(...v)*.58,azimuth:Math.atan2(v[1],v[0]),elevation:Math.atan2(v[2],Math.hypot(v[0],v[1]))};
      readyRef.current=true;camera(0);iframe.dataset.ready='true';sync();
     }),650);
    });
@@ -54,4 +54,3 @@ export default function Jupiter({freeOrbit=false}){
  },[freeOrbit]);
  return <div className="study-jupiter-composite" data-free-orbit={freeOrbit}><iframe ref={frame} className="study-jupiter-viewer" title="Jupiter — Nestaeric" allow="autoplay; fullscreen; xr-spatial-tracking" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/><div className="study-jupiter-tone" aria-hidden="true"/>{!freeOrbit&&<div ref={hit} className="study-jupiter-hit" aria-hidden="true"/>}</div>;
 }
-

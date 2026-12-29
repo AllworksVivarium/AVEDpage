@@ -1,0 +1,265 @@
+/* AVED: three existing scenes, one quiet, accessible entry action.
+   Image / Huashu: architecture and institutional identity.
+   Sphere / Taste: one interactive subject with room to breathe.
+   Cosmos / Frontend Design: typography counterbalances a real celestial model. */
+@layer aved-retro-override {
+ html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view{height:100svh!important;min-height:560px!important;max-height:none!important;box-sizing:border-box!important;padding:26px clamp(24px,4.4vw,88px)!important;isolation:isolate}
+ html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing::after{display:none!important}
+ html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view>.landing-edge-line{width:100%!important;max-width:none!important;padding:0!important;align-self:stretch;flex-shrink:0;border-color:#ffffff24!important;color:#a5a5a0!important;letter-spacing:.035em!important}
+ html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view>.landing-edge-line:has(~ .gateway-hero-copy){padding-bottom:16px!important}
+ html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view>.landing-edge-line:not(:has(~ .landing-edge-line)){padding-top:16px!important}
+ html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view>.landing-edge-line .animate-pulse{width:5px;height:5px;background:#b43d3d!important;animation:none!important}
+ html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view>.landing-edge-line>.landing-float{display:none!important}
+ html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view .gateway-hero-copy{max-width:none!important}
+ html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view .landing-float{filter:none!important;text-shadow:none!important;animation:none!important;transform:none!important}
+ html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view .gateway-orbit,html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view #gateway-snow{display:none!important}
+ html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view #open-login-btn{width:224px!important;height:44px!important;min-height:44px!important;max-height:44px!important;padding:6px 12px!important;border:1px solid #ffffff50!important;border-radius:1px!important;background:#0a0a0ad9!important;backdrop-filter:none!important;box-shadow:none!important;filter:none!important;text-shadow:none!important;color:#eee!important;transition:background-color .2s,border-color .2s!important}
+ html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view #open-login-btn::before,html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view #open-login-btn::after{display:none!important;content:none!important}
+ html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view #open-login-btn *{animation:none!important;filter:none!important;text-shadow:none!important;letter-spacing:.015em!important}
+ html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view #open-login-btn .login-trigger-content{gap:12px!important;justify-content:flex-start!important}
+ html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view #open-login-btn .login-trigger-badge{padding:0!important;background:none!important;border:0!important;font-size:10px!important;font-weight:400!important;color:#a4a4a0!important}
+ html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view #open-login-btn .login-trigger-copy>div:first-child,html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view #open-login-btn .login-trigger-copy>div:first-child span{font-size:12px!important;line-height:17px!important;color:#eee!important;font-weight:500!important}
+ html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view #open-login-btn .login-trigger-copy>div:last-child{font-size:8px!important;line-height:12px!important;color:#a5a5a0!important}
+ html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view #open-login-btn:is(:hover,:focus-visible){background:#9e3034!important;border-color:#b54a4c!important;box-shadow:none!important}
+ html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view #open-login-btn:is(:hover,:focus-visible) :is(div,span){color:white!important}
+ html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view #open-login-btn:focus-visible{outline:2px solid #eee!important;outline-offset:4px!important}
+ /* Architecture: reserve the central building for the photograph. */
+ html[data-landing-scene="image"] body.theme-landing{background:#090a0a!important}
+ html[data-landing-scene="image"] body.theme-landing #landing-view{background:linear-gradient(90deg,#060707ed 0%,#06070796 39%,#06070745 76%),linear-gradient(0deg,#060707b3,transparent 55%),var(--cover-bg-image) 58% 45%/cover no-repeat!important}
+ html[data-landing-scene="image"] body.theme-landing #landing-view::before,html[data-landing-scene="image"] body.theme-landing #landing-view::after{display:none!important}
+ html[data-landing-scene="image"] body.theme-landing #landing-view .gateway-hero-copy{align-items:flex-start!important;margin:auto 0!important;padding:40px 0!important}
+ html[data-landing-scene="image"] body.theme-landing #landing-view .gateway-wordmark{margin:0 0 25px!important;text-align:left!important}
+ html[data-landing-scene="image"] body.theme-landing #landing-view .landing-brand-row{justify-content:flex-start!important;gap:14px!important;width:auto!important;padding:0!important;margin:0!important;flex-wrap:nowrap}
+ html[data-landing-scene="image"] body.theme-landing #landing-view .tech-line-left,html[data-landing-scene="image"] body.theme-landing #landing-view .tech-line-right{display:none!important}
+ html[data-landing-scene="image"] body.theme-landing #landing-view #cover-logo-slot{order:-1;width:48px!important;height:48px!important;min-width:0!important;margin-right:12px;background:none!important;box-shadow:none!important;filter:none!important}
+ html[data-landing-scene="image"] body.theme-landing #landing-view #cover-logo-slot .company-emblem{width:100%!important;height:100%!important;object-fit:contain;filter:none!important}
+ html[data-landing-scene="image"] body.theme-landing #landing-view .floating-kanji{font-size:clamp(40px,5.2vw,84px)!important;line-height:1.12!important;font-weight:600!important;letter-spacing:0!important}
+ html[data-landing-scene="image"] body.theme-landing #landing-view .gateway-tall-glyph{gap:.08em!important;text-shadow:none!important}
+ html[data-landing-scene="image"] body.theme-landing #landing-view .landing-motto{margin:30px 0 0!important;padding:0!important;text-align:left!important;opacity:1!important}
+ html[data-landing-scene="image"] body.theme-landing #landing-view .landing-motto>div{padding:0!important;border:0!important}
+ html[data-landing-scene="image"] body.theme-landing #landing-view .landing-motto p{font-size:12px!important;line-height:21px!important;color:#bdbdb8!important;letter-spacing:.04em!important;text-align:left!important}
+ html[data-landing-scene="image"] body.theme-landing #landing-view .gateway-hero-copy>div:last-child{align-items:flex-start!important;margin-top:30px!important;padding:0!important}
+ /* Sphere: an object under observation, rather than a wallpaper behind the title. */
+ {background:#050606!important}
+ {background:radial-gradient(ellipse at 72% 49%,#171a1a,transparent 57%),#050606!important}
+ {display:none!important}
+ {position:relative!important;min-height:410px;align-items:flex-start!important;margin:auto 0!important;padding:24px 0!important}
+ {margin:0 0 32px!important;text-align:left!important}
+ {padding:0!important;background:transparent!important}
+ {width:44%!important;justify-content:flex-start!important;gap:16px!important;margin:0!important;padding:0!important;position:static!important}
+ {display:none!important}
+ {font-size:clamp(40px,4.5vw,76px)!important;line-height:1.12!important;font-weight:600!important}
+ {gap:.05em!important;text-shadow:none!important}
+ {position:absolute!important;left:72%!important;top:49%!important;translate:-50% -50%;width:68px!important;height:68px!important;min-width:0!important;background:none!important;box-shadow:none!important;filter:none!important;overflow:visible!important}
+ {display:none!important}
+ {width:100%!important;height:100%!important;object-fit:contain;filter:none!important;opacity:.75!important}
+ {margin:32px 0 0!important;padding:0!important;text-align:left!important;opacity:1!important}
+ {padding:0!important;border:0!important}
+ {font-size:12px!important;line-height:21px!important;color:#bdbdb8!important;letter-spacing:.02em!important;text-align:left!important}
+ {align-items:flex-start!important;margin-top:32px!important;padding:0!important}
+ /* Cosmos: increase the planet's presence, and keep the light field behind it. */
+ html[data-landing-scene="cosmos"] body.theme-landing #landing-view h1.study-title{font-size:clamp(72px,9.1vw,164px)!important;font-weight:500!important;letter-spacing:-.065em!important;line-height:.88!important}
+ html[data-landing-scene="cosmos"] body.theme-landing #landing-view h1.study-title .study-title-sub{font-size:12px!important;letter-spacing:.16em!important;margin-top:24px!important}
+ html[data-landing-scene="cosmos"] body.theme-landing #landing-view .gateway-hero-copy{padding:0!important}
+ html[data-landing-scene="cosmos"] body.theme-landing #landing-view .gateway-hero-copy>div:last-child{left:0;right:auto!important;bottom:auto!important;position:static!important;margin-top:28px!important;padding:0!important;align-items:flex-start!important}
+ html[data-landing-scene="cosmos"] body.theme-landing #landing-view .gateway-wordmark{margin-bottom:28px!important}
+ html[data-landing-scene="cosmos"] body.theme-landing #landing-view .study-entry-readout{margin-top:30px!important}
+ html[data-landing-scene="cosmos"] body.theme-landing #landing-view .study-jupiter-layer{width:86vw;right:-19vw;top:1%;height:89%}
+ html[data-landing-scene="cosmos"] body.theme-landing #landing-view .gateway-study-art canvas{opacity:.13}
+ html[data-landing-scene="cosmos"] body.theme-landing #landing-view .study-noise-layer{opacity:.38}
+ html[data-landing-scene="cosmos"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn .login-trigger-copy>div:first-child span{color:#cf6868!important}
+ html[data-landing-scene="cosmos"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn:is(:hover,:focus-visible) .login-trigger-copy>div:first-child span{color:white!important}
+ @media(max-width:767px){
+  html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view{padding:22px!important;min-height:560px!important}
+  html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view>.landing-edge-line:has(~ .gateway-hero-copy){padding-bottom:12px!important}
+  html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view>.landing-edge-line:not(:has(~ .landing-edge-line)){padding-top:12px!important;text-align:left!important;align-items:flex-start!important;gap:7px!important}
+  html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view>.landing-edge-line:not(:has(~ .landing-edge-line))>span{font-size:9px!important;line-height:14px!important}
+  html[data-landing-scene="image"] body.theme-landing #landing-view{background:linear-gradient(0deg,#060707f5 0%,#060707b0 36%,#06070745 90%),var(--cover-bg-image) 60% 38%/cover no-repeat!important}
+  html[data-landing-scene="image"] body.theme-landing #landing-view .gateway-hero-copy{margin:auto 0 32px!important;padding:0!important}
+  html[data-landing-scene="image"] body.theme-landing #landing-view #cover-logo-slot{width:32px!important;height:34px!important;margin-right:4px!important}
+  html[data-landing-scene="image"] body.theme-landing #landing-view .floating-kanji{font-size:clamp(32px,6.5vw,54px)!important}
+  html[data-landing-scene="image"] body.theme-landing #landing-view .landing-brand-row{gap:10px!important}
+  {margin:auto 0!important;padding:0!important;min-height:70svh!important;justify-content:flex-end!important}
+  {left:58%!important;top:24%!important;width:44px!important;height:44px!important}
+  {margin-bottom:20px!important}
+  {width:100%!important}
+  {font-size:clamp(36px,7vw,56px)!important}
+  {margin-top:22px!important}
+  {margin-top:24px!important}
+  html[data-landing-scene="cosmos"] body.theme-landing #landing-view .gateway-hero-copy{padding-top:24svh!important}
+  html[data-landing-scene="cosmos"] body.theme-landing #landing-view h1.study-title{font-size:clamp(48px,11.3vw,88px)!important;letter-spacing:-.065em!important}
+  html[data-landing-scene="cosmos"] body.theme-landing #landing-view h1.study-title .study-title-sub{font-size:10px!important;line-height:16px!important;margin-top:20px!important;letter-spacing:.12em!important}
+  html[data-landing-scene="cosmos"] body.theme-landing #landing-view .study-jupiter-layer{width:110%;right:-12%;top:-1%;height:49%}
+  html[data-landing-scene="cosmos"] body.theme-landing #landing-view .gateway-wordmark{margin-bottom:22px!important}
+  html[data-landing-scene="cosmos"] body.theme-landing #landing-view .study-entry-readout{margin-top:24px!important}
+  html[data-landing-scene="cosmos"] body.theme-landing #landing-view .gateway-hero-copy>div:last-child{margin-top:22px!important}
+ }
+ @media(max-height:650px) and (min-width:768px){
+  html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view{min-height:460px!important;padding-block:18px!important}
+  {min-height:340px!important}
+  html[data-landing-scene="cosmos"] body.theme-landing #landing-view h1.study-title{font-size:clamp(64px,8vw,110px)!important}
+  html[data-landing-scene="cosmos"] body.theme-landing #landing-view .gateway-wordmark{margin-bottom:18px!important}
+ }
+ @media(prefers-reduced-motion:reduce){html[data-landing-scene]:not([data-landing-scene="sphere"]) body.theme-landing #landing-view *{animation-duration:.01ms!important;transition:none!important}}
+}
+
+
+
+
+/* Distinct concepts, not three placements of the same editorial layout. */
+.gateway-original-art{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden;color:#e4e5df}
+.gateway-original-art[data-scene="cosmos"]{display:none}
+.architecture-threshold{position:absolute;inset:0;width:100%;height:100%;stroke:currentColor;stroke-width:.7;opacity:.17}
+.architecture-threshold g{transition:transform .7s cubic-bezier(.2,.7,.2,1),opacity .7s}
+.architecture-crest-frame{position:absolute;left:var(--object-x);top:var(--object-y);width:300px;height:260px;translate:-50% -50%;stroke:currentColor;stroke-width:.7;opacity:.33}
+#landing-view:has(#open-login-btn:hover) .threshold-left{transform:translateX(-10px)}
+#landing-view:has(#open-login-btn:hover) .threshold-right{transform:translateX(10px)}
+.observation-reticle{position:absolute;left:var(--object-x);top:var(--object-y);width:var(--reticle-size);height:var(--reticle-size);translate:-50% -50%;overflow:visible}
+.observation-hairline{stroke:#e5e6df;stroke-width:.5;opacity:.25}
+.observation-ticks{stroke:#c8cdc7;stroke-width:.8;opacity:.45}
+.observation-sectors{stroke:#d7dad5;stroke-width:2;opacity:.55}
+.observation-needle{fill:#bb4145}
+.observation-rotor{animation:none;transform-origin:0 0}
+.observation-tracking{stroke:#c64d50;stroke-width:1;translate:var(--tracking-x,0px) var(--tracking-y,0px);transition:translate .35s ease}
+@keyframes aved-observe-rotation{to{transform:rotate(360deg)}}
+body.effects-off .observation-rotor{animation:none}
+@media(prefers-reduced-motion:reduce){.observation-rotor{animation:none}.architecture-threshold g,.observation-tracking{transition:none}}
+@layer aved-retro-override{
+ /* Architectural threshold: symmetrical seal, large crest, physical entry plate. */
+ html[data-landing-scene="image"] body.theme-landing #landing-view{background:linear-gradient(0deg,#050606b8,#050606b8 48%,#050606a0),var(--cover-bg-image) 50% 44%/cover no-repeat!important}
+ html[data-landing-scene="image"] body.theme-landing #landing-view .gateway-hero-copy{position:relative!important;height:calc(100svh - 175px)!important;min-height:400px!important;padding:0!important;margin:auto 0!important;align-items:center!important}
+ html[data-landing-scene="image"] body.theme-landing #landing-view .gateway-wordmark{position:absolute!important;top:calc(42% - 156px)!important;left:0;right:0;text-align:center!important;margin:0!important}
+ html[data-landing-scene="image"] body.theme-landing #landing-view .landing-brand-row{position:absolute!important;top:42%!important;left:0;right:0;width:100%!important;transform:translateY(-50%)!important;justify-content:center!important;gap:clamp(32px,5vw,90px)!important}
+ html[data-landing-scene="image"] body.theme-landing #landing-view #cover-logo-slot{order:0!important;width:240px!important;height:240px!important;margin:0!important}
+ html[data-landing-scene="image"] body.theme-landing #landing-view .floating-kanji{font-size:clamp(52px,5.6vw,84px)!important;letter-spacing:.08em!important}
+ html[data-landing-scene="image"] body.theme-landing #landing-view .gateway-tall-glyph{gap:.18em!important}
+ html[data-landing-scene="image"] body.theme-landing #landing-view .landing-motto{position:absolute!important;top:calc(42% + 145px)!important;left:0;right:0;margin:0!important;text-align:center!important}
+ html[data-landing-scene="image"] body.theme-landing #landing-view .landing-motto p{text-align:center!important}
+ html[data-landing-scene="image"] body.theme-landing #landing-view .gateway-hero-copy>div:last-child{position:absolute!important;top:calc(42% + 240px)!important;left:0;right:0;align-items:center!important;margin:0!important;padding:0!important}
+ html[data-landing-scene="image"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn{width:266px!important;height:50px!important;min-height:50px!important;max-height:50px!important;background:#e5e5de!important;border:0!important;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);padding:5px!important;box-shadow:none!important}
+ html[data-landing-scene="image"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn .login-trigger-content{gap:14px!important;justify-content:flex-start!important}
+ html[data-landing-scene="image"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn .login-trigger-badge{align-self:stretch!important;display:flex!important;padding:10px!important;background:#912c31!important;color:#fff!important;font-size:10px!important}
+ html[data-landing-scene="image"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn .login-trigger-copy>div:first-child,html[data-landing-scene="image"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn .login-trigger-copy>div:first-child span{color:#171a18!important;letter-spacing:.08em!important}
+ html[data-landing-scene="image"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn .login-trigger-copy>div:last-child{color:#5a5b56!important}
+ html[data-landing-scene="image"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn:is(:hover,:focus-visible){background:#9e3034!important}
+ html[data-landing-scene="image"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn:is(:hover,:focus-visible) .login-trigger-copy :is(div,span){color:white!important}
+ /* Orbital observation: vertical Chinese name frames the object, action is circular. */
+ {background:radial-gradient(ellipse at 50% 43%,#121414,transparent 48%),#050606!important}
+ {position:relative!important;height:calc(100svh - 170px)!important;min-height:400px!important;margin:auto 0!important;padding:0!important;align-items:center!important;justify-content:flex-start!important}
+ {position:absolute!important;top:0!important;left:0;right:0;margin:0!important;text-align:center!important}
+ {padding:4px 10px!important;background:#050606!important}
+ {position:static!important;width:100%!important;display:block!important;margin:0!important;padding:0!important}
+ {position:absolute!important;top:38%!important;transform:translateY(-50%)!important;font-size:clamp(44px,4.2vw,64px)!important;line-height:1.1!important}
+ {left:15%!important}
+ {right:15%!important}
+ {flex-direction:column!important;gap:.15em!important}
+ {left:50%!important;top:38%!important;width:108px!important;height:108px!important;translate:-50% -50%}
+ {opacity:.9!important}
+ {position:absolute!important;bottom:65px!important;left:0;right:0;text-align:center!important;margin:0!important;padding:0!important}
+ {text-align:center!important}
+ {position:absolute!important;bottom:0!important;left:0;right:0;align-items:center!important;margin:0!important;padding:0!important}
+ {width:260px!important;height:50px!important;min-height:50px!important;max-height:50px!important;border-radius:999px!important;background:#090a0ad9!important;border-color:#acafac66!important;padding:4px 17px 4px 5px!important}
+ {gap:15px!important}
+ {width:39px!important;height:39px!important;border:1px solid #aaaaaa7a!important;border-radius:50%!important;padding:0!important;font-size:8px!important;letter-spacing:0!important}
+ {background:#191b1a!important;border-color:#e7e7e1!important}
+ {background:#e4e4df!important;color:#050606!important}
+ /* Astral scene: a quiet, open text action instead of a hardware plate. */
+ html[data-landing-scene="cosmos"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn{width:235px!important;border:0!important;border-bottom:1px solid #a7a7a050!important;border-radius:0!important;background:transparent!important;padding:0 0 9px!important;overflow:visible!important}
+ html[data-landing-scene="cosmos"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn .login-trigger-content{gap:18px!important}
+ html[data-landing-scene="cosmos"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn .login-trigger-badge{color:#a84a4e!important;letter-spacing:.08em!important;font-size:9px!important}
+ html[data-landing-scene="cosmos"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn .login-trigger-copy>div:first-child span{color:#deded7!important}
+ html[data-landing-scene="cosmos"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn:is(:hover,:focus-visible){background:transparent!important;border-color:#c75b5e!important}
+ html[data-landing-scene="cosmos"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn:is(:hover,:focus-visible) .login-trigger-copy>div:first-child span:last-child{transform:translateX(5px)!important;color:#c75b5e!important}
+ @media(max-width:767px){
+  html[data-landing-scene="image"] body.theme-landing #landing-view{background:linear-gradient(0deg,#050606de,#050606b0 55%,#050606a0),var(--cover-bg-image) 50% 44%/cover no-repeat!important}
+  html[data-landing-scene="image"] body.theme-landing #landing-view .gateway-hero-copy{height:calc(100svh - 190px)!important;min-height:430px!important;margin:auto 0!important;padding:0!important}
+  html[data-landing-scene="image"] body.theme-landing #landing-view .gateway-wordmark{top:calc(40% - 150px)!important}
+  html[data-landing-scene="image"] body.theme-landing #landing-view .landing-brand-row{top:40%!important;gap:18px!important}
+  html[data-landing-scene="image"] body.theme-landing #landing-view #cover-logo-slot{width:190px!important;height:190px!important}
+  html[data-landing-scene="image"] body.theme-landing #landing-view .floating-kanji{font-size:clamp(24px,5.2vw,36px)!important}
+  html[data-landing-scene="image"] body.theme-landing #landing-view .gateway-tall-glyph{flex-direction:column!important;gap:.45em!important}
+  html[data-landing-scene="image"] body.theme-landing #landing-view .landing-motto{top:calc(40% + 140px)!important}
+  html[data-landing-scene="image"] body.theme-landing #landing-view .gateway-hero-copy>div:last-child{top:calc(40% + 240px)!important}
+  {height:calc(100svh - 190px)!important;min-height:430px!important;margin:auto 0!important;justify-content:flex-start!important}
+  {font-size:30px!important;top:34%!important}
+  {left:0!important}
+  {right:0!important}
+  {left:50%!important;top:34%!important;width:clamp(82px,16vw,110px)!important;height:clamp(82px,16vw,110px)!important}
+  {bottom:92px!important}
+  {bottom:14px!important}
+  .architecture-crest-frame{width:240px;height:230px}
+  .architecture-threshold{opacity:.14}
+ }
+ @media(max-height:650px) and (min-width:768px){
+  html[data-landing-scene="image"] body.theme-landing #landing-view .gateway-hero-copy{min-height:340px!important}
+  html[data-landing-scene="image"] body.theme-landing #landing-view #cover-logo-slot{width:138px!important;height:138px!important}
+  html[data-landing-scene="image"] body.theme-landing #landing-view .gateway-wordmark{top:calc(35% - 100px)!important}
+  html[data-landing-scene="image"] body.theme-landing #landing-view .landing-brand-row{top:35%!important}
+  html[data-landing-scene="image"] body.theme-landing #landing-view .landing-motto{top:calc(35% + 100px)!important}
+  html[data-landing-scene="image"] body.theme-landing #landing-view .gateway-hero-copy>div:last-child{top:calc(35% + 183px)!important}
+  {top:29%!important}
+ }
+}
+@layer aved-retro-override{
+ html[data-landing-scene="image"] body.theme-landing #landing-view .landing-motto{width:100%!important;max-width:none!important}
+}
+
+/* Sphere: restore the original centered identity; retain only the slow orbital line. */
+@layer aved-retro-override{
+ html[data-landing-scene="sphere"] body.theme-landing #landing-view .gateway-hero-copy{position:static!important}
+ html[data-landing-scene="sphere"] body.theme-landing #landing-view .gateway-wordmark{position:absolute!important;left:50%!important;top:var(--gateway-sphere-wordmark-y,72px)!important;right:auto!important;width:max-content!important;max-width:calc(100% - 40px)!important;margin:0!important;padding:0!important;translate:-50% 0;transform:none!important;filter:none!important;animation:none!important;text-align:center!important}
+ html[data-landing-scene="sphere"] body.theme-landing #landing-view .gateway-wordmark>div{padding:2px 6px!important;background:#050606!important}
+}
+.observation-hairline{opacity:.17;stroke-width:.5}
+.observation-sectors{opacity:.48;stroke-width:1.3}
+/* Shared personnel window: compact retro frame, quieter typography. */
+@layer aved-retro-override{
+ body.theme-landing #login-modal{padding:18px!important;background:#000b!important;backdrop-filter:blur(5px)!important}
+ body.theme-landing #login-modal>.personnel-login-window{box-sizing:border-box!important;width:min(416px,calc(100vw - 36px))!important;max-width:416px!important;height:auto!important;min-height:0!important;max-height:calc(100svh - 36px)!important;padding:3px!important;background:#1c1f20!important;border:2px solid!important;border-color:#c1c2b9 #383b38 #383b38 #c1c2b9!important;border-radius:0!important;box-shadow:inset 1px 1px #ededdf,inset -1px -1px #080909,1px 1px 0 1px #080909,0 22px 68px #000b!important;overflow:auto!important}
+ body.theme-landing #login-modal .personnel-login-heading{height:30px!important;min-height:30px!important;max-height:30px!important;padding:3px 5px 3px 10px!important;background:#94363d!important;border:0!important;color:#f0eee6!important;gap:10px!important}
+ body.theme-landing #login-modal .personnel-login-title,body.theme-landing #login-modal .personnel-login-title :is(div,span){font-family:'Courier New',monospace!important;font-size:10px!important;line-height:18px!important;font-weight:400!important;letter-spacing:.03em!important;color:#f0eee6!important;filter:none!important;text-shadow:none!important}
+ body.theme-landing #login-modal .personnel-login-title>span:first-child{width:5px!important;height:5px!important;background:#dddcd3!important;flex-shrink:0}
+ body.theme-landing #login-modal #close-login-btn{height:22px!important;min-height:22px!important;min-width:40px!important;padding:0 8px!important;background:#c9cbc2!important;color:#202320!important;border:1px solid!important;border-color:#f0f0df #555951 #555951 #f0f0df!important;border-radius:0!important;box-shadow:inset -1px -1px #a0a497!important;font:10px/18px 'Songti SC','SimSun',serif!important;letter-spacing:0!important;filter:none!important;text-shadow:none!important}
+ body.theme-landing #login-modal #close-login-btn:hover{background:#e2e4da!important}
+ body.theme-landing #login-modal #close-login-btn:active{border-color:#555951 #f0f0df #f0f0df #555951!important}
+ body.theme-landing #login-modal .personnel-login-subtitle{padding:12px 18px 11px!important;font:10px/16px 'AVED Archive Song','Songti SC','SimSun',serif!important;letter-spacing:.13em!important;color:#d9ddcf!important;border-bottom:1px solid #9da09524!important}
+ body.theme-landing #login-modal #panel-account-login{height:auto!important;min-height:0!important;max-height:none!important;padding:19px 18px 18px!important;margin:0!important;background:none!important}
+ body.theme-landing #login-modal #account-login-form{display:grid!important;gap:15px!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important}
+ body.theme-landing #login-modal #account-login-form>*{margin:0!important;min-height:0!important}
+ body.theme-landing #login-modal #account-login-form label[for]{font-family:'AVED UI Latin','AVED UI Chinese',sans-serif!important;font-size:10px!important;line-height:16px!important;font-weight:400!important;letter-spacing:.055em!important;color:#f5f7ef!important;margin:0 0 6px!important}
+ body.theme-landing #login-modal :is(#login-username,#login-password){height:40px!important;min-height:40px!important;max-height:40px!important;padding:8px 11px!important;font-family:'AVED UI Latin','AVED UI Chinese',sans-serif!important;font-size:14px!important;line-height:22px!important;font-style:normal!important;color:#e8e9e0!important;background:#090b0c!important;border:1px solid!important;border-color:#080909 #575c55 #575c55 #080909!important;box-shadow:inset 1px 1px 0 #0007!important;border-radius:0!important;letter-spacing:0!important}
+ body.theme-landing #login-modal :is(#login-username,#login-password)::placeholder{font-family:'AVED Archive Song','Songti SC','SimSun',serif!important;font-size:12px!important;font-style:italic!important;font-synthesis:style!important;letter-spacing:.04em!important;color:#c1c8b8!important;opacity:1!important}
+ body.theme-landing #login-modal :is(#login-username,#login-password):focus{outline:1px solid #a2aaa0!important;outline-offset:1px!important;border-color:#727a6f!important}
+ body.theme-landing #login-modal #account-login-form label:has(#remember-credentials-checkbox){display:flex!important;gap:6px!important;min-height:20px!important;width:max-content!important;font-family:'AVED Archive Song','Songti SC','SimSun',serif!important;font-size:11px!important;line-height:18px!important;letter-spacing:.02em!important;color:#e2e7d8!important}
+ body.theme-landing #login-modal #account-login-form label:has(#remember-credentials-checkbox)>span{font:11px/18px 'AVED Archive Song','Songti SC','SimSun',serif!important;color:#e2e7d8!important;letter-spacing:.02em!important}
+ body.theme-landing #login-modal #remember-credentials-checkbox{appearance:auto!important;width:11px!important;height:11px!important;min-width:11px!important;margin:0!important;accent-color:#a65358!important}
+ body.theme-landing #login-modal #account-login-form button[type=submit]{height:38px!important;min-height:38px!important;max-height:38px!important;padding:0 12px!important;background:#a13b44!important;color:#eee9de!important;border:1px solid!important;border-color:#bb6c6e #3b1014 #3b1014 #bb6c6e!important;box-shadow:inset -1px -1px #611d22!important;border-radius:0!important;font:11px/20px 'AVED Archive Song','Songti SC','SimSun',serif!important;letter-spacing:.08em!important;filter:none!important;text-shadow:none!important}
+ body.theme-landing #login-modal #account-login-form button[type=submit]:hover{background:#93363c!important}
+ body.theme-landing #login-modal #login-error{height:auto!important;min-height:0!important;max-height:80px!important;padding:0!important;margin:0!important;font:11px/17px 'AVED UI Chinese',sans-serif!important;letter-spacing:0!important;color:#e6a7a7!important}
+ body.theme-landing #login-modal #login-error:empty{display:none!important}
+ body.theme-landing #login-modal :is(button,input):focus-visible{outline:1px solid #eee9de!important;outline-offset:2px!important}
+ @media(max-width:420px){body.theme-landing #login-modal .personnel-login-title,body.theme-landing #login-modal .personnel-login-title :is(div,span){font-size:9px!important;letter-spacing:0!important}body.theme-landing #login-modal #panel-account-login{padding:17px 14px 15px!important}body.theme-landing #login-modal .personnel-login-subtitle{padding-inline:14px!important}}
+}
+@layer aved-retro-override{body.theme-landing:has(#login-modal:not(.hidden))::after{display:none!important}}
+@layer aved-retro-override{body.theme-landing #login-modal #account-login-form label[for]{font-size:11px!important}body.theme-landing #login-modal #account-login-form label[for]>span{font:inherit!important;color:inherit!important;opacity:1!important;animation:none!important}}
+
+/* Same approved entry plate for the building and cosmos scenes. */
+@layer aved-retro-override{
+html[data-landing-scene="cosmos"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn{width:266px!important;height:50px!important;min-height:50px!important;max-height:50px!important;background:#e5e5de!important;border:0!important;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);padding:5px!important;box-shadow:none!important}
+html[data-landing-scene="cosmos"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn .login-trigger-content{gap:14px!important;justify-content:flex-start!important}
+html[data-landing-scene="cosmos"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn .login-trigger-badge{align-self:stretch!important;display:flex!important;padding:10px!important;background:#912c31!important;color:#fff!important;font-size:10px!important}
+html[data-landing-scene="cosmos"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn .login-trigger-copy>div:first-child,html[data-landing-scene="cosmos"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn .login-trigger-copy>div:first-child span{color:#171a18!important;letter-spacing:.08em!important}
+html[data-landing-scene="cosmos"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn .login-trigger-copy>div:last-child{color:#5a5b56!important}
+html[data-landing-scene="cosmos"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn:is(:hover,:focus-visible){background:#9e3034!important}
+html[data-landing-scene="cosmos"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn:is(:hover,:focus-visible) .login-trigger-copy :is(div,span){color:white!important}
+html[data-landing-scene="cosmos"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn:is(:hover,:focus-visible) .login-trigger-copy>div:first-child span:last-child{color:#fff!important}
+}
+@layer aved-retro-override{
+ html[data-landing-scene="image"] body.theme-landing #landing-view .tech-line-left,html[data-landing-scene="image"] body.theme-landing #landing-view .tech-line-right{display:block!important;flex:1 1 0!important;min-width:8px!important;height:1px!important;background:linear-gradient(90deg,transparent,#e5e6dfb3)!important}
+ html[data-landing-scene="image"] body.theme-landing #landing-view .tech-line-right{background:linear-gradient(90deg,#e5e6dfb3,transparent)!important}
+ html[data-landing-scene="image"] body.theme-landing #landing-view .gateway-tall-glyph{flex-direction:row!important;gap:.12em!important}
+ html[data-landing-scene="image"] body.theme-landing #landing-view .floating-kanji{font-family:'Songti SC','SimSun',serif!important;font-weight:900!important}
+ body.theme-landing #login-modal #account-login-form label[for]{font-weight:600!important}
+ body.theme-landing #login-modal .personnel-login-title,body.theme-landing #login-modal .personnel-login-title :is(div,span),body.theme-landing #login-modal #account-login-form button[type=submit]{color:#fff!important}
+ @media(max-width:420px){html[data-landing-scene="image"] body.theme-landing #landing-view .landing-brand-row{gap:8px!important}html[data-landing-scene="image"] body.theme-landing #landing-view .floating-kanji{font-size:24px!important}}
+}
