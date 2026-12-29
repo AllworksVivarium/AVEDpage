@@ -42,8 +42,8 @@ test('hidden achievements, lazy finance, hourly idempotency and shared race sett
  const achievementsBefore=(await p('/api/profile')).data.achievements;
  for(const call of [p,a]){
   assert.equal((await call('/api/admin/posts')).status,404);
-  assert.equal((await call('/api/admin/achievements')).status,404);
-  assert.equal((await call('/api/admin/achievements','PUT',{code:'test-hour',title:'旧编辑器',description:'',metric:'hourly_count',threshold:1,enabled:true})).status,404);
+  assert.equal((await call('/api/admin/achievements')).status,call===a?200:403);
+  assert.equal((await call('/api/admin/achievements','PUT',{code:'test-hour',title:'旧编辑器',description:'',metric:'hourly_count',threshold:1,enabled:true})).status,call===a?400:403);
  }
  for(const path of ['/api/games/scratch','/api/games/slot'])assert.equal((await p(path,'POST',{})).status,404);
  assert.equal((await p('/api/me')).data.balance,beforeRetired,'retired game endpoints cannot debit or award funds');

@@ -467,3 +467,302 @@
  #view-profile.personal-hud .hud-radar-overflow span {white-space:nowrap}
  #view-profile.personal-hud .hud-radar-over-limit {color:var(--inner-accent,currentColor)}
 }
+
+@layer aved-personal {
+ #view-profile.personal-hud .hud-instruments {align-items:start}
+ #view-profile.personal-hud .hud-instruments .hud-today {height:145px!important;min-height:0;overflow:hidden;padding:8px 10px!important}
+ #view-profile.personal-hud .hud-today header {display:flex;justify-content:space-between;align-items:center;padding:0 0 5px;border-bottom:1px solid var(--inner-border-soft);gap:6px}
+ #view-profile.personal-hud .hud-today header>span {font-size:10px!important;letter-spacing:.1em!important}
+ #view-profile.personal-hud .hud-today header small,#view-profile.personal-hud .hud-today time {font-size:8px!important;letter-spacing:0!important;font-variant-numeric:tabular-nums}
+ #view-profile.personal-hud .hud-today header small {margin-left:4px;opacity:.6}
+ #view-profile.personal-hud .hud-today-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:7px 0 8px}
+ #view-profile.personal-hud .hud-today-stats>div {min-width:0}
+ #view-profile.personal-hud .hud-today-stats span {display:block;font-size:8px!important;color:var(--inner-text-muted)}
+ #view-profile.personal-hud .hud-today-stats strong {display:block;font-size:11px!important;line-height:1.3!important;font-weight:400!important;font-variant-numeric:tabular-nums;margin-top:2px;white-space:nowrap}
+ #view-profile.personal-hud .hud-today-chart {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;border-top:1px solid var(--inner-border-soft);padding-top:7px}
+ #view-profile.personal-hud .hud-flow-column {min-width:0;text-align:center}
+ #view-profile.personal-hud .hud-flow-column>span {display:block;font-size:7px!important;line-height:1!important;margin-top:5px;opacity:.55}
+ #view-profile.personal-hud .hud-flow-dots {display:grid;grid-template-columns:repeat(2,3px);grid-template-rows:repeat(6,3px);gap:3px 4px;justify-content:center}
+ #view-profile.personal-hud .hud-flow-dot {display:block;width:3px;height:3px;border-radius:50%!important;background:var(--inner-text-main)!important;opacity:.1}
+ #view-profile.personal-hud .hud-flow-dot[data-lit=true] {opacity:.9;box-shadow:0 0 4px color-mix(in srgb,var(--inner-text-main) 25%,transparent)}
+ #view-profile.personal-hud .hud-flow-dot[data-lit=true][data-kind=expense] {background:#a94950!important;box-shadow:none}
+ #view-profile.personal-hud .hud-flow-column:hover .hud-flow-dot[data-lit=true] {opacity:1;filter:brightness(1.3)}
+}
+
+/* User-supplied personal dashboard refinement. */
+@layer aved-personal {
+ /* 1. 内网 ID 与账户余额：两栏式并排 */
+ #view-profile.personal-hud .hud-account-layout {
+  height: auto!important;
+  align-items: stretch;
+ }
+ #view-profile.personal-hud .hud-account-layout .hud-register {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr))!important;
+  grid-template-rows: minmax(0, 1fr)!important;
+  gap: 8px;
+  min-height: 0;
+ }
+ #view-profile.personal-hud .hud-account-layout .hud-data-row {
+  position: relative;
+  display: grid!important;
+  grid-template-columns: minmax(0, 1fr) auto!important;
+  grid-template-rows: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 6px 6px!important;
+  min-height: 76px;
+  padding: 8px 10px!important;
+  overflow: hidden;
+ }
+ #view-profile.personal-hud .hud-account-layout .hud-data-row > span:first-child {
+  grid-column: 1;
+  grid-row: 1;
+  border-right: 0!important;
+  padding-right: 0!important;
+  font-size: 11px!important;
+  line-height: 1.2!important;
+ }
+ #view-profile.personal-hud .hud-account-layout .hud-data-row > span:first-child > small {
+  display: block;
+  margin-top: 2px;
+  font-size: 6px!important;
+  letter-spacing: .05em!important;
+  opacity: .6;
+ }
+ #view-profile.personal-hud .hud-account-layout .hud-data-row > strong {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  align-self: end;
+  font-size: 15px!important;
+  line-height: 1.25!important;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+ }
+ #view-profile.personal-hud .hud-account-layout .hud-row-edit,
+ #view-profile.personal-hud .hud-account-layout .hud-balance-row > button {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  justify-self: end;
+ }
+ #view-profile.personal-hud .hud-account-layout .hud-balance-row:has(.hud-intrusion:not([hidden])) {
+  padding-bottom: 20px!important;
+ }
+ #view-profile.personal-hud .hud-account-layout .hud-balance-row .hud-intrusion {
+  left: 10px;
+  right: 10px;
+  bottom: 4px;
+ }
+ @container (max-width: 259px) {
+  #view-profile.personal-hud .hud-account-layout .hud-register {
+   grid-template-columns: 1fr!important;
+  }
+ }
+
+ /* 2. 六维雷达图升级（无持续扫描光束，保持 145px 等高） */
+ #view-profile.personal-hud .hud-radar {
+  display: flex;
+  flex-direction: column;
+ }
+ #view-profile.personal-hud .hud-radar > header {
+  flex: none;
+  padding: 6px 8px;
+ }
+ #view-profile.personal-hud .hud-radar > svg {
+  width: 112px;
+  height: 112px;
+  margin: auto;
+  opacity: 1;
+  overflow: visible;
+ }
+ #view-profile.personal-hud .hud-radar-grid-outer {
+  stroke-width: .8;
+  opacity: .56;
+ }
+ #view-profile.personal-hud .hud-radar-grid-inner {
+  stroke-width: .55;
+  stroke-dasharray: 2 2;
+  opacity: .32;
+ }
+ #view-profile.personal-hud .hud-radar-axes {
+  stroke-width: .55;
+  opacity: .26;
+ }
+ #view-profile.personal-hud .hud-radar-ticks {
+  stroke-width: .9;
+  opacity: .72;
+ }
+ #view-profile.personal-hud .hud-radar-crosshair {
+  stroke-width: .6;
+  opacity: .48;
+ }
+ #view-profile.personal-hud .hud-radar-center {
+  opacity: .85;
+ }
+ #view-profile.personal-hud .hud-radar-values {
+  fill: color-mix(in srgb, var(--inner-crimson) 22%, transparent);
+  stroke: var(--inner-crimson);
+  stroke-width: 1.35;
+  stroke-linejoin: miter;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--inner-crimson) 38%, transparent));
+ }
+ #view-profile.personal-hud .hud-radar-point {
+  fill: var(--inner-text-main);
+  stroke: var(--inner-card-bg);
+  stroke-width: .7;
+ }
+ #view-profile.personal-hud .hud-radar-node.is-over .hud-radar-point {
+  fill: var(--inner-crimson);
+ }
+ #view-profile.personal-hud .hud-radar-over-limit {
+  color: var(--inner-crimson);
+ }
+ #view-profile.personal-hud .hud-radar-over-pulse {
+  color: var(--inner-crimson);
+  opacity: .48;
+  transform-box: fill-box;
+  transform-origin: center;
+ }
+ body:not(.effects-off) #view-profile.personal-hud:not(.hidden) .hud-radar-over-pulse {
+  animation: hud-over-pulse 2.6s ease-in-out infinite;
+ }
+ #view-profile.personal-hud .hud-radar-label {
+  font-size: 9.5px!important;
+  opacity: .84;
+ }
+ #view-profile.personal-hud .hud-radar-label.is-over {
+  fill: var(--inner-crimson);
+  font-weight: 700;
+  opacity: 1;
+ }
+
+ /* 3. TODAY 五日点阵流水图空间（严格 145px 等高、方形微型 LED、当日列高亮） */
+ #view-profile.personal-hud .hud-instruments .hud-today {
+  height: 145px!important;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 7px 10px 8px!important;
+ }
+ #view-profile.personal-hud .hud-today-stats {
+  margin: 5px 0 6px;
+  gap: 0;
+ }
+ #view-profile.personal-hud .hud-today-stats > div {
+  padding-inline: 5px;
+ }
+ #view-profile.personal-hud .hud-today-stats > div:first-child {
+  padding-left: 0;
+ }
+ #view-profile.personal-hud .hud-today-stats > div:last-child {
+  padding-right: 0;
+ }
+ #view-profile.personal-hud .hud-today-stats > div + div {
+  border-left: 1px solid color-mix(in srgb, var(--inner-border-soft) 75%, transparent);
+ }
+ #view-profile.personal-hud .hud-today-stats strong[data-sign="neg"] {
+  color: var(--inner-crimson);
+ }
+ #view-profile.personal-hud .hud-today-chart {
+  padding-top: 6px;
+  gap: 6px;
+ }
+ #view-profile.personal-hud .hud-flow-column {
+  position: relative;
+  padding: 2px 1px 0;
+  transition: background-color .16s ease;
+ }
+ #view-profile.personal-hud .hud-flow-column[data-today-col="true"] {
+  background: color-mix(in srgb, var(--inner-text-main) 6%, transparent);
+ }
+ #view-profile.personal-hud .hud-flow-column[data-today-col="true"] > span {
+  opacity: 1;
+  color: var(--inner-crimson);
+  font-weight: 700!important;
+ }
+ #view-profile.personal-hud .hud-flow-dot {
+  border-radius: 0!important;
+  background: var(--inner-text-main)!important;
+  opacity: .12;
+  transition: opacity .16s ease, transform .16s ease;
+ }
+ #view-profile.personal-hud .hud-flow-dot[data-lit="true"] {
+  opacity: .92;
+  box-shadow: 0 0 4px color-mix(in srgb, var(--inner-text-main) 32%, transparent);
+ }
+ #view-profile.personal-hud .hud-flow-dot[data-lit="true"][data-kind="expense"] {
+  background: var(--inner-crimson, #a94950)!important;
+  box-shadow: 0 0 4px color-mix(in srgb, var(--inner-crimson, #a94950) 40%, transparent);
+ }
+ @media (hover: hover) {
+  #view-profile.personal-hud .hud-flow-column:hover {
+   background: color-mix(in srgb, var(--inner-text-main) 8%, transparent);
+  }
+  #view-profile.personal-hud .hud-flow-column:hover .hud-flow-dot[data-lit="true"] {
+   opacity: 1;
+   transform: scale(1.15);
+  }
+ }
+
+ /* 动效与关闭特效兼容 */
+ @keyframes hud-over-pulse {
+  0%, 100% { opacity: .55; transform: scale(1); }
+  50% { opacity: .15; transform: scale(1.22); }
+ }
+ body.effects-off #view-profile.personal-hud .hud-radar-over-pulse {
+  display: none!important;
+ }
+ body.effects-off #view-profile.personal-hud .hud-radar-values {
+  filter: none!important;
+ }
+ @media (prefers-reduced-motion: reduce) {
+  #view-profile.personal-hud .hud-radar-over-pulse {
+   animation: none!important;
+  }
+ }
+}
+
+@layer aved-personal {
+ /* Account fields retain their full available width. */
+ #view-profile.personal-hud .hud-account-layout .hud-register {grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important;gap:0}
+ #view-profile.personal-hud .hud-account-layout .hud-data-row {grid-template-columns:minmax(68px,auto) minmax(0,1fr) 26px!important;grid-template-rows:auto;align-items:center;min-height:48px;padding:8px 10px!important;gap:8px!important}
+ #view-profile.personal-hud .hud-account-layout .hud-data-row>span:first-child {grid-column:1;grid-row:1;align-self:center}
+ #view-profile.personal-hud .hud-account-layout .hud-data-row>strong {grid-column:2;grid-row:1;align-self:center;font-size:13px!important;white-space:normal;overflow-wrap:anywhere;min-width:0}
+ #view-profile.personal-hud .hud-account-layout .hud-row-edit,#view-profile.personal-hud .hud-account-layout .hud-balance-row>button {grid-column:3;grid-row:1;align-self:center}
+ #view-profile.personal-hud .hud-today {--hud-flow-accent:var(--inner-accent,var(--inner-crimson));--hud-flow-highlight:color-mix(in srgb,var(--hud-flow-accent) 60%,var(--inner-text-main) 40%)}
+ #view-profile.personal-hud .hud-today header {border-bottom-color:var(--hud-flow-highlight)!important}
+ #view-profile.personal-hud .hud-today #hud-today-title {color:var(--hud-flow-highlight)}
+ #view-profile.personal-hud .hud-flow-column[data-today-col=true] {background:color-mix(in srgb,var(--hud-flow-accent) 18%,transparent)}
+ #view-profile.personal-hud .hud-flow-column[data-today-col=true]>span,#view-profile.personal-hud .hud-today-stats strong[data-sign=neg] {color:var(--hud-flow-highlight)!important}
+ #view-profile.personal-hud .hud-flow-dot[data-lit=true][data-kind=expense] {background:var(--hud-flow-highlight)!important;box-shadow:0 0 4px color-mix(in srgb,var(--hud-flow-accent) 35%,transparent)}
+ #view-profile.personal-hud .hud-avatar .hud-avatar-noise {position:absolute;inset:8px;display:block;width:calc(100% - 16px)!important;height:calc(100% - 16px)!important;pointer-events:none;z-index:4;opacity:1;mix-blend-mode:screen}
+ body.effects-off #view-profile.personal-hud .hud-avatar-noise {display:none!important}
+}
+
+@layer aved-personal { #view-profile.personal-hud .hud-account-layout .hud-channel{height:100px;align-self:start} }
+
+@layer aved-personal {
+ #view-profile.personal-hud .hud-account-layout .hud-register {gap:10px;align-items:stretch}
+ #view-profile.personal-hud .hud-account-layout .hud-data-row {border:1px solid var(--inner-border-soft)!important;box-shadow:inset 1px 1px 0 color-mix(in srgb,var(--inner-text-main) 9%,transparent),inset -1px -1px 0 #0005,0 2px 4px #0003!important;transition:background-color .15s ease!important}
+ #view-profile.personal-hud .hud-account-layout button.hud-data-row:hover {box-shadow:inset 1px 1px 0 color-mix(in srgb,var(--inner-text-main) 9%,transparent),inset -1px -1px 0 #0005,0 2px 4px #0003!important;border-color:var(--inner-border-soft)!important}
+ #view-profile.personal-hud button.hud-space-entry {display:flex;align-items:center;justify-content:space-between;width:100%;min-height:42px;padding:10px 12px!important;font-size:12px!important;background:var(--inner-card-bg)!important;letter-spacing:.04em!important}
+ #view-profile.personal-hud .hud-space-entry>span:last-child {font-size:13px!important;opacity:.6}
+ #view-profile.personal-hud .hud-space-entry:hover {background:var(--brand-red-soft)!important}
+ #view-profile.personal-hud .hud-bio header {border-bottom:1px solid var(--inner-border-soft);padding-bottom:7px}
+ #view-profile.personal-hud .hud-today header {letter-spacing:.12em!important}
+ @container(min-width:600px){
+  #view-profile.personal-hud .hud-account-layout .hud-register {grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:minmax(76px,auto)!important;gap:12px}
+  #view-profile.personal-hud .hud-account-layout .hud-data-row {min-height:76px;grid-template-columns:minmax(0,1fr) 26px!important;grid-template-rows:auto 1fr;gap:5px 8px!important}
+  #view-profile.personal-hud .hud-account-layout .hud-data-row>strong {grid-row:2;grid-column:1/-1;align-self:end}
+  #view-profile.personal-hud .hud-account-layout .hud-data-row>span:first-child {grid-column:1;grid-row:1}
+  #view-profile.personal-hud .hud-account-layout .hud-row-edit,#view-profile.personal-hud .hud-account-layout .hud-balance-row>button {grid-column:2;grid-row:1}
+  #view-profile.personal-hud .hud-account-layout .hud-channel {height:76px}
+ }
+}
+@layer aved-retro-override {
+ body.theme-inner #inner-app-view #view-profile.personal-hud .hud-account-layout .hud-data-row,
+ body.theme-inner #inner-app-view #view-profile.personal-hud .hud-account-layout .hud-data-row:hover {
+  border:1px solid var(--inner-border-soft)!important;
+  box-shadow:inset 1px 1px 0 color-mix(in srgb,var(--inner-text-main) 9%,transparent),inset -1px -1px 0 #0005,0 2px 4px #0003!important;
+ }
+}

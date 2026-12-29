@@ -72,6 +72,20 @@ function mountBackground(kind,pane){
  }
  const root=createRoot(art);root.render(<App/>);return()=>{root.unmount();art.remove();};
 }
+function mountBuildingNoise(){
+ if(!landing)return ()=>{};
+ const host=document.createElement('div');host.className='building-noise-layer';host.setAttribute('aria-hidden','true');landing.append(host);
+ function App(){
+  const read=()=>!document.body.classList.contains('theme-landing')||document.body.classList.contains('effects-off')||document.hidden||matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const [paused,setPaused]=useState(read);
+  useEffect(()=>{const media=matchMedia('(prefers-reduced-motion:reduce)'),sync=()=>setPaused(read()),observer=new MutationObserver(sync);observer.observe(document.body,{attributes:true,attributeFilter:['class']});media.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);return()=>{observer.disconnect();media.removeEventListener('change',sync);document.removeEventListener('visibilitychange',sync);};},[]);
+  return <Noise patternSize={250} patternScaleX={1} patternScaleY={1} patternRefreshInterval={2} patternAlpha={15} paused={paused}/>;
+ }
+ const root=createRoot(host);root.render(<App/>);return()=>{root.unmount();host.remove();};
+}
+let buildingNoiseCleanup=null;
+function syncBuildingNoise(){if(window.AVEDGateway?.selected==='image'){if(!buildingNoiseCleanup)buildingNoiseCleanup=mountBuildingNoise();}else if(buildingNoiseCleanup){buildingNoiseCleanup();buildingNoiseCleanup=null;}}
+document.addEventListener('aved-gateway-change',syncBuildingNoise);syncBuildingNoise();
 let cleanup=null;
 function syncGateway(){const selected=window.AVEDGateway?.selected;if(selected==='cosmos'){if(!cleanup)cleanup=mountCosmos();}else if(cleanup){cleanup();cleanup=null;}}
 document.addEventListener('aved-gateway-change',syncGateway);syncGateway();

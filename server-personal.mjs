@@ -4,6 +4,7 @@ import {installSocialAchievements} from './server-social-achievements.mjs';
 import {achievementCatalog} from './achievement-catalog.mjs';
 import {installFunAchievements} from './server-fun-achievements.mjs';
 import {installGameplayAchievements} from './server-game-achievements.mjs';
+import {personalActivity} from './server-personal-activity.mjs';
 
 export function installPersonal({db,send,requireEmployee,balanceFor,recordLedger,publicProfile,today,highlights}) {
  const personalMetrics=['zero_count','relief_count','peak','debt','donated','checkin_count','hourly_count','prize_max','loss_max'];
@@ -65,9 +66,10 @@ export function installPersonal({db,send,requireEmployee,balanceFor,recordLedger
  db.exec(`INSERT INTO personal_metrics(employee_id,balance) SELECT e.id,COALESCE(SUM(l.delta),0) FROM employees e LEFT JOIN balance_ledger l ON l.employee_id=e.id GROUP BY e.id ON CONFLICT(employee_id) DO UPDATE SET balance=excluded.balance;`);
  const balanceQuery=db.prepare('SELECT balance FROM personal_metrics WHERE employee_id=?');
  return {balance:id=>balanceQuery.get(id)?.balance||0,earned,async handle(req,res,url) {
-  const path=url.pathname;if(!['/api/profile','/api/player/history','/api/player/rewards','/api/player/rewards/hourly'].includes(path)||path==='/api/profile'&&req.method!=='GET')return false;
+  const path=url.pathname;if(!['/api/profile','/api/player/history','/api/player/rewards','/api/player/rewards/hourly','/api/player/activity-summary'].includes(path)||path==='/api/profile'&&req.method!=='GET')return false;
   const employee=requireEmployee(req,res);if(!employee)return true;
   try {
+   if(path==='/api/player/activity-summary'&&req.method==='GET'){send(res,200,personalActivity(db,employee.id));return true;}
    if(path==='/api/profile'&&req.method==='GET'){send(res,200,{profile:publicProfile(employee.id),achievements:earned(employee.id),gameRecords:highlights.records(employee.id),balance:balanceFor(employee.id)});return true;}
    if(path==='/api/player/history'&&req.method==='GET'){const before=Number(url.searchParams.get('before'))||Number.MAX_SAFE_INTEGER;const rows=db.prepare("SELECT id,game,cost,prize,COALESCE(json_extract(result_json,'$.penalty'),0) AS penalty,COALESCE(json_extract(result_json,'$.tax'),0) AS tax,created_at AS createdAt FROM game_tickets WHERE employee_id=? AND id<? ORDER BY id DESC LIMIT 21").all(employee.id,before);send(res,200,{items:rows.slice(0,20),next:rows.length>20?rows[19].id:null});return true;}
    if(path==='/api/player/rewards'&&req.method==='GET'){send(res,200,rewards(employee.id));return true;}

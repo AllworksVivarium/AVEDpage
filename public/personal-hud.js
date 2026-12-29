@@ -14,20 +14,20 @@ window.AVEDPersonalUI=function({api,esc,byId,getUser,getProfile,getAchievements,
   const radar=window.AVEDAttributeRadar.render(p.attributes);
   root.innerHTML=`<section class="personal-hub hud-shell">
    <div class="hud-topline"><span>PERSONNEL / DOSSIER</span><span><i class="hud-led"></i> INTERNAL ACCESS</span></div>
-   <div class="hud-top-grid"><button class="hud-frame hud-avatar" data-hud-open="hud-edit" aria-label="更换头像" aria-haspopup="dialog">${p.avatarUrl?`<img${p.avatarPreset?' class="hud-avatar-preset"':''} src="${esc(p.avatarUrl)}" alt="${esc(u.name)}的头像">`:`<span class="hud-avatar-empty" aria-hidden="true"><small class="avatar-noinfo">NOINFO</small></span>`}<span class="hud-crt-glass" aria-hidden="true"></span><span class="hud-crt-beam" aria-hidden="true"></span><span class="hud-edit-mark">${icon('edit')}</span></button>
+   <div class="hud-top-grid"><button class="hud-frame hud-avatar" data-hud-open="hud-edit" aria-label="更换头像" aria-haspopup="dialog">${p.avatarUrl?`<img${p.avatarPreset?' class="hud-avatar-preset"':''} src="${esc(p.avatarUrl)}" alt="${esc(u.name)}的头像">`:`<span class="hud-avatar-empty" aria-hidden="true"><small class="avatar-noinfo">NOINFO</small></span>`}<canvas class="hud-avatar-noise" width="250" height="250" aria-hidden="true"></canvas><span class="hud-crt-glass" aria-hidden="true"></span><span class="hud-crt-beam" aria-hidden="true"></span><span class="hud-edit-mark">${icon('edit')}</span></button>
    <div class="hud-controls"><button class="hud-frame hud-key" data-hud-open="hud-palette" aria-haspopup="dialog" aria-label="切换配色"><span class="hud-palette-chip"></span><span class="hud-key-label">配色<span aria-hidden="true">⌄</span></span><small class="hud-key-en" lang="en" aria-hidden="true">PALETTE</small></button><button class="hud-frame hud-key" data-hud-fx aria-pressed="false" aria-label="切换特效"><span data-hud-fx-icon>${icon('fx')}</span><span data-hud-fx-label>特效开启</span><small class="hud-key-en" lang="en" aria-hidden="true">EFFECTS</small><i class="hud-led"></i></button><button class="hud-frame hud-key" data-hud-sound aria-haspopup="dialog" aria-label="声音设置"><span data-hud-sound-icon>${icon('sound')}</span><span data-hud-sound-label>声音设置</span><small class="hud-key-en" lang="en" aria-hidden="true">SOUND</small><i class="hud-led"></i></button><button class="hud-frame hud-key" data-hud-open="hud-tools" aria-haspopup="dialog">${icon('tools')}<span>背景设置</span><small class="hud-key-en" lang="en" aria-hidden="true">BACKGROUND</small></button></div><section class="hud-top-terminal hud-frame" aria-hidden="true"><header><span lang="en">LOCAL CONSOLE</span><span class="hud-console-dots">...</span></header><div class="hud-terminal-lines" data-hud-console></div></section></div>
    <div class="hud-name-row"><div><h1 style="--hud-name-count:${Math.max(1,Math.min(6,Array.from(u.name||'').length))}" data-name-length="${Math.min(6,Array.from(u.name||'').length)}">${esc(u.name)}</h1><span class="hud-department">${esc([...new Set([/^公司直属(?:部|领导)?$/.test(u.department||'')?'':u.department,u.positionTitle].filter(Boolean))].join(' '))}</span><span class="hud-personnel-tag" lang="en" aria-hidden="${!u.containmentClassification}">${esc(u.containmentClassification||'PERSONNEL DOSSIER')}</span></div><div class="hud-clock" aria-label="内网时间"><time data-hud-clock></time><span>NET / <b data-hud-date></b></span></div></div>
-   <div class="personnel-own-actions"><button type="button" class="personnel-own-edit" data-own-space-edit>编辑个人空间</button></div>
    <div class="hud-boot-line" aria-hidden="true"><span class="hud-prompt">›</span><span lang="en" data-type-run="en" data-hud-typed data-hud-text="PERSONNEL LINK ESTABLISHED."></span><bdi lang="he" dir="rtl">תיק עובד / רשת פנימית</bdi></div>
    <div class="hud-register"><button class="hud-frame hud-data-row" data-hud-open="hud-edit" data-hud-alias aria-label="修改内网 ID" aria-haspopup="dialog"><span>内网 ID<small lang="en">INTRANET ID</small></span><strong>${esc(p.anonymousName||'')}</strong><span class="hud-row-edit">${icon('edit')}</span></button><div class="hud-frame hud-data-row hud-balance-row"><span>账户余额<small lang="en">BALANCE</small></span><strong id="hub-balance">${money(u.balance)}</strong><button type="button" data-hud-open="hud-account" aria-label="账户操作" aria-haspopup="dialog">⋯</button></div></div>
    <div class="hud-checkins"><button class="hud-frame" data-hud-daily disabled><span class="hud-check-icon">${icon('check')}</span><span>每日签到<small data-hud-daily-note></small></span><b data-hud-daily-label>…</b></button><button class="hud-frame" data-hud-hourly disabled><span class="hud-check-icon">${icon('clock')}</span><span>整点补给<small data-hud-hourly-note></small></span><b data-hud-hourly-label>…</b></button></div>
-   <div class="hud-instruments"><section class="hud-frame hud-radar"><header><span>六维</span><small>BASE / 100</small></header>${radar}</section><section class="hud-frame hud-signal"><header><span>信号视窗</span><small lang="he" dir="rtl">קשר / 01</small></header><canvas id="hud-particles" aria-hidden="true"></canvas><div class="hud-signal-footer" aria-hidden="true"><span>RX / TX ─ SYNC</span><span>AVED / SIGNAL</span></div></section></div>
+   <div class="hud-instruments"><section class="hud-frame hud-radar"><header><span>六维</span><small>BASE / 100</small></header>${radar}</section><section class="hud-frame hud-today" aria-labelledby="hud-today-title"><header><span id="hud-today-title">TODAY <small>今日</small></span><time data-today-date>—</time></header><div class="hud-today-stats">${[['income','收入'],['expense','支出'],['net','净变化']].map(([key,label])=>`<div><span>${label}</span><strong data-today-value="${key}">—</strong></div>`).join('')}</div><div class="hud-today-chart" data-today-chart aria-busy="true"></div></section></div>
    <div class="hud-telemetry">
     <button type="button" class="hud-frame hud-optics" data-hud-optics aria-pressed="false" aria-label="光电频谱：点击暂停或继续" title="点击暂停或继续，移动指针改变频谱"><span class="hud-micro-label"><span lang="en">OPTICAL / 01</span><b data-hud-optics-state>SCAN</b></span><span class="hud-optical-bars" aria-hidden="true">${[.25,.7,.45,.9,.55,.35,.8,.45,.65,.3,.5,.82,.38,.68,.48,.24].map(h=>`<i style="--bar:${h}"></i>`).join('')}</span></button>
     <button type="button" class="hud-frame hud-channel" data-hud-channel aria-label="通道示波：点击切换波形" title="点击切换波形，移动指针调整波幅"><span class="hud-micro-label"><span lang="en">CHANNEL / 02</span><b data-hud-channel-state>SIN</b></span><canvas data-hud-wave aria-hidden="true"></canvas></button>
     <button type="button" class="hud-frame hud-matrix" data-hud-matrix aria-label="点阵扫描：点击切换图案" title="点击切换图案，移动指针照亮点阵"><span class="hud-micro-label"><span lang="en">MATRIX / 03</span><b data-hud-matrix-state>GRID</b></span><canvas data-hud-matrix-canvas aria-hidden="true"></canvas></button>
    </div>
    <section class="hud-frame hud-bio"><header><span>个人简介</span><button type="button" data-hud-open="hud-edit" data-hud-bio aria-label="编辑个人简介" aria-haspopup="dialog">${icon('edit')}</button></header><p${p.bio?'':' class="hud-bio-empty"'}>${p.bio?esc(p.bio):'添加个人简介'}</p></section>
+   <button type="button" class="hud-frame hud-space-entry" data-own-space-enter><span>进入个人空间</span><span aria-hidden="true">↗</span></button>
    ${highest?`<details class="hud-frame hud-record"><summary><span>最高单局奖金</span><strong>${money(highest.prize)}</strong><span>＋</span></summary><div class="hud-detail-body"><p>${esc(games[highest.game]||highest.game)} 奖金含本金</p>${(records.byGame||[]).map(r=>`<div class="hud-list-row"><span>${esc(games[r.game]||r.game)}</span><strong>${money(r.prize)}</strong></div>`).join('')}</div></details>`:''}
    ${earned.length?`<details class="hud-frame hud-earned"><summary><span>个人荣誉</span><span class="hud-stamps" aria-hidden="true">${earned.slice(0,4).map(()=>'<i>✧</i>').join('')}</span><small>${earned.length}</small><span>＋</span></summary><div class="hud-detail-body">${earned.map(a=>`<article class="hud-achievement"><span aria-hidden="true">✧</span><div><strong>${esc(a.title)}</strong><p>${esc(a.description||'')}</p></div></article>`).join('')}</div></details>`:''}
    <div class="hud-log-grid">${[['ledger','账户流水'],['history','游戏记录']].map(([key,name])=>`<details class="hud-frame hud-log" data-hud-log="${key}"><summary><span>${name}</span><span>↗</span></summary><div class="hud-detail-body"><div data-log-items role="status"></div><button type="button" data-log-more hidden>更多记录</button></div></details>`).join('')}</div>
@@ -41,6 +41,7 @@ window.AVEDPersonalUI=function({api,esc,byId,getUser,getProfile,getAchievements,
    ${dialog('hud-account','账户操作',`<p>员工编号：${esc(String(u.id).padStart(4,'0'))}</p><p>将账户余额归零至 0 ¤；负债由公司爱心基金承担。</p><button type="button" class="hud-danger" data-hud-zero>清零</button>`)}
    ${dialog('hud-confirm','确认操作',`<p data-hud-confirm-copy></p><div class="hud-dialog-actions"><button type="button" data-hud-close autofocus>取消</button><button type="button" class="hud-danger" data-hud-confirm>确认</button></div>`)}
   `;
+  root.querySelector('.hud-checkins').after(root.querySelector('.hud-bio'));
   window.AVEDContainmentAccess?.decorate(root,u);
   const identityBlock=document.createElement('div');identityBlock.className='hud-identity-block';
   const avatar=root.querySelector('.hud-avatar'),nameRow=root.querySelector('.hud-name-row');avatar.before(identityBlock);identityBlock.append(avatar,nameRow);
@@ -145,7 +146,7 @@ window.AVEDPersonalUI=function({api,esc,byId,getUser,getProfile,getAchievements,
   async function readRewards(){if(reading||!visible())return;intrusionControl?.refresh();reading=true;lastRead=Date.now();try{const d=await api('/api/player/rewards');if(active()){rewards=d;received=performance.now();paintRewards();}}catch{if(active())for(const kind of ['daily','hourly']){root.querySelector(`[data-hud-${kind}-label]`).textContent='重试';root.querySelector(`[data-hud-${kind}]`).disabled=false;}}finally{reading=false;}}
   const duration=ms=>{const n=Math.max(0,Math.ceil(ms/1000));return `${String(Math.floor(n/3600)).padStart(2,'0')}:${String(Math.floor(n/60)%60).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;};
   function paintRewards(){if(!rewards||!active())return;const now=rewards.serverTime+performance.now()-received;for(const kind of ['daily','hourly']){const claimed=Boolean(rewards[kind+'Claimed']);root.querySelector(`[data-hud-${kind}]`).dataset.claimed=String(claimed);root.querySelector(`[data-hud-${kind}]`).disabled=claiming||claimed;root.querySelector(`[data-hud-${kind}]`).setAttribute('aria-busy',String(claiming));root.querySelector(`[data-hud-${kind}-label]`).textContent=claimed?'已领取':'领取';root.querySelector(`[data-hud-${kind}-note]`).textContent=claimed?duration(rewards[kind+'ResetAt']-now):kind==='daily'?money(rewards.dailyReward)+' / 日':money(rewards.hourlyReward)+' / 小时';}if(now>=Math.min(rewards.dailyResetAt,rewards.hourlyResetAt)&&Date.now()-lastRead>2000)readRewards();}
-  async function claim(kind){if(claiming)return;if(!rewards){await readRewards();return;}claiming=true;paintRewards();try{if(kind==='daily')await onDailyCheckin();else{const d=await api('/api/player/rewards/hourly',{method:'POST'});if(active()){onBalance(d.balance);showToast(d.reward?'整点补给已入账 '+money(d.reward):'本时段已领取。',d.reward?'success':'info');}}if(active()){await readRewards();window.AVEDRewardsRefresh?.().catch(()=>{});}}catch(e){if(active())showToast(e.message);}finally{claiming=false;paintRewards();}}
+  async function claim(kind){if(claiming)return;if(!rewards){await readRewards();return;}claiming=true;paintRewards();try{if(kind==='daily')await onDailyCheckin();else{const d=await api('/api/player/rewards/hourly',{method:'POST'});if(active()){onBalance(d.balance);showToast(d.reward?'整点补给已入账 '+money(d.reward):'本时段已领取。',d.reward?'success':'info');}}if(active()){root.dispatchEvent(new Event('aved-ledger-refresh'));await readRewards();window.AVEDRewardsRefresh?.().catch(()=>{});}}catch(e){if(active())showToast(e.message);}finally{claiming=false;paintRewards();}}
   root.onclick=e=>{const b=e.target.closest('button');if(!b||!root.contains(b))return;
    if(b.hasAttribute('data-hud-close'))return close(b.closest('dialog'));
    if(b.dataset.settingsTab){selectSettingsTab(b.dataset.settingsTab);return;}
@@ -188,8 +189,45 @@ window.AVEDPersonalUI=function({api,esc,byId,getUser,getProfile,getAchievements,
   const stopTyping=typeLine(root.querySelector('[data-hud-typed]'),visible,uid);
   const stopConsole=terminalConsole(root.querySelector('[data-hud-console]'),visible);
   const stopInstruments=instruments(root,visible);
-  const timer=setInterval(tick,1000),stop=particles(byId('hud-particles'),visible);sync();tick();
-  cleanup=()=>{intrusionControl?.destroy();stopVoiceSubscription();clearInterval(timer);layoutObserver.disconnect();observer.disconnect();hideObserver.disconnect();stopTyping();stopConsole();stopInstruments();stop();if(avatarURL)URL.revokeObjectURL(avatarURL);for(const d of root.querySelectorAll('dialog[open]'))d.close();root.onclick=null;};
+  const stopAvatarNoise=avatarNoise(root.querySelector('.hud-avatar-noise'),visible);
+  const stop=activityPanel(root,api,active,visible);const timer=setInterval(tick,1000);sync();tick();
+  cleanup=()=>{intrusionControl?.destroy();stopVoiceSubscription();clearInterval(timer);layoutObserver.disconnect();observer.disconnect();hideObserver.disconnect();stopTyping();stopConsole();stopInstruments();stopAvatarNoise();stop();if(avatarURL)URL.revokeObjectURL(avatarURL);for(const d of root.querySelectorAll('dialog[open]'))d.close();root.onclick=null;};
+ }
+ function avatarNoise(canvas,visible){
+  const ctx=canvas.getContext('2d');if(!ctx)return()=>{};
+  const frame=ctx.createImageData(250,250),reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let raf=0,frames=0,painted=false;
+  function draw(){for(let i=0;i<frame.data.length;i+=4){const value=Math.random()*256|0;frame.data[i]=frame.data[i+1]=frame.data[i+2]=value;frame.data[i+3]=15;}ctx.putImageData(frame,0,0);painted=true;}
+  function tick(){raf=requestAnimationFrame(tick);if(!visible()||window.AVEDEffectsEnabled?.()===false)return;if(reduced.matches){if(!painted)draw();return;}if(++frames%2===0)draw();}
+  raf=requestAnimationFrame(tick);return()=>cancelAnimationFrame(raf);
+ }
+ function activityPanel(root,api,active,visible){
+  const panel=root.querySelector('.hud-today'),chart=panel.querySelector('[data-today-chart]');
+  let disposed=false,busy=false,lastRead=0;
+  const format=n=>'¤ '+Number(n).toLocaleString('en-US');
+  const compact=n=>new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:1}).format(n);
+  function paint(d){
+   panel.querySelector('[data-today-date]').textContent=d.today.date.slice(5);
+   for(const key of ['income','expense','net']){const node=panel.querySelector('[data-today-value="'+key+'"]');node.textContent=(key==='net'&&d.today[key]>0?'+':'')+compact(d.today[key]);node.title=format(d.today[key]);if(key==='net')node.dataset.sign=d.today[key]>0?'pos':d.today[key]<0?'neg':'zero';}
+   const max=Math.max(1,...d.days.flatMap(day=>[day.income,day.expense]));chart.replaceChildren();
+   for(const day of d.days){
+    const column=document.createElement('div');column.className='hud-flow-column';
+    if(day.date===d.today.date)column.dataset.todayCol='true';
+    const dots=document.createElement('div');dots.className='hud-flow-dots';
+    column.title=day.date.slice(5)+' / 收入 '+format(day.income)+' / 支出 '+format(day.expense);column.setAttribute('aria-label',column.title);column.setAttribute('role','img');
+    for(let row=5;row>=0;row--)for(const key of ['income','expense']){const dot=document.createElement('i');dot.className='hud-flow-dot';dot.dataset.kind=key;dot.dataset.lit=String(row<Math.ceil(day[key]/max*6));dots.append(dot);}
+    const date=document.createElement('span');date.textContent=day.date.slice(8);column.append(dots,date);chart.append(column);
+   }
+   chart.setAttribute('aria-busy','false');
+  }
+  async function refresh(){
+   if(disposed||busy||!visible()||Date.now()-lastRead<15000)return;
+   busy=true;lastRead=Date.now();
+   try{const d=await api('/api/player/activity-summary');if(!disposed&&active())paint(d);}catch{chart.setAttribute('aria-busy','false');}finally{busy=false;}
+  }
+  const invalidate=()=>{lastRead=0;void refresh();};root.addEventListener('aved-ledger-refresh',invalidate);
+  const timer=setInterval(refresh,1000);refresh();
+  return()=>{disposed=true;clearInterval(timer);root.removeEventListener('aved-ledger-refresh',invalidate);};
  }
  function terminalConsole(node,visible){
   const messages=['> READ FILE','PERSONNEL.DAT','OPEN / LOCAL','BUFFER READY','> SYNC FRAME','PHOSPHOR / ON','SCANLINE / 01','> READ INDEX','RENDER GLYPHS','CURSOR / WAIT','> HOLD LINK','CHANNEL READY','> LOAD BLOCK','IDENTITY / OK','> TRACE GRID','LOCAL CONSOLE','DISPLAY / ON','> KEEP ALIVE','BUFFER CLEAR','> NEXT FRAME'];

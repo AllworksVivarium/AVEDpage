@@ -13,10 +13,22 @@ import {normalizeSpace,emptySpace} from '../server-personnel-spaces.mjs';
 
 const module=()=>({id:'m_one',title:'背景故事',body:'**记录**\n[遮盖]未公开的经历[/遮盖]',image:'',columns:2,indent:true,font:'ui',size:14});
 test('space documents bound custom layout, content and module identifiers',()=>{
- const doc={...emptySpace(),modules:[module()]};assert.deepEqual(normalizeSpace(doc),doc);assert.equal(normalizeSpace({...doc,modules:[{...module(),size:13}]}).modules[0].size,13);
+ const doc={...emptySpace(),modules:[module()]};assert.deepEqual(normalizeSpace(doc),doc);assert.equal(normalizeSpace({...doc,decoration:false}).decoration,false);assert.throws(()=>normalizeSpace({...doc,decoration:'false'}));assert.equal(normalizeSpace({...doc,modules:[{...module(),size:13}]}).modules[0].size,13);
  for(const change of [{columns:3},{font:'url(evil)'},{size:100},{id:'../x'},{image:'https://evil'},{body:'x'.repeat(12001)},{indent:'yes'}])assert.throws(()=>normalizeSpace({...doc,modules:[{...module(),...change}]}));
  assert.throws(()=>normalizeSpace({...doc,modules:[module(),module()]}));
  assert.throws(()=>normalizeSpace({...doc,modules:Array.from({length:25},(_,i)=>({...module(),id:'m_'+i}))}));
+ for(const works of [{mode:'unknown',ids:[]},{mode:'selected',ids:[-1]},{mode:'selected',ids:[1,1]},{mode:'all',ids:'1'},{mode:'all',ids:Array.from({length:121},(_,i)=>i+1)}])assert.throws(()=>normalizeSpace({...doc,works}));
+ assert.deepEqual(normalizeSpace({...doc,works:{mode:'selected',ids:[1,3]}}).works,{mode:'selected',ids:[1,3]});
+});
+
+test('staff layouts put the pass and horizontal record first, with an optional full-length photo',()=>{
+ const context={window:{}};for(const file of ['life-content.js','dossier-content.js','personnel-space.js'])vm.runInNewContext(readFileSync(new URL('../public/'+file,import.meta.url),'utf8'),context);
+ const render=context.window.AVEDPersonnelSpace.render,employee={id:2,name:'员工',department:'科研部',positionTitle:'成员'},document={...emptySpace(),modules:[{...module(),id:'m_notes',title:'工作习惯'},{...module(),id:'m_basic',title:'基础信息'}]},images={card:'/api/personnel-spaces/2/images/card?v=abcdef',standing:'/api/personnel-spaces/2/images/standing?v=abcdef'};
+ const html=render({employee,document,images});
+ assert.match(html,/data-department="research"/);assert.ok(html.indexOf('personnel-pass-stage')<html.indexOf('STAFF RECORD'));assert.ok(html.indexOf('STAFF RECORD')<html.indexOf('FULL-LENGTH PHOTO'));assert.ok(html.indexOf('FULL-LENGTH PHOTO')<html.indexOf('<h2>基础信息'));
+ assert.ok(!/人物|角色|立绘|CHARACTER SHEET/.test(html));
+ const without=render({employee,document,images:{card:images.card}});assert.ok(!without.includes('FULL-LENGTH PHOTO'));assert.ok(without.indexOf('<h2>基础信息')<without.indexOf('<h2>工作习惯'));
+ const work=context.window.AVEDPersonnelSpace.renderWork({id:1,title:'<script>bad</script>',body:'正文',content:{ops:[{insert:'完整正文\n'}]},createdAt:'2026-12-29'});assert.match(work,/<article class="personnel-work">/);assert.ok(work.includes('完整正文'));assert.ok(!work.includes('<button'));assert.ok(!work.includes('<script>'));
 });
 
 test('space renderer reuses safe dossier formatting while preserving typography and redactions',()=>{
@@ -46,6 +58,10 @@ test('spaces enforce ownership, admin visibility, image access, revisions and sh
  assert.equal((await p(path)).data.revision,0);assert.equal((await b(path)).data.canEdit,false);assert.equal((await a('/api/admin/personnel-spaces/'+npcId)).data.canEdit,true);
  const png='data:image/png;base64,'+(await sharp({create:{width:16,height:24,channels:4,background:'#6a7f7f'}}).png().toBuffer()).toString('base64');
  const document={message:'个人留言',texture:'grid',modules:[{...module(),image:'image_m_one'}]};
+ const localDb=new DatabaseSync(join(folder,'wanyehui.db'));localDb.prepare('UPDATE profiles SET avatar_url=? WHERE employee_id=?').run(png,id);localDb.close();
+ assert.equal((await p(path)).data.images.portrait,undefined,'intranet avatars must never become personnel portraits');
+ const withoutPortrait=await p(path,'PUT',{revision:0,document:emptySpace(),images:{card:png}});assert.equal(withoutPortrait.status,400);assert.equal(withoutPortrait.data.error,'请上传个人证件照。');
+
  const npcSaved=await a('/api/admin/personnel-spaces/'+npcId,'PUT',{revision:0,document:emptySpace(),images:{portrait:png,card:png}});assert.equal(npcSaved.status,200,'admins maintain spaces for characters without logins');
  assert.equal((await b(path,'PUT',{revision:0,document,images:{portrait:png,card:png}})).status,403);
  assert.equal((await p(path,'PUT',{revision:0,document,images:{portrait:png}})).status,400);
@@ -54,13 +70,21 @@ test('spaces enforce ownership, admin visibility, image access, revisions and sh
  assert.equal((await p(path,'PUT',{revision:1,document,images:{portrait:'data:image/svg+xml;base64,PHN2Zy8+'}})).status,400);
  assert.equal((await p(path,'PUT',{revision:1,document:{...document,modules:[{...module(),image:'missing'}]}})).status,400);
  let img=await fetch(base+saved.data.images.card,{headers:{cookie:bob}});assert.equal(img.status,200);assert.equal(img.headers.get('content-type'),'image/webp');const etag=img.headers.get('etag');
+ const cardMeta=await sharp(Buffer.from(await img.arrayBuffer())).metadata();assert.equal(cardMeta.width,1600);assert.equal(cardMeta.height,900);
  img=await fetch(base+saved.data.images.card,{headers:{cookie:bob,'if-none-match':etag}});assert.equal(img.status,304);
  const work=await p('/api/player/life','POST',{title:'共用作品',body:'同一份作品',kind:'article',tags:[]});assert.equal(work.status,201,JSON.stringify(work));
  assert.equal((await b(path+'/works')).data.items[0].id,work.data.id);
+
+ const note=await b(path+'/messages','POST',{body:'匿名留言',anonymous:true});assert.equal(note.status,201);
+ const publicNote=(await p(path+'/social')).data.messages.items[0];assert.equal(publicNote.author,'匿名');assert.equal(publicNote.canDelete,false);assert.ok(!('source' in publicNote));assert.ok(!JSON.stringify(publicNote).toLowerCase().includes('space-bob'));
+ assert.equal((await b(adminPath+'/social')).status,403);const auditNote=(await a(adminPath+'/social')).data.messages.items[0];assert.equal(auditNote.source.id,bobId);assert.equal(auditNote.source.name.toLowerCase(),'space-bob');assert.equal(auditNote.source.anonymous,true);
+ assert.equal((await p(path+'/messages/'+note.data.id,'DELETE')).status,403);assert.equal((await b(path+'/messages/'+note.data.id,'DELETE')).status,403);assert.equal((await req(admin,path+'/messages/'+note.data.id,'DELETE')).status,403,'an admin identity on the public route must not gain admin deletion rights');
+ assert.equal((await a(adminPath+'/messages/'+note.data.id,'DELETE')).status,200);
  const aliceRecord=(await a('/api/admin/employees')).data.items.find(e=>e.id===id);
  assert.equal(aliceRecord.profileVisible,1);
  assert.equal((await a('/api/admin/employees/'+id,'PUT',{...aliceRecord,isNpc:false,profileVisible:false})).status,200);
- for(const endpoint of [path,path+'/summary',path+'/works']){const blocked=await b(endpoint);assert.equal(blocked.status,403);assert.equal(blocked.data.error,'您的权限不足');}
+ for(const endpoint of [path,path+'/summary',path+'/works',path+'/social']){const blocked=await b(endpoint);assert.equal(blocked.status,403);assert.equal(blocked.data.error,'您的权限不足');}
+ assert.equal((await b(path+'/impressions','POST',{text:'细致',anonymous:true})).status,403);assert.equal((await b(path+'/messages','POST',{body:'不应保存',anonymous:false})).status,403);
  assert.equal((await p(path)).status,403,'owners cannot bypass admin visibility');
  assert.equal((await p(path,'PUT',{revision:1,document})).status,403);
  img=await fetch(base+saved.data.images.card,{headers:{cookie:bob,'if-none-match':etag}});assert.equal(img.status,403,'cached images still recheck permissions');
@@ -71,4 +95,16 @@ test('spaces enforce ownership, admin visibility, image access, revisions and sh
  assert.equal((await p('/api/player/life/'+work.data.id,'DELETE')).status,200);assert.equal((await b(path+'/works')).data.items.length,0);
  assert.equal((await a('/api/admin/employees/'+npcId,'DELETE')).status,200);assert.equal((await a('/api/admin/personnel-spaces/'+npcId)).status,404);
  await stop();await start();admin=await login('space-admin');alice=await login('space-alice');assert.equal((await p(path)).data.revision,2,'current space persists through restart');
+ bob=await login('space-bob');
+ const first=await p('/api/player/life','POST',{title:'手记甲',body:'应在页面内完整展示的正文。',kind:'article',tags:[]});
+ const second=await p('/api/player/life','POST',{title:'手记乙',body:'第二篇完整正文。',kind:'article',tags:[]});
+ const foreign=await b('/api/player/life','POST',{title:'其他人的作品',body:'其他人的正文。',kind:'article',tags:[]});
+ assert.equal((await b(path+'/works?catalog=1')).status,403,'only the owner or admin can browse the selection catalog');
+ const current=(await p(path)).data;
+ assert.equal((await p(path,'PUT',{revision:2,document:{...current.document,works:{mode:'selected',ids:[foreign.data.id]}}})).status,400,'cannot select another employee work');
+ const selected=await p(path,'PUT',{revision:2,document:{...current.document,works:{mode:'selected',ids:[first.data.id]}}});assert.equal(selected.status,200);
+ const inline=(await b(path+'/works')).data;assert.deepEqual(inline.items.map(w=>w.id),[first.data.id]);assert.equal(inline.items[0].body,'应在页面内完整展示的正文。');assert.ok(inline.items[0].content.ops.length);
+ assert.ok((await p(path+'/works?catalog=1')).data.items.some(w=>w.id===second.data.id),'catalog includes unselected works');
+ assert.equal((await p(path,'PUT',{revision:3,document:{...current.document,works:{mode:'none',ids:[first.data.id]}}})).status,200);assert.equal((await b(path+'/works')).data.items.length,0);
+ assert.equal((await p(path,'PUT',{revision:4,document:{...current.document,works:{mode:'all',ids:[]}}})).status,200);assert.equal((await b(path+'/works')).data.items.length,2);
 });

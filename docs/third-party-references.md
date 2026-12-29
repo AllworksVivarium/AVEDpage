@@ -75,3 +75,12 @@ Nocturne for Dramoir 使用每首录音已有的演奏者信息，专辑作者�
 
 - 银缎流光（Silk）与光束垂幕（Beams）个人面板纹理（各 50,000）：沿用上述 React Bits revision 与许可。Silk 保留原着色器及用户参数，补充暂停渲染；两种纹理渲染在终端内容面板底层，不改动登录页。
 - Noise 同样取自 React Bits revision `c83b5e7e026f` 的 `src/content/Animations/Noise/Noise.jsx`；适配为 250 像素重复噪音块并响应特效暂停，保留 MIT + Commons Clause 许可。
+
+## 员工空间印象云（2026-12-29）
+
+- d3-cloud 1.2.7：[官方项目](https://github.com/jasondavies/d3-cloud/tree/v1.2.7)，BSD-3-Clause。源码与许可固定保存在 `public/vendor/d3-cloud-1.2.7/`，由本地静态资源加载，不请求运行时 CDN。用来排布短标签，权重来自服务端去重后的同事支持数。
+- d3-cloud 分发文件包含 d3-dispatch 1.0.6，保留上游版权头，并附 `D3-DISPATCH-LICENSE`（BSD-3-Clause）。结构化表格在双列正文中跨栏展示，避免窄表格被切断。
+
+## 印象板软木素材（2026-12-29）
+
+[Cork 001 / ambientCG](https://ambientcg.com/view?id=Cork001)，作者 Lennart Demes，CC0 1.0。下载官方 1K-JPG 素材，仅将 Color 图缩放至 512px、降低饱和度与亮度，转为本地 `public/assets/personnel-cork-cc0.webp`。许可：https://creativecommons.org/publicdomain/zero/1.0/ 。无运行时外部素材请求。

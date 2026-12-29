@@ -54,7 +54,7 @@
  }
 
  function enabled(){return document.body.classList.contains('theme-landing')&&!document.body.classList.contains('effects-off')&&!reduced.matches&&!document.hidden;}
- function snowy(){return enabled()&&!document.body.classList.contains('landing-sphere');}
+ function snowy(){return enabled()&&!document.body.classList.contains('landing-sphere')&&document.documentElement.dataset.landingScene!=='image';}
  function resize(){const r=landing.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,1.5),scale=Math.min(dpr,Math.sqrt(2400000/Math.max(1,r.width*r.height)));snow.width=Math.max(1,Math.ceil(r.width*scale));snow.height=Math.max(1,Math.ceil(r.height*scale));}
  function tick(now){
   frame=0;if(!enabled())return;
