@@ -343,4 +343,42 @@
 .personnel-pass .personnel-file-number b{color:#4d4b45}
 .personnel-pass-footer .personnel-en{color:#bbc5bb}
 .personnel-pass-motto{margin-left:auto;max-width:170px;text-align:right;font:400 9px/1.7 var(--type-code);letter-spacing:.12em;color:#c5c6ba}
+
+/* Separate module creation from editing; keep existing sections lightweight. */
+.avatar-crop-dialog{width:360px;max-width:calc(100vw - 28px);padding:20px;background:var(--inner-card-bg,#1d1c19);color:var(--inner-text-main,#ded6c2);border:1px solid var(--inner-border,#a19a86);font:12px/1.6 var(--type-ui);box-sizing:border-box}
+.avatar-crop-dialog::backdrop{background:#000a}
+.avatar-crop-dialog h2{font:600 14px var(--type-ui);margin:0 0 16px}
+.avatar-crop-dialog canvas{display:block;width:100%;height:auto;aspect-ratio:1;border:1px solid var(--inner-border-soft,#7776);background:#111}
+.avatar-crop-dialog label{display:grid;grid-template-columns:70px minmax(0,1fr);align-items:center;gap:12px;margin-top:14px}
+.avatar-crop-dialog input{width:100%;accent-color:var(--inner-accent,#a34b48)}
+.avatar-crop-dialog footer{display:flex;justify-content:flex-end;gap:10px;border-top:1px solid var(--inner-border-soft,#7776);padding-top:16px;margin-top:20px}
+.avatar-crop-dialog button{font:12px var(--type-ui);padding:7px 12px;min-height:32px;background:var(--inner-bg,#111);color:inherit;border:1px solid var(--inner-border,#a19a86);text-align:center;cursor:pointer}
+.personnel-pass .personnel-company{min-width:0;gap:12px;letter-spacing:.08em}
+.personnel-pass .personnel-company-fullname{font:500 12px/1.55 var(--type-ui);letter-spacing:.09em}
+.personnel-pass .personnel-company .personnel-en{font:400 7px/1.5 var(--type-code);letter-spacing:.12em}
+.personnel-pass .personnel-file-number{flex-shrink:0;margin-left:14px}
+.personnel-pass-authorization{display:block;margin-top:5px;padding-top:5px;border-top:1px solid #ffffff26;font:400 6px/1.5 var(--type-code);letter-spacing:.09em;color:#c5c6ba}
+.personnel-pass-motto{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:5px;max-width:190px;font-size:8px;letter-spacing:.08em;border-top:1px solid #ffffff35;padding-top:7px}
+.personnel-pass-motto i{font-style:normal;opacity:.45}
+@media(max-width:760px){.personnel-pass .personnel-company-fullname{font-size:9px;letter-spacing:.05em}.personnel-pass .personnel-company .personnel-en{font-size:6px;letter-spacing:.04em}.personnel-pass .personnel-company{gap:8px}.personnel-pass-motto{font-size:7px;gap:3px;max-width:130px}.personnel-pass-footer{gap:10px}.personnel-pass-barcode{width:66px;flex-shrink:0}}
+.personnel-edit-form [data-space-modules]>.personnel-module-fields{border-top:1px solid color-mix(in srgb,var(--inner-text-main) 18%,transparent);margin-top:24px;padding-top:20px;padding-bottom:20px}
+.personnel-edit-form .personnel-add-module{border-top:3px double color-mix(in srgb,var(--inner-text-main) 65%,transparent);padding-top:24px;margin-top:28px;gap:12px;align-items:center}
+.personnel-edit-form .personnel-add-module>select{flex:1;min-width:160px}
+
+/* Physical printed credentials, without the terminal's screen overlay. */
+body.crt-scanlines:has(#view-personnel-space:not(.hidden))::after{display:none}
+body:has(#view-personnel-space:not(.hidden)) .terminal-content-pane::after{display:none}
+.personnel-pass .personnel-identity{isolation:isolate}
+.personnel-pass .personnel-identity::before{content:'';position:absolute;right:0;bottom:0;width:43%;height:85%;pointer-events:none;z-index:-1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 240'%3E%3Cg fill='none' stroke='%234b4a46' stroke-opacity='.10' stroke-width='.8'%3E%3Cpath d='M0 240 88 152H145L268 29V0M24 240 101 165H158L281 42V0M48 240 114 178H171L294 55V0M72 240 127 191H184L307 68V0'/%3E%3C/g%3E%3C/svg%3E") right bottom/contain no-repeat}
+
+/* Expanded desktop boards share a row height; empty cork remains substantial. */
+.personnel-felt-board{min-height:310px;box-sizing:border-box}
+@media(min-width:851px){
+ .personnel-social{align-items:stretch}
+ .personnel-social>details[open]{display:flex;flex-direction:column;min-height:460px}
+ .personnel-social>details[open]>.personnel-board-content{flex:1;display:flex;flex-direction:column}
+ .personnel-impressions[open] .personnel-felt-board{flex:1}
+ .personnel-message-board[open] [data-message-form]{margin-top:auto}
+ .personnel-social>details:not([open]){align-self:start}
+}
 .personnel-editor-actions [data-saved=true]{color:var(--inner-text-muted);font:12px var(--type-ui)}

@@ -1461,7 +1461,7 @@ ${emp.abilityNote&&!emp.personalMessage?`                <dl class="directory-de
             const room=id.startsWith('skydive-')?'sky':'derby',input=form.querySelector('textarea,input:not([type]),input[type=text]');await api('/api/player/chat',{method:'POST',body:{room,body:input?.value||''}});form.reset();await refreshChat(room);
           }else if(id==='cloud-profile-form'){
             const fd=new FormData(form),owner=currentUser.id;let avatarUrl=playerProfile.avatarUrl;const file=fd.get('avatar');let avatarPreset=playerProfile.avatarPreset||'';if(fd.get('avatarMode')==='none'){avatarUrl='';avatarPreset='';}else if(fd.get('avatarMode')==='pixel'){avatarUrl='';avatarPreset=fd.get('avatarPreset')||'slate';}
-            if(file?.size){avatarPreset='';avatarUrl=await AVEDImageUpload.read(file,{kind:'avatar'});}
+            if(file?.size){avatarPreset='';avatarUrl=await AVEDImageUpload.read(file,{kind:'avatar',crop:true});}
             const d=await api('/api/profile',{method:'PUT',retries:0,body:{password:fd.get('password')||'',currentPassword:fd.get('currentPassword')||'',passwordConfirmation:fd.get('passwordConfirmation')||'',anonymousName:fd.get('anonymousName'),bio:fd.get('bio')??playerProfile.bio??'',avatarUrl,avatarPreset}});if(currentUser?.id!==owner)return;playerProfile=d.profile;currentUser.savedAlias=d.profile.anonymousName;aliasInputEl.value=d.profile.anonymousName;syncUserHeaderUI();refreshDirectory().catch(()=>{});renderProfile();showToast('个人资料已保存。','success',{stamp:'档案已修订'});
           }
         });
