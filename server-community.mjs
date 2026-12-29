@@ -1,3 +1,4 @@
+import {identityAvatar} from './server-identity-avatar.mjs';
 import {installForumCategories} from './server-forum-categories.mjs';
 import {installLife} from './server-life.mjs';
 import {normalizeDossierContent,normalizeDossierCode} from './server-dossier-content.mjs';
@@ -114,7 +115,7 @@ export function installCommunity({db,send,readBody,requireEmployee,requireAdmin,
       if(path==='/api/admin/speech-records'&&method==='GET'){send(res,200,{items:speechRecords(url)});return true;}
       if(path==='/api/admin/activity'&&method==='GET'){send(res,200,audit.query(url));return true;}
       if(path==='/api/posts') {
-        if(method==='GET'){send(res,200,{items:db.prepare("SELECT s.id,s.body,s.created_at AS createdAt,e.display_name AS displayName,e.department,e.position_title AS positionTitle,e.id AS avatarId,p.avatar_url AS avatarData,p.avatar_preset AS avatarPreset FROM posts s JOIN employees e ON e.id=s.employee_id LEFT JOIN profiles p ON p.employee_id=e.id WHERE announcement_id=? AND status='published' AND deleted_at='' ORDER BY julianday(s.created_at) ASC,s.id ASC").all(Number(url.searchParams.get('announcementId'))).map(({avatarId,avatarData,avatarPreset,...item})=>({...item,avatarUrl:storedAvatar(avatarId,avatarData,avatarPreset,64)}))});return true;}
+        if(method==='GET'){send(res,200,{items:db.prepare("SELECT s.id,s.body,s.created_at AS createdAt,e.display_name AS displayName,e.department,e.position_title AS positionTitle,e.id AS avatarId,p.avatar_url AS avatarData,p.avatar_preset AS avatarPreset FROM posts s JOIN employees e ON e.id=s.employee_id LEFT JOIN profiles p ON p.employee_id=e.id WHERE announcement_id=? AND status='published' AND deleted_at='' ORDER BY julianday(s.created_at) ASC,s.id ASC").all(Number(url.searchParams.get('announcementId'))).map(({avatarId,avatarData,avatarPreset,...item})=>({...item,avatarUrl:identityAvatar(db,avatarId,'real',64)}))});return true;}
         if(method==='POST'){const d=await readBody(req);if(!db.prepare('SELECT id FROM announcements WHERE id=?').get(Number(d.announcementId))||!valid(d.body,2000))throw new Error('请选择有效通告并填写留言。');const r=db.prepare('INSERT INTO posts(announcement_id,employee_id,anonymous_name,body) VALUES(?,?,?,?)').run(Number(d.announcementId),user.id,user.displayName,d.body.trim());send(res,201,{id:Number(r.lastInsertRowid)});return true;}
       }
       if(edit&&method==='PUT') {

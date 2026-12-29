@@ -30,8 +30,8 @@ test('avatar choices, real notice identities and paged forum moderation',async t
  chosen=await save({avatarUrl:imageUrl});assert.equal(chosen.status,200);assert.equal(chosen.data.profile.avatarUrl,imageUrl);
  assert.equal((await save({avatarPreset:'not-a-palette'})).status,400);assert.equal((await save({avatarUrl:123})).status,400);
  const thread=(await p('/api/player/forum','POST',{title:'管理列表测试',body:'主题正文',identityMode:'real'})).data.id;
- let topic=(await p('/api/player/forum/'+thread)).data.thread;assert.equal(topic.avatarUrl,imageUrl);
- await p('/api/player/forum/thread/'+thread,'PUT',{title:'管理列表测试',body:'主题正文',identityMode:'anonymous'});assert.equal((await p('/api/player/forum/'+thread)).data.thread.avatarUrl,'');
+ let topic=(await p('/api/player/forum/'+thread)).data.thread;assert.equal(topic.avatarUrl,'','real names require a personnel portrait');
+ await p('/api/player/forum/thread/'+thread,'PUT',{title:'管理列表测试',body:'主题正文',identityMode:'anonymous'});assert.equal((await p('/api/player/forum/'+thread)).data.thread.avatarUrl,imageUrl);
  const replies=[];for(let i=0;i<23;i++)replies.push((await p('/api/player/forum/'+thread,'POST',{body:'回复 '+i})).data.id);
  assert.equal((await p('/api/admin/forum')).status,403);
  let page=(await a('/api/admin/forum')).data;assert.equal(page.items.find(t=>t.id===thread).replyCount,23);
@@ -41,7 +41,7 @@ test('avatar choices, real notice identities and paged forum moderation',async t
  assert.equal((await p('/api/player/forum/'+thread)).data.items.some(r=>r.id===replies[0]),false);
  const state=(await p('/api/player/state?section=news')).data,notice=state.announcements[0];
  assert.equal((await p('/api/posts','POST',{announcementId:notice.id,anonymousName:'伪造身份',body:'实名留言'})).status,201);
- const comment=(await p('/api/posts?announcementId='+notice.id)).data.items[0];assert.equal(comment.displayName,'实名测试员');assert.equal('anonymousName' in comment,false);assert.equal(comment.avatarUrl,imageUrl);
+ const comment=(await p('/api/posts?announcementId='+notice.id)).data.items[0];assert.equal(comment.displayName,'实名测试员');assert.equal('anonymousName' in comment,false);assert.equal(comment.avatarUrl,'');
  await save({avatarUrl:'',avatarPreset:''});assert.equal((await p('/api/profile')).data.profile.avatarUrl,'');
  const robot=(await a('/api/admin/company-robots','POST',{codename:'头像机器人',balance:0,avatarPreset:'sand'})).data;
  const list=(await a('/api/admin/company-robots')).data.items;assert.match(list.find(r=>r.id===robot.id).avatarUrl,/avatar-pixel-sand\./);

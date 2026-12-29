@@ -1,3 +1,4 @@
+import {installEmployeeIdentityCodes} from './server-employee-identity-code.mjs';
 import {createHash} from 'node:crypto';
 import sharp from 'sharp';
 import lifeContent from './public/life-content.js';
@@ -43,6 +44,7 @@ export function installPersonnelSpaces({db,send,readBody,requireEmployee,require
  db.exec(`CREATE TABLE IF NOT EXISTS personnel_spaces(employee_id INTEGER PRIMARY KEY REFERENCES employees(id) ON DELETE CASCADE,document_json TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 1,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
  CREATE TABLE IF NOT EXISTS personnel_space_images(employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,slot TEXT NOT NULL,image BLOB NOT NULL,version TEXT NOT NULL,PRIMARY KEY(employee_id,slot));
  CREATE INDEX IF NOT EXISTS life_records_employee_public ON life_records(employee_id,moderation,deleted_at,id);`);
+ const identityCode=installEmployeeIdentityCodes(db);
  const employee=db.prepare('SELECT e.id,e.display_name AS name,e.department,e.position_title AS positionTitle,e.profile_visible AS visible,p.bio FROM employees e LEFT JOIN profiles p ON p.employee_id=e.id WHERE e.id=?');
  const read=db.prepare('SELECT document_json,revision FROM personnel_spaces WHERE employee_id=?');
  const social=installPersonnelSocial({db,send,readBody,allowed});
@@ -50,9 +52,11 @@ export function installPersonnelSpaces({db,send,readBody,requireEmployee,require
  function view(id,actor,admin=false,compact=false){
   const person=allowed(id,admin),row=read.get(id),document=row?{...emptySpace(),...JSON.parse(row.document_json)}:emptySpace();
   const images={};for(const image of db.prepare('SELECT slot,version FROM personnel_space_images WHERE employee_id=?').all(id))images[image.slot]=`/api/${admin?'admin/':''}personnel-spaces/${id}/images/${image.slot}?v=${image.version}`;
-  return {employee:{id:person.id,name:person.name,department:person.department,positionTitle:person.positionTitle,bio:person.bio||''},document:compact?{message:document.message}:document,images:compact?{portrait:images.portrait||''}:images,revision:row?.revision||0,visible:!!person.visible,canEdit:admin||actor.id===id};
+  return {employee:{id:person.id,passCode:identityCode(person.id),name:person.name,department:person.department,positionTitle:person.positionTitle,bio:person.bio||''},document:compact?{message:document.message}:document,images:compact?{portrait:images.portrait||''}:images,revision:row?.revision||0,visible:!!person.visible,canEdit:admin||actor.id===id};
  }
  return {async handle(req,res,url){
+  if(url.pathname==='/api/personnel-spaces/status'&&req.method==='GET'){const actor=requireEmployee(req,res);if(!actor)return true;const person=employee.get(actor.id),slots=new Set(db.prepare("SELECT slot FROM personnel_space_images WHERE employee_id=? AND slot IN ('portrait','card')").all(actor.id).map(r=>r.slot));send(res,200,{required:!!person?.visible,complete:slots.has('portrait')&&slots.has('card'),portrait:slots.has('portrait'),card:slots.has('card')});return true;}
+
   const match=url.pathname.match(/^\/api\/(admin\/)?personnel-spaces\/(\d+)(?:\/(summary|works|social|impressions(?:\/\d+)?(?:\/vote)?|messages(?:\/\d+)?|images\/([a-z][a-z0-9_-]{0,63})))?$/);
   if(!match)return false;
   const admin=!!match[1],actor=(admin?requireAdmin:requireEmployee)(req,res);if(!actor)return true;
@@ -96,8 +100,6 @@ export function installPersonnelSpaces({db,send,readBody,requireEmployee,require
     if(document.works.ids.some(workId=>!db.prepare('SELECT 1 FROM life_records WHERE id=? AND employee_id=?').get(workId,id)))throw fail('资料内容无效。');
     const existing=new Map(db.prepare('SELECT slot,length(image) AS bytes FROM personnel_space_images WHERE employee_id=?').all(id).filter(r=>keys.has(r.slot)).map(r=>[r.slot,r.bytes]));
     for(const [slot,bytes] of prepared){if(bytes)existing.set(slot,bytes.length);else existing.delete(slot);}
-    if(!existing.has('portrait'))throw fail('请上传个人证件照。');
-    if(!existing.has('card'))throw fail('请上传员工资料卡。');
     if([...existing.values()].reduce((a,b)=>a+b,0)>8000000)throw fail('图片不能超过 8 MB。');
     for(const slot of keys)if(!existing.has(slot)&&!['portrait','card','standing'].includes(slot))throw fail('影像不存在。');
     for(const row of db.prepare('SELECT slot FROM personnel_space_images WHERE employee_id=?').all(id))if(!keys.has(row.slot))db.prepare('DELETE FROM personnel_space_images WHERE employee_id=? AND slot=?').run(id,row.slot);

@@ -42,7 +42,7 @@ test('spectators see public plays and each other, never private cards or money, 
   db.prepare("UPDATE profiles SET avatar_preset='sand' WHERE employee_id=4").run();
   assert.match((await call(1)).data.room.spectators[0].avatar,/avatar-pixel-sand\./);
   db.prepare("UPDATE profiles SET avatar_url='data:image/png;base64,iVBORw0KGgo=' WHERE employee_id=4").run();
-  assert.match((await call(1)).data.room.spectators[0].avatar,/^\/api\/media\/avatar\/4\?.*&size=64$/,'custom spectator avatars take priority');
+  assert.match((await call(1)).data.room.spectators[0].avatar,/^\/api\/media\/alias-avatar\/[a-f0-9]{24}\?.*&size=64$/,'custom spectator avatars take priority');
   assert.equal((await call(4,{action:'start',room:room.id,revision:room.revision,requestId:randomUUID()})).status,400);
   room=(await call(1,{action:'start',fillBots:true,room:room.id,revision:room.revision,requestId:randomUUID()})).data.room;
   assert.equal(room.money.rules.base,500);

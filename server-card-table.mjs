@@ -1,3 +1,4 @@
+import {identityAvatar} from './server-identity-avatar.mjs';
 import {mapRankingIdentities} from './server-ranking-identity.mjs';
 import {installCardRankings} from './server-card-rankings.mjs';
 import {createInputTiming} from './server-input-timing.mjs';
@@ -79,7 +80,7 @@ export function tableView(room,employeeId,spectating=false){
 export function installCardTables({rankingIdentity=row=>row,db,send,readBody,requireEmployee,sessionEmployee,balanceFor,recordLedger,highlights,gameTax,clock=()=>Date.now(),schedule=setInterval,cancel=clearInterval}){
  installAvatarPresets(db);
  const profileFor=db.prepare('SELECT anonymous_name,avatar_url,avatar_preset FROM profiles WHERE employee_id=?');
- const portraitFor=(p,cache)=>{if(cache?.has(p.id))return cache.get(p.id);const profile=profileFor.get(p.id),url=storedAvatar(p.id,profile?.avatar_url??p.avatar,profile?.avatar_preset,64)||defaultAvatar('slate');cache?.set(p.id,url);return url;};
+ const portraitFor=(p,cache)=>{if(cache?.has(p.id))return cache.get(p.id);const profile=profileFor.get(p.id),url=identityAvatar(db,p.id,'anonymous',64)||defaultAvatar('slate');cache?.set(p.id,url);return url;};
  db.exec('CREATE TABLE IF NOT EXISTS card_table_rooms(id TEXT PRIMARY KEY,state_json TEXT NOT NULL,updated_at INTEGER NOT NULL)');
  db.exec("DROP TABLE IF EXISTS card_auto_preferences;CREATE TABLE IF NOT EXISTS card_bot_preferences(employee_id INTEGER PRIMARY KEY,level TEXT NOT NULL CHECK(level IN ('easy','standard','smart')))");
  const botLevel=id=>db.prepare('SELECT level FROM card_bot_preferences WHERE employee_id=?').get(id)?.level||'standard';

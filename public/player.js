@@ -1330,12 +1330,13 @@ ${emp.abilityNote&&!emp.personalMessage?`                <dl class="directory-de
         await nextPaint();
         if(art.shown||!signalOverlay.classList.contains('hidden')){signalOverlay.dataset.assetLoading='complete';signalPhase('欢迎归岗，'+emp.name,100,'ACCESS GRANTED. YOUR WORKSTATION IS READY.');await new Promise(resolve=>setTimeout(resolve,900));}
         document.documentElement.dataset.entryState='ready';
+        void personnelCompletion.enter({notify:freshLogin||newVisit});
         const atHome=!byId('view-profile').classList.contains('hidden');
         pendingHomeVisit=newVisit&&!atHome;
         adsUI?.enter({popup:newVisit&&atHome});
         }catch(error){
           window.AVEDContainmentAccess.reset();
-          adsUI?.reset();currentUser=null;innerAppView.classList.add('hidden');landingView.classList.remove('hidden');
+          adsUI?.reset();personnelCompletion.reset();currentUser=null;innerAppView.classList.add('hidden');landingView.classList.remove('hidden');
           document.body.classList.remove('theme-inner');document.body.classList.add('theme-landing');
           throw error;
         }finally{innerAppView.classList.remove('intranet-preparing');}
@@ -1405,7 +1406,7 @@ ${emp.abilityNote&&!emp.personalMessage?`                <dl class="directory-de
         if(th.preview){byId('forum-detail-main-post').textContent='';delete byId('forum-detail-main-post').dataset.rendered;}else renderForumMain(th);return forumReplies.open(th.id,replyId);
       }
       function forumBalance(item){return item.balance==null?'':`<span class="forum-author-balance"> ${fmtMoney(item.balance)}</span>`;}
-      function forumAuthor(item){const name=item.anonymousName||'未登记内网 ID',official=item.isForumAdmin===1&&!item.personaId,real=!item.personaId&&item.identityMode==='real';return `<span class="forum-author"${official?' data-forum-admin="true" data-contamination-exempt data-type-ignore':''} data-forum-presence="${esc(item.presenceKey||'')}" data-online="false">${real&&item.avatarUrl?`<span class="forum-author-avatar"><img src="${esc(item.avatarUrl)}" alt="" width="28" height="28" loading="lazy" decoding="async"></span>`:''}<span class="forum-author-name"><b${official?' class="forum-admin-badge"':''}>${official?'['+esc(name)+']':esc(name)}</b><i class="forum-online-dot" aria-label="在线" hidden></i></span>${real&&!official?' <i class="forum-real-badge">实名</i>':''}${item.canEdit&&!item.personaId?'<small class="forum-mine-badge">我的发言</small>':''}<small class="forum-author-activity" hidden></small></span>`;}
+      function forumAuthor(item){const name=item.anonymousName||'未登记内网 ID',official=item.isForumAdmin===1&&!item.personaId,real=!item.personaId&&item.identityMode==='real';return `<span class="forum-author"${official?' data-forum-admin="true" data-contamination-exempt data-type-ignore':''} data-forum-presence="${esc(item.presenceKey||'')}" data-online="false">${item.avatarUrl?`<span class="forum-author-avatar"><img src="${esc(item.avatarUrl)}" alt="" width="28" height="28" loading="lazy" decoding="async"></span>`:''}<span class="forum-author-name"><b${official?' class="forum-admin-badge"':''}>${official?'['+esc(name)+']':esc(name)}</b><i class="forum-online-dot" aria-label="在线" hidden></i></span>${real&&!official?' <i class="forum-real-badge">实名</i>':''}${item.canEdit&&!item.personaId?'<small class="forum-mine-badge">我的发言</small>':''}<small class="forum-author-activity" hidden></small></span>`;}
 
       async function refreshForum({list=false}={}){if(currentForumThreadId){await forumReplies.refresh();if(list)await forumBrowser.load();return;}return forumBrowser.load();}
       async function openForumThread(id,replyId,{navigation=true}={}){
@@ -1608,6 +1609,7 @@ ${emp.abilityNote&&!emp.personalMessage?`                <dl class="directory-de
       const personalUI=AVEDPersonalUI({api,esc,byId,getUser:()=>currentUser,getProfile:()=>playerProfile,getAchievements:()=>playerAchievements,getRecords:()=>playerGameRecords,welfare:()=>welfareUI,onBalance:b=>{if(currentUser){currentUser.balance=b;syncUserHeaderUI();profileFreshAt=0;}},onDailyCheckin:performDailyCheckin,showToast});
       const personnelSection=document.createElement('section');personnelSection.id='view-personnel-space';personnelSection.className='hidden';byId('view-profile').parentElement.append(personnelSection);mainViews.push('personnel-space');
       const personnelSpaceUI=AVEDPersonnelSpace.create({getUser:()=>currentUser,root:personnelSection,onOpen:id=>{if(location.hash==='#/departments')history.replaceState({...history.state,avedDirectory:{filter:window.avedDepartmentFilter,scrollY:window.scrollY}},'',location.href);switchMainView('personnel-space',{spaceId:id});history.replaceState({...history.state,avedPersonnelFrom:true},'',location.href);},onBack:()=>{if(history.state?.avedPersonnelFrom)history.back();else switchMainView('profile');},openWork:id=>communityUI.openLifeWork(id)});
+      const personnelCompletion=AVEDPersonnelCompletion({getUser:()=>currentUser,request:api,onOpen:()=>switchMainView('personnel-space',{spaceId:currentUser.id})});
       document.addEventListener('click',event=>{const enterOwn=event.target.closest('[data-own-space-enter]');if(enterOwn&&currentUser){switchMainView('personnel-space',{spaceId:currentUser.id});return;}const own=event.target.closest('[data-own-space-edit]');if(own&&currentUser){personnelSpaceUI.openEditor(currentUser.id);return;}const card=event.target.closest('[data-personnel-id]');if(card&&currentUser)personnelSpaceUI.openSummary(Number(card.dataset.personnelId),card);});
       document.addEventListener('keydown',event=>{const card=event.target.closest('[data-personnel-id]');if(card&&(event.key==='Enter'||event.key===' ')){event.preventDefault();card.click();}});
       new MutationObserver(()=>{if(!currentUser)personnelSpaceUI.reset();}).observe(innerAppView,{attributes:true,attributeFilter:['class']});
@@ -1628,7 +1630,7 @@ ${emp.abilityNote&&!emp.personalMessage?`                <dl class="directory-de
         request:activity=>api(activity?'/api/session/activity':'/api/session',{method:activity?'POST':'GET',timeoutMs:10000,retries:0,keepalive:activity}),
         onReturn:returnToPersonalHome,
         onExpire:()=>{
-          adsUI?.reset();window.AVEDContainmentAccess.reset();currentUser=null;achievementAlerts?.ensure();innerAppView.classList.add('hidden');landingView.classList.remove('hidden');
+          adsUI?.reset();personnelCompletion.reset();window.AVEDContainmentAccess.reset();currentUser=null;achievementAlerts?.ensure();innerAppView.classList.add('hidden');landingView.classList.remove('hidden');
           document.body.classList.remove('theme-inner');document.body.classList.add('theme-landing');
           document.documentElement.dataset.entryState='landing';
         }

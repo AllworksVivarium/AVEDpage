@@ -1,3 +1,4 @@
+import {resolveAliasAvatar} from './server-avatar-alias.mjs';
 import {createHash} from 'node:crypto';
 import {avatarBytes} from './server-avatar.mjs';
 
@@ -20,11 +21,11 @@ export function installMedia({db,send,requireEmployee}) {
   db.exec('CREATE TABLE IF NOT EXISTS avatar_thumbnails(employee_id INTEGER NOT NULL,version TEXT NOT NULL,size INTEGER NOT NULL,image BLOB NOT NULL,PRIMARY KEY(employee_id,version,size))');
   const pending=new Map();
   return {forgetAccount(){versions.clear();versionBytes=0;},async handle(req,res,url) {
-    const match=url.pathname.match(/^\/api\/media\/(avatar|thread|reply|life)\/(\d+)$/);
+    const match=url.pathname.match(/^\/api\/media\/(avatar|thread|reply|life|alias-avatar)\/([a-f0-9]+)$/);
     if(!match)return false;
     const employee=requireEmployee(req,res);if(!employee)return true;
     if(!['GET','HEAD'].includes(req.method)){send(res,405,{error:'影像读取指令无效。'});return true;}
-    const [,kind,id]=match;
+    let [,kind,id]=match;if(kind==='alias-avatar'){if(!/^[a-f0-9]{24}$/.test(id)||(id=resolveAliasAvatar(db,id))===undefined){send(res,404,{error:'影像不存在。'});return true;}kind='avatar';}else if(!/^\d+$/.test(id))return false;
     let row;
     if(kind==='avatar')row=db.prepare('SELECT avatar_url AS value,1 AS public FROM profiles WHERE employee_id=?').get(id);
     if(kind==='thread')row=db.prepare("SELECT image_data AS value,(status='published' AND moderation='approved' AND deleted_at='') AS public FROM forum_threads WHERE id=?").get(id);

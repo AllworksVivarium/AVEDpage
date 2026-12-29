@@ -1,3 +1,4 @@
+import {identityAvatar} from './server-identity-avatar.mjs';
 import {proofRandom} from './server-economy.mjs';
 import {installFunDerbyAchievements} from './server-fun-achievements.mjs';
 import {MAX_SHARED_GAME_STAKE,validateGameStake} from './game-stake-limits.mjs';
@@ -33,7 +34,7 @@ export function installDerby({db,send,readBody,requireEmployee,sessionEmployee,b
  }
  function supporters(race){
   if(!hasProfiles)return [];
-  return db.prepare("SELECT w.employee_id AS id,w.market,w.runner,p.anonymous_name AS name,p.avatar_url AS avatar FROM derby_wagers w LEFT JOIN profiles p ON p.employee_id=w.employee_id WHERE w.race_id=? ORDER BY w.employee_id,w.market").all(race.id).map(p=>({...p,name:p.name||'员工 '+p.id,avatar:p.avatar?mediaReference('avatar',p.id,p.avatar,64):robotAvatar(p.id)}));
+  return db.prepare("SELECT w.employee_id AS id,w.market,w.runner,p.anonymous_name AS name,p.avatar_url AS avatar FROM derby_wagers w LEFT JOIN profiles p ON p.employee_id=w.employee_id WHERE w.race_id=? ORDER BY w.employee_id,w.market").all(race.id).map(p=>({...p,name:p.name||'员工 '+p.id,avatar:identityAvatar(db,p.id,'anonymous',64)||robotAvatar(p.id)}));
  }
  let cachedSeed,cachedPlan;
  const planFor=race=>{if(cachedSeed!==race.seed){cachedSeed=race.seed;cachedPlan=animalPlan(race.seed);}return cachedPlan;};

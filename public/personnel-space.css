@@ -316,3 +316,31 @@
 .personnel-felt-board .personnel-note-fold{fill:#eee6d3;stroke:#8c806c;stroke-opacity:.3;stroke-width:.4;pointer-events:none}
 .personnel-fixed-images input[type=file]::file-selector-button{font:12px/1.4 var(--type-ui);text-align:center;padding:7px 10px;margin-right:8px;background:var(--personnel-paper);color:var(--inner-text-main);border:1px solid var(--personnel-line);border-radius:0;cursor:pointer}
 .personnel-fixed-images .personnel-upload{border-top:1px solid var(--personnel-line);padding-top:6px}
+/* Same Plex family as the site; lighter ink on the physical pass. */
+.personnel-pass{font-family:var(--type-ui);--inner-text-main:#49514e;--inner-text-muted:#687069;color:#49514e}
+.personnel-pass .personnel-identity h1{font-family:var(--type-ui);font-weight:400;letter-spacing:.065em;color:#414c49;line-height:1.35}
+.personnel-pass .personnel-employment dd{font-family:var(--type-ui);font-weight:400;color:#4d5751}
+.personnel-pass .personnel-employment dt{color:#727a70}
+.personnel-pass .personnel-record-eyebrow,.personnel-pass .personnel-en{color:#727a70}
+.personnel-pass .personnel-file-number b{font-family:var(--type-code);font-weight:400;color:#49534e}
+.personnel-pass-footer .personnel-en{color:#bbc5bb}
+.personnel-portrait-empty{display:block;width:100%;height:174px;box-sizing:border-box;border:1px solid #a9afa5;background:linear-gradient(145deg,#d3d5c9,#dadbce);box-shadow:inset 0 1px 3px #4b554514}
+.personnel-pass .personnel-photo-frame:has(.personnel-portrait-empty){min-height:0}
+[data-own-space-enter],[data-own-space-edit]{position:relative}
+[data-personnel-incomplete]::after{content:'';position:absolute;right:5px;top:5px;width:7px;height:7px;background:#a7433e;border-radius:50%;box-shadow:0 0 0 2px var(--inner-card-bg,#181a18);pointer-events:none}
+.personnel-completion-notice{position:fixed;right:20px;top:70px;width:min(350px,calc(100vw - 40px));display:flex;gap:8px;align-items:start;z-index:1500;padding:14px 12px 14px 16px;border:1px solid var(--inner-border-soft,#77786a);border-left:3px solid #a7433e;background:var(--inner-card-bg,#1c1f1c);color:var(--inner-text-main,#dedbd0);box-shadow:2px 4px 12px #0004;font:12px/1.8 var(--type-ui)}
+.personnel-completion-notice button{border:0;background:transparent;color:inherit;padding:0;font:inherit;cursor:pointer}
+.personnel-completion-notice button:first-child{flex:1;text-align:left;line-height:1.8}
+.personnel-completion-notice button:last-child{display:grid;place-items:center;flex:none;width:22px;height:22px;font-size:17px;color:var(--inner-text-muted,#a6a79c)}
+@media(max-width:760px){.personnel-pass .personnel-portrait-empty{height:115px}}
+@media(min-width:1100px){#view-personnel-space .personnel-pass .personnel-portrait-empty{height:126px}}
+@media(min-width:1100px){#view-personnel-space>.personnel-page>.personnel-identity-grid:not(:has(.personnel-staff-record)){grid-template-columns:minmax(0,1fr)}#view-personnel-space .personnel-identity-grid:not(:has(.personnel-staff-record))>.personnel-pass-stage{width:100%;max-width:820px;justify-self:center}}
+/* Warm neutral ink; the motto replaces the decorative A/V mark. */
+.personnel-pass{color:#4b4a46;--inner-text-main:#4b4a46;--inner-text-muted:#73716a}
+.personnel-pass .personnel-identity h1{color:#484742}
+.personnel-pass .personnel-employment dd{color:#53514c}
+.personnel-pass .personnel-employment dt,.personnel-pass .personnel-record-eyebrow,.personnel-pass .personnel-en{color:#77746b}
+.personnel-pass .personnel-file-number b{color:#4d4b45}
+.personnel-pass-footer .personnel-en{color:#bbc5bb}
+.personnel-pass-motto{margin-left:auto;max-width:170px;text-align:right;font:400 9px/1.7 var(--type-code);letter-spacing:.12em;color:#c5c6ba}
+.personnel-editor-actions [data-saved=true]{color:var(--inner-text-muted);font:12px var(--type-ui)}

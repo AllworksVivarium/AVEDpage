@@ -12,11 +12,11 @@
  const select=(name,value,choices)=>`<select data-field="${name}">${choices.map(([v,t])=>`<option value="${v}" ${String(value)===String(v)?'selected':''}>${t}</option>`).join('')}</select>`;
  const rich=value=>window.AVEDDossierContent.rich(value).replaceAll('tabindex="0" aria-label="遮盖内容，聚焦可查阅"','tabindex="0" role="button" aria-expanded="false" aria-label="遮盖内容"');
  function identity(person,images,message=''){
-  return '<div class="personnel-identity"><div class="personnel-photo-frame">'+image(images.portrait,'个人证件照','personnel-portrait')+english('ID PORTRAIT','personnel-photo-label')+'</div><div class="personnel-identity-copy">'+english('EMPLOYEE RECORD','personnel-record-eyebrow')+'<h1>'+esc(person.name)+'</h1><dl class="personnel-employment">'+[['所属部门',person.department,'DEPARTMENT'],['职务',person.positionTitle,'POSITION']].filter(([,value])=>value).map(([label,value,en])=>'<div><dt><span>'+label+'</span>'+english(en)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl>'+(message?'<div class="personnel-message">'+english('PERSONAL NOTE')+rich(message)+'</div>':'')+'</div></div>';
+  return '<div class="personnel-identity"><div class="personnel-photo-frame">'+(images.portrait?image(images.portrait,'个人证件照','personnel-portrait'):'<span class="personnel-portrait-empty" aria-label="证件照待上传"></span>')+english('ID PORTRAIT','personnel-photo-label')+'</div><div class="personnel-identity-copy">'+english('EMPLOYEE RECORD','personnel-record-eyebrow')+'<h1>'+esc(person.name)+'</h1><dl class="personnel-employment">'+[['所属部门',person.department,'DEPARTMENT'],['职务',person.positionTitle,'POSITION']].filter(([,value])=>value).map(([label,value,en])=>'<div><dt><span>'+label+'</span>'+english(en)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl>'+(message?'<div class="personnel-message">'+english('PERSONAL NOTE')+rich(message)+'</div>':'')+'</div></div>';
  }
  function pass(person,images,message=''){
-  const number=String(person.id).padStart(4,'0');
-  return '<div class="personnel-pass-stage"><div class="personnel-pass" data-department="'+(departmentStyle[person.department]||'corporate')+'"><div class="personnel-pass-clip" aria-hidden="true"></div><header class="personnel-masthead"><div class="personnel-company"><span class="personnel-company-mark" aria-hidden="true"></span><div><span>A.V.E.D.</span>'+english('PERSONNEL PASS')+'</div></div><span class="personnel-file-number">'+english('RECORD NO.')+'<b>'+number+'</b></span></header>'+identity(person,images,message)+'<footer class="personnel-pass-footer"><div class="personnel-pass-barcode" aria-hidden="true"></div><span>'+english('EMPLOYEE RECORD')+'<b>AVED / '+number+'</b></span><span class="personnel-pass-wordmark" aria-hidden="true">A / V</span></footer></div></div>';
+  const number=/^[A-F0-9]{4}$/.test(person.passCode||'')?person.passCode:'—';
+  return '<div class="personnel-pass-stage"><div class="personnel-pass" data-department="'+(departmentStyle[person.department]||'corporate')+'"><div class="personnel-pass-clip" aria-hidden="true"></div><header class="personnel-masthead"><div class="personnel-company"><span class="personnel-company-mark" aria-hidden="true"></span><div><span>A.V.E.D.</span>'+english('PERSONNEL PASS')+'</div></div><span class="personnel-file-number">'+english('PERSONNEL ID')+'<b>'+number+'</b></span></header>'+identity(person,images,message)+'<footer class="personnel-pass-footer"><div class="personnel-pass-barcode" aria-hidden="true"></div><span>'+english('EMPLOYEE RECORD')+'<b>AVED / '+number+'</b></span><span class="personnel-pass-motto" lang="en">SECURE. CONTAIN.<br>PROTECT.</span></footer></div></div>';
  }
  function mediaFigure(url,label,en,cls=''){
   if(!url)return '';
@@ -51,7 +51,7 @@
   let auditBoard=null,auditSerial=0;
   async function openSocial(id){if(!admin)return;const auditEpoch=++auditSerial;const owner=getUser()?.id;if(!owner)return;const data=await request(path(id));if(!current(owner)||auditEpoch!==auditSerial)return;audit.innerHTML='<header><h2>'+esc(data.employee.name)+' / 交流记录</h2>'+button('×','data-audit-close aria-label="关闭交流记录"')+'</header><section class="personnel-social" data-space-social></section>';audit.showModal();auditBoard?.stop();auditBoard=window.AVEDPersonnelSocial.create({root:audit,getUser,request,path,admin:true});await auditBoard.show(id,data.employee.name,data.images.portrait);}
   audit.addEventListener('click',e=>{if(e.target.closest('[data-audit-close]'))audit.close();});audit.addEventListener('close',()=>{auditSerial++;auditBoard?.stop();});
-  function reset(){auditSerial++;audit.close();audit.replaceChildren();social?.stop();serial++;editorSerial++;shown=null;editing=null;pending={};dirty=false;locked=false;summary.close();editor.close();if(root)root.replaceChildren();}
+  function reset(){flushDraft();auditSerial++;audit.close();audit.replaceChildren();social?.stop();serial++;editorSerial++;shown=null;editing=null;pending={};dirty=false;locked=false;summary.close();editor.close();if(root)root.replaceChildren();}
   async function openSummary(id,trigger){
    if(!getUser())return;
    const epoch=++serial,owner=getUser().id;summaryTrigger=trigger;summary.innerHTML=`<header>${button('×','data-summary-close aria-label="关闭个人资料"')}</header><div class="personnel-status" role="status"></div>`;summary.showModal();summary.setAttribute('aria-busy','true');
@@ -94,7 +94,7 @@
    const forms=window.AVEDPersonnelForms,structured=forms.parse(m),template=forms.templates[m.title];
    return `<details class="personnel-module-fields" data-module="${m.id}" open><summary>${esc(m.title)}</summary><label class="personnel-module-name">模块名称<input data-field="title" list="personnel-module-presets" maxlength="80" value="${esc(m.title)}"></label><details class="personnel-layout-settings"><summary>排版设置</summary><div class="personnel-module-controls">${'<label>布局'+select('columns',m.columns,[[1,'单列正文'],[2,'双列正文']])+'</label>'}<label>字体${select('font',m.font,[['ui','正文'],['heading','标题字体'],['code','等宽']])}</label><label>字号${select('size',m.size,[[13,'13'],[14,'14'],[16,'16'],[18,'18']])}</label><label class="personnel-check"><input data-field="indent" type="checkbox" ${m.indent?'checked':''}>首行缩进</label></div>${structured?'':'<p class="personnel-layout-note">双列将正文左右分排；预览显示双列，手机阅读自动合为单列。</p>'}</details>${structured?forms.markup(structured,esc,button):''}<label>${structured?'补充正文':'正文'}<textarea data-field="body" maxlength="12000" rows="7">${esc(structured?structured.rest:m.body)}</textarea></label><div class="personnel-format-tools">${['加粗','小标题','列表','编号列表','引用','等宽','表格','遮盖'].map(t=>button(t,'data-format="'+t+'"')).join('')}${template?button('插入格式','data-module-template'):''}</div><details class="personnel-module-attachment"><summary>档案图片</summary>${upload('image_'+m.id,'档案图片')}</details><div class="personnel-module-actions">${button('上移','data-module-action="up"')}${button('下移','data-module-action="down"')}${button('移除模块','data-module-action="remove"')}</div></details>`;
   }
-  function error(message){const node=editor.querySelector('[role=alert]');if(node)node.textContent=message;}
+  function error(message){const node=editor.querySelector('[role=alert]');if(node){node.textContent=message;node.removeAttribute('data-saved');}}
   let catalogNext=null,catalogBusy=false;
   async function loadWorkChoices(more=false){
    const host=editor.querySelector('[data-work-choices]');if(!host||catalogBusy||!more&&host.dataset.loaded)return;
@@ -112,22 +112,26 @@
    const ids=new Set(editing.document.works?.ids||[]);for(const item of f.querySelectorAll('[data-work-choice]'))if(item.checked)ids.add(Number(item.value));else ids.delete(Number(item.value));
    editing.document={decoration:f.elements.decoration.checked,message:f.elements.message.value,texture:f.elements.texture.value,works:{mode:f.elements.worksMode.value,ids:[...ids]},modules:[...f.querySelectorAll('[data-module]')].map(row=>{const values=Object.fromEntries([...row.querySelectorAll('[data-field]')].map(el=>[el.dataset.field,el.type==='checkbox'?el.checked:el.value]));return {...values,id:row.dataset.module,body:window.AVEDPersonnelForms.collect(row),columns:Number(values.columns),size:Number(values.size),image:editing.images['image_'+row.dataset.module]?'image_'+row.dataset.module:''};})};
   }
+  let draftTimer=null,draftOwner=null,savedImages={};
+  function flushDraft(){clearTimeout(draftTimer);if(!dirty||!editing||!editor.open||!current(draftOwner))return;collect();window.AVEDPersonnelDraft?.write(draftOwner,editing.employee.id,editing.revision,editing.document,savedImages);}
+  function queueDraft(){clearTimeout(draftTimer);draftTimer=setTimeout(flushDraft,450);}
+  window.addEventListener('pagehide',flushDraft);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushDraft();});
   let previewFrame=null;
   function preview(){if(previewFrame!==null)return;previewFrame=requestAnimationFrame(()=>{previewFrame=null;if(editing&&editor.open){collect();editor.querySelector('[data-space-preview]').innerHTML=render(editing);}});}
   async function openEditor(id){
    if(!getUser()||locked)return;const epoch=++editorSerial,owner=getUser().id;
-   editor.innerHTML=`<header><h2>编辑个人空间</h2>${button('×','data-editor-close aria-label="关闭编辑"')}</header><div role="alert"></div>`;pending={};pendingFiles=0;dirty=false;catalogBusy=false;catalogNext=null;editor.showModal();editor.setAttribute('aria-busy','true');
+   editor.classList.remove('personnel-preview-open');editor.innerHTML=`<header><h2>编辑个人空间</h2>${button('×','data-editor-close aria-label="关闭编辑"')}</header><div role="alert"></div>`;pending={};pendingFiles=0;dirty=false;catalogBusy=false;catalogNext=null;editor.showModal();editor.setAttribute('aria-busy','true');
    try{
-    const data=await request(path(id));if(epoch!==editorSerial||!current(owner)||!editor.open)return;if(!data.canEdit)throw Error('您的权限不足');editing=data;
-    editor.innerHTML=`<header><h2>${esc(data.employee.name)} / 编辑个人空间</h2><div>${button('预览','data-preview-toggle aria-pressed="false"')}${button('×','data-editor-close aria-label="关闭编辑"')}</div></header><div class="personnel-editor-layout"><form class="personnel-edit-form"><div class="personnel-fixed-images">${upload('portrait','证件照',true)}${upload('card','员工资料卡',true)}${upload('standing','全身照')}</div><label class="personnel-check"><input type="checkbox" name="decoration" ${data.document.decoration!==false?'checked':''}>标题底纹</label><label>个人留言<textarea name="message" maxlength="500" rows="3">${esc(data.document.message)}</textarea></label><label>纹理<select name="texture">${[['plain','无纹理'],['paper','纸纹'],['grid','网格']].map(([k,t])=>`<option value="${k}" ${k===data.document.texture?'selected':''}>${t}</option>`).join('')}</select></label><fieldset class="personnel-work-settings"><legend>作品展示</legend><select name="worksMode">${[['all','全部展示'],['selected','选择展示'],['none','不展示']].map(([key,label])=>`<option value="${key}" ${key===(data.document.works?.mode||'all')?'selected':''}>${label}</option>`).join('')}</select><div data-work-choices ${data.document.works?.mode==='selected'?'':'hidden'}><div data-work-choice-list></div>${button('更多作品','data-work-choice-more hidden')}</div></fieldset><datalist id="personnel-module-presets">${presets.map(t=>`<option value="${t}">`).join('')}</datalist><div data-space-modules>${data.document.modules.map(moduleFields).join('')}</div><div class="personnel-add-module"><select aria-label="模块名称" data-module-preset>${presets.map(t=>`<option>${t}</option>`).join('')}<option value="">自定义模块</option></select>${button('添加模块','data-module-add')}</div><div class="personnel-editor-actions"><button type="submit">保存</button><p role="alert"></p></div></form><div class="personnel-preview" data-space-preview></div></div>`;
+    const data=await request(path(id));if(epoch!==editorSerial||!current(owner)||!editor.open)return;if(!data.canEdit)throw Error('您的权限不足');editing=data;draftOwner=owner;savedImages={...data.images};const draft=window.AVEDPersonnelDraft?.read(owner,id);if(draft&&(draft.revision===data.revision||await AVEDFeedback.confirm('此设备保留了一份较早的文本草稿。是否恢复到当前编辑窗口？'))){if(epoch!==editorSerial||!current(owner)||!editor.open)return;data.document={...draft.document,modules:draft.document.modules.map(m=>({...m,image:data.images[m.image]?m.image:''}))};dirty=true;}
+    editor.innerHTML=`<header><h2>${esc(data.employee.name)} / 编辑个人空间</h2><div>${button('预览','data-preview-toggle aria-pressed="false"')}${button('×','data-editor-close aria-label="关闭编辑"')}</div></header><div class="personnel-editor-layout"><form class="personnel-edit-form"><div class="personnel-fixed-images">${upload('portrait','证件照')}${upload('card','员工资料卡')}${upload('standing','全身照')}</div><label class="personnel-check"><input type="checkbox" name="decoration" ${data.document.decoration!==false?'checked':''}>标题底纹</label><label>个人留言<textarea name="message" maxlength="500" rows="3">${esc(data.document.message)}</textarea></label><label>纹理<select name="texture">${[['plain','无纹理'],['paper','纸纹'],['grid','网格']].map(([k,t])=>`<option value="${k}" ${k===data.document.texture?'selected':''}>${t}</option>`).join('')}</select></label><fieldset class="personnel-work-settings"><legend>作品展示</legend><select name="worksMode">${[['all','全部展示'],['selected','选择展示'],['none','不展示']].map(([key,label])=>`<option value="${key}" ${key===(data.document.works?.mode||'all')?'selected':''}>${label}</option>`).join('')}</select><div data-work-choices ${data.document.works?.mode==='selected'?'':'hidden'}><div data-work-choice-list></div>${button('更多作品','data-work-choice-more hidden')}</div></fieldset><datalist id="personnel-module-presets">${presets.map(t=>`<option value="${t}">`).join('')}</datalist><div data-space-modules>${data.document.modules.map(moduleFields).join('')}</div><div class="personnel-add-module"><select aria-label="模块名称" data-module-preset>${presets.map(t=>`<option>${t}</option>`).join('')}<option value="">自定义模块</option></select>${button('添加模块','data-module-add')}</div><div class="personnel-editor-actions"><button type="submit">保存</button><p role="alert"></p></div></form><div class="personnel-preview" data-space-preview></div></div>`;
     preview();if(data.document.works?.mode==='selected')void loadWorkChoices();
    }catch(e){if(epoch===editorSerial&&current(owner))error(e.message);}
    finally{if(epoch===editorSerial)editor.removeAttribute('aria-busy');}
   }
-  async function closeEditor(){if(locked||pendingFiles)return;if(dirty&&!await window.AVEDFeedback.confirm('放弃未保存的修改？'))return;editor.close();}
+  async function closeEditor(){if(locked||pendingFiles)return;flushDraft();if(dirty&&!await window.AVEDFeedback.confirm('放弃未保存的修改？'))return;editor.close();}
   editor.addEventListener('cancel',event=>{event.preventDefault();closeEditor();});
   editor.addEventListener('close',()=>{editorSerial++;editing=null;pending={};dirty=false;});
-  editor.addEventListener('input',event=>{if(event.target.matches('input[type=file]'))return;dirty=true;if(event.target.name==='worksMode'){editor.querySelector('[data-work-choices]').hidden=event.target.value!=='selected';if(event.target.value==='selected')void loadWorkChoices();}const row=event.target.closest('[data-module]');if(row&&event.target.dataset.field==='title')row.querySelector('summary').textContent=event.target.value;preview();});
+  editor.addEventListener('input',event=>{if(event.target.matches('input[type=file]'))return;dirty=true;queueDraft();if(event.target.name==='worksMode'){editor.querySelector('[data-work-choices]').hidden=event.target.value!=='selected';if(event.target.value==='selected')void loadWorkChoices();}const row=event.target.closest('[data-module]');if(row&&event.target.dataset.field==='title')row.querySelector('summary').textContent=event.target.value;preview();});
   const fileVersions=new Map();
   editor.addEventListener('change',async event=>{
    const input=event.target.closest('[data-upload-input]');if(!input||!input.files[0]||locked)return;
@@ -135,7 +139,7 @@
    try{
     const value=await AVEDImageUpload.read(input.files[0],{kind:slot==='portrait'?'avatar':'life'});
     if(epoch!==editorSerial||!current(owner)||!editing||fileVersions.get(slot)!==version||!input.isConnected)return;
-    pending[slot]=value;editing.images[slot]=value;dirty=true;input.closest('[data-upload]').querySelector('[data-upload-preview]').innerHTML=image(value,input.closest('label').textContent);error('');preview();
+    pending[slot]=value;editing.images[slot]=value;dirty=true;queueDraft();input.closest('[data-upload]').querySelector('[data-upload-preview]').innerHTML=image(value,input.closest('label').textContent);error('');preview();
    }catch(e){if(epoch===editorSerial)error(e.message);}
    finally{if(epoch===editorSerial){pendingFiles--;input.disabled=false;const submit=editor.querySelector('[type=submit]');if(submit)submit.disabled=pendingFiles>0||locked;}}
   });
@@ -143,11 +147,11 @@
    const b=event.target.closest('button');if(!b)return;
    if(b.hasAttribute('data-editor-close')){closeEditor();return;}
    if(!editing||locked||pendingFiles)return;
-   if(b.hasAttribute('data-table-row-add')){window.AVEDPersonnelForms.addRow(b.closest('[data-entry-table]'),esc,button);dirty=true;preview();return;}
-   if(b.hasAttribute('data-table-row-remove')){b.closest('tr').remove();dirty=true;preview();return;}
+   if(b.hasAttribute('data-table-row-add')){window.AVEDPersonnelForms.addRow(b.closest('[data-entry-table]'),esc,button);dirty=true;queueDraft();preview();return;}
+   if(b.hasAttribute('data-table-row-remove')){b.closest('tr').remove();dirty=true;queueDraft();preview();return;}
    if(b.hasAttribute('data-module-template')){const row=b.closest('[data-module]'),area=row.querySelector('textarea'),template=window.AVEDPersonnelForms.templates[row.querySelector('[data-field=title]').value];if(template){area.setRangeText('\n'+template,area.selectionStart,area.selectionEnd,'end');area.dispatchEvent(new Event('input',{bubbles:true}));}return;}
    if(b.hasAttribute('data-work-choice-more')){void loadWorkChoices(true);return;}
-   if(b.hasAttribute('data-preview-toggle')){const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));editor.classList.toggle('personnel-preview-open',on);preview();return;}
+   if(b.hasAttribute('data-preview-toggle')){const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));b.textContent=on?'关闭预览':'预览';editor.classList.toggle('personnel-preview-open',on);preview();return;}
    if(b.dataset.format){
     const area=b.closest('[data-module]').querySelector('textarea'),selected=area.value.slice(area.selectionStart,area.selectionEnd),formats={'加粗':`**${selected}**`,'小标题':`\n## ${selected}\n`,'列表':`\n- ${selected}\n`,'编号列表':`\n1. ${selected}\n`,'等宽':String.fromCharCode(96)+selected+String.fromCharCode(96),'引用':`\n> ${selected}\n`,'表格':`\n|  |  |\n| --- | --- |\n| ${selected} |  |\n`,'遮盖':`[遮盖]${selected}[/遮盖]`};
     area.setRangeText(formats[b.dataset.format],area.selectionStart,area.selectionEnd,'select');area.focus();area.dispatchEvent(new Event('input',{bubbles:true}));return;
@@ -159,16 +163,15 @@
    }
    if(b.dataset.moduleAction){const row=b.closest('[data-module]');if(b.dataset.moduleAction==='remove'){delete pending['image_'+row.dataset.module];delete editing.images['image_'+row.dataset.module];row.remove();}else if(b.dataset.moduleAction==='up')row.previousElementSibling?.before(row);else row.nextElementSibling?.after(row);}
    if(b.dataset.imageRemove){const slot=b.dataset.imageRemove;delete editing.images[slot];pending[slot]='';b.closest('[data-upload]').querySelector('[data-upload-preview]').replaceChildren();b.closest('[data-upload]').querySelector('input').value='';}
-   dirty=true;preview();
+   dirty=true;queueDraft();preview();
   });
   editor.addEventListener('submit',async event=>{
    event.preventDefault();if(locked||pendingFiles||!editing)return;collect();
-   if(!editing.images.portrait){error('请上传证件照。');return;}if(!editing.images.card){error('请上传员工资料卡。');return;}
    const owner=getUser()?.id,epoch=editorSerial,id=editing.employee.id;locked=true;error('');const fields=[...editor.querySelectorAll('input,select,textarea,button')];fields.forEach(el=>el.disabled=true);
    try{
     const keys=new Set(['portrait','card','standing',...editing.document.modules.map(m=>m.image).filter(Boolean)]);
     const saved=await request(path(id),{method:'PUT',body:{revision:editing.revision,document:editing.document,images:Object.fromEntries(Object.entries(pending).filter(([k])=>keys.has(k)))}});
-    if(epoch!==editorSerial||!current(owner))return;dirty=false;editor.close();if(root&&shown?.employee.id===id)await show(id);
+    if(epoch!==editorSerial||!current(owner))return;document.dispatchEvent(new CustomEvent('aved-personnel-saved',{detail:{id,complete:!!saved.images.portrait&&!!saved.images.card}}));editing=saved;savedImages={...saved.images};pending={};dirty=false;window.AVEDPersonnelDraft?.clear(draftOwner,id);editor.querySelectorAll('input[type=file]').forEach(input=>input.value='');error('已保存');editor.querySelector('[role=alert]')?.setAttribute('data-saved','true');if(root&&shown?.employee.id===id)await show(id);
    }catch(e){if(epoch===editorSerial&&current(owner))error(e.message);}
    finally{locked=false;if(epoch===editorSerial)fields.forEach(el=>el.disabled=false);}
   });

@@ -41,7 +41,7 @@ window.AVEDBarExtras=function({root,api,esc,getSnapshot,getIdentity,apply,onPlay
   const next=Math.min(...items.flatMap(r=>[r.startsAt,r.endsAt]).filter(t=>t>time));if(Number.isFinite(next))queueTimer=setTimeout(scheduleQueue,Math.max(20,next-time+20));
  }
  function paintContacts(){
-  const box=$(leave,'[data-contacts]');box.innerHTML=contacts.length?contacts.map(c=>`<button type="button" data-contact="${esc(c.token)}" aria-pressed="${recipient?.token===c.token}"><span class="${c.isContainment?'bar-containment-name':''}">${esc(c.name)}</span><small>信箱 ${esc(c.token.slice(0,4).toUpperCase())}</small></button>`).join(''):'<p class="bar-extra-empty">未找到收件人。</p>';
+  const box=$(leave,'[data-contacts]');box.innerHTML=contacts.length?contacts.map(c=>`<button type="button" data-contact="${esc(c.token)}" aria-pressed="${recipient?.token===c.token}"><span class="${c.isContainment?'bar-containment-name':''}">${esc(c.name)}</span><small>信箱 ${esc(c.code||c.token.slice(0,4).toUpperCase())}</small></button>`).join(''):'<p class="bar-extra-empty">未找到收件人。</p>';
  }
  async function search(){
   if(recipientMode==='public'||leavePanel!=='send'||!leave.open)return;const seq=++searchVersion,visit=generation,kind=recipientMode;

@@ -54,18 +54,23 @@ test('spaces enforce ownership, admin visibility, image access, revisions and sh
  const id=await create('space-alice'),bobId=await create('space-bob'),npcId=await create('space-npc',{identityKind:'planning_member',isNpc:true,positionTitle:'档案管理员'});
  alice=await login('space-alice');bob=await login('space-bob');
  const path='/api/personnel-spaces/'+id,adminPath='/api/admin/personnel-spaces/'+id;
- assert.equal((await req(null,path)).status,401);
+ assert.equal((await req(null,path)).status,401);assert.equal((await req(null,'/api/personnel-spaces/status')).status,401);assert.equal((await p('/api/personnel-spaces/status')).data.complete,false);
  assert.equal((await p(path)).data.revision,0);assert.equal((await b(path)).data.canEdit,false);assert.equal((await a('/api/admin/personnel-spaces/'+npcId)).data.canEdit,true);
  const png='data:image/png;base64,'+(await sharp({create:{width:16,height:24,channels:4,background:'#6a7f7f'}}).png().toBuffer()).toString('base64');
  const document={message:'个人留言',texture:'grid',modules:[{...module(),image:'image_m_one'}]};
  const localDb=new DatabaseSync(join(folder,'wanyehui.db'));localDb.prepare('UPDATE profiles SET avatar_url=? WHERE employee_id=?').run(png,id);localDb.close();
  assert.equal((await p(path)).data.images.portrait,undefined,'intranet avatars must never become personnel portraits');
- const withoutPortrait=await p(path,'PUT',{revision:0,document:emptySpace(),images:{card:png}});assert.equal(withoutPortrait.status,400);assert.equal(withoutPortrait.data.error,'请上传个人证件照。');
+ const partialId=await create('space-partial'),partialCookie=await login('space-partial'),partial=(suffix='',method='GET',body)=>req(partialCookie,'/api/personnel-spaces/'+partialId+suffix,method,body);
+ let partialSaved=await partial('','PUT',{revision:0,document:emptySpace()});assert.equal(partialSaved.status,200,'empty drafts can be saved');
+ partialSaved=await partial('','PUT',{revision:1,document:{...emptySpace(),message:'先保存证件照'},images:{portrait:png}});assert.equal(partialSaved.status,200,'a portrait can be saved without a staff card');assert.equal(partialSaved.data.images.card,undefined);assert.equal((await req(partialCookie,'/api/personnel-spaces/status')).data.complete,false);
+ const firstCode=partialSaved.data.employee.passCode;assert.match(firstCode,/^[A-F0-9]{4}$/);assert.equal((await partial()).data.employee.passCode,firstCode);
+ partialSaved=await partial('','PUT',{revision:2,document:{...emptySpace(),message:'照片稍后补上'},images:{portrait:''}});assert.equal(partialSaved.status,200);assert.equal(partialSaved.data.images.portrait,undefined);assert.equal(partialSaved.data.document.message,'照片稍后补上');
+
 
  const npcSaved=await a('/api/admin/personnel-spaces/'+npcId,'PUT',{revision:0,document:emptySpace(),images:{portrait:png,card:png}});assert.equal(npcSaved.status,200,'admins maintain spaces for characters without logins');
  assert.equal((await b(path,'PUT',{revision:0,document,images:{portrait:png,card:png}})).status,403);
  assert.equal((await p(path,'PUT',{revision:0,document,images:{portrait:png}})).status,400);
- let saved=await p(path,'PUT',{revision:0,document,images:{portrait:png,card:png,image_m_one:png}});assert.equal(saved.status,200,JSON.stringify(saved));assert.equal(saved.data.revision,1);assert.ok(!JSON.stringify(saved).includes('data:image'));
+ let saved=await p(path,'PUT',{revision:0,document,images:{portrait:png,card:png,image_m_one:png}});assert.equal(saved.status,200,JSON.stringify(saved));assert.equal(saved.data.revision,1);assert.equal((await p('/api/personnel-spaces/status')).data.complete,true);assert.ok(!JSON.stringify(saved).includes('data:image'));
  assert.equal((await p(path,'PUT',{revision:0,document})).status,409);
  assert.equal((await p(path,'PUT',{revision:1,document,images:{portrait:'data:image/svg+xml;base64,PHN2Zy8+'}})).status,400);
  assert.equal((await p(path,'PUT',{revision:1,document:{...document,modules:[{...module(),image:'missing'}]}})).status,400);
@@ -85,7 +90,7 @@ test('spaces enforce ownership, admin visibility, image access, revisions and sh
  assert.equal((await a('/api/admin/employees/'+id,'PUT',{...aliceRecord,isNpc:false,profileVisible:false})).status,200);
  for(const endpoint of [path,path+'/summary',path+'/works',path+'/social']){const blocked=await b(endpoint);assert.equal(blocked.status,403);assert.equal(blocked.data.error,'您的权限不足');}
  assert.equal((await b(path+'/impressions','POST',{text:'细致',anonymous:true})).status,403);assert.equal((await b(path+'/messages','POST',{body:'不应保存',anonymous:false})).status,403);
- assert.equal((await p(path)).status,403,'owners cannot bypass admin visibility');
+ assert.equal((await p(path)).status,403,'owners cannot bypass admin visibility');assert.equal((await p('/api/personnel-spaces/status')).data.required,false);
  assert.equal((await p(path,'PUT',{revision:1,document})).status,403);
  img=await fetch(base+saved.data.images.card,{headers:{cookie:bob,'if-none-match':etag}});assert.equal(img.status,403,'cached images still recheck permissions');
  assert.equal((await a(adminPath)).status,200);const dir=(await b('/api/player/directory')).data.items.find(e=>e.id===id);assert.equal(dir.avatarUrl,'');assert.equal(dir.bio,'');assert.equal(dir.attributes,null);

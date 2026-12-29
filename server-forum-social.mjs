@@ -1,3 +1,4 @@
+import {identityAvatar} from './server-identity-avatar.mjs';
 import {installForumCategories,forumCategoryList,resolveForumCategory} from './server-forum-categories.mjs';
 import {storedAvatar,installAvatarPresets,avatarPresets} from './server-default-avatar.mjs';
 import {ensureCompanyRobots} from './server-company-robots.mjs';
@@ -100,17 +101,17 @@ export function installForumSocialSchema(db){
  END;`);
 }
 
-// Anonymous authors never carry an avatar reference; personas never expose their operator's balance.
+// Alias avatars use opaque references; real identities use personnel portraits.
 export const forumPersonaNameSQL=id=>`(SELECT COALESCE((SELECT codename FROM company_robots WHERE employee_id=p.robot_employee_id),NULLIF(p.robot_name,''),p.name) FROM forum_personas p WHERE p.id=${id})`;
 const forumAdminSQL=a=>`${a}.persona_id IS NULL AND EXISTS(SELECT 1 FROM employees WHERE id=${a}.employee_id AND username='AVED' COLLATE BINARY)`;
 export const forumNameSQL=a=>`CASE WHEN ${a}.persona_id IS NOT NULL THEN ${forumPersonaNameSQL(a+'.persona_id')} WHEN (${forumAdminSQL(a)}) OR ${a}.identity_mode='real' THEN (SELECT display_name FROM employees WHERE id=${a}.employee_id) ELSE (SELECT anonymous_name FROM profiles WHERE employee_id=${a}.employee_id) END`;
 export const forumAuthorSQL=a=>`${forumNameSQL(a)} AS anonymousName,(${forumAdminSQL(a)}) AS isForumAdmin,EXISTS(SELECT 1 FROM employees WHERE id=${a}.employee_id AND username='AVED' COLLATE BINARY) AS suppressEditLabel,${a}.identity_mode AS identityMode,${a}.persona_id AS personaId,
  CASE WHEN ${a}.persona_id IS NULL THEN ${a}.employee_id ELSE (SELECT robot_employee_id FROM forum_personas WHERE id=${a}.persona_id) END AS presenceEmployeeId,
  CASE WHEN ${a}.persona_id IS NULL AND ${a}.identity_mode='real' THEN (SELECT avatar_url FROM profiles WHERE employee_id=${a}.employee_id) ELSE '' END AS avatarData,
- CASE WHEN ${a}.persona_id IS NULL AND ${a}.identity_mode='real' THEN ${a}.employee_id ELSE NULL END AS avatarId,CASE WHEN ${a}.persona_id IS NULL AND ${a}.identity_mode='real' THEN (SELECT avatar_preset FROM profiles WHERE employee_id=${a}.employee_id) ELSE '' END AS avatarPreset,
+ CASE WHEN ${a}.persona_id IS NULL THEN ${a}.employee_id ELSE (SELECT robot_employee_id FROM forum_personas WHERE id=${a}.persona_id) END AS avatarId,CASE WHEN ${a}.persona_id IS NULL AND ${a}.identity_mode='real' THEN (SELECT avatar_preset FROM profiles WHERE employee_id=${a}.employee_id) ELSE '' END AS avatarPreset,
  CASE WHEN ${a}.persona_id IS NULL THEN (SELECT COALESCE(SUM(delta),0) FROM balance_ledger WHERE employee_id=${a}.employee_id)
  ELSE (SELECT (SELECT COALESCE(SUM(delta),0) FROM balance_ledger WHERE employee_id=p.robot_employee_id) FROM forum_personas p WHERE p.id=${a}.persona_id AND p.robot_employee_id IS NOT NULL) END AS balance`;
-export function mapForumAuthor(row){const {avatarData,avatarId,avatarPreset,presenceEmployeeId,suppressEditLabel,...rest}=row;return {...rest,...(suppressEditLabel?{editedAt:''}:{}),presenceKey:presenceKey(presenceEmployeeId,!row.personaId&&row.identityMode==='real'?'real':'anonymous'),avatarUrl:avatarId?storedAvatar(avatarId,avatarData,avatarPreset,64):''};}
+export function mapForumAuthor(row,db){const {avatarData,avatarId,avatarPreset,presenceEmployeeId,suppressEditLabel,...rest}=row;return {...rest,...(suppressEditLabel?{editedAt:''}:{}),presenceKey:presenceKey(presenceEmployeeId,!row.personaId&&row.identityMode==='real'?'real':'anonymous'),avatarUrl:db?identityAvatar(db,avatarId,!row.personaId&&(row.identityMode==='real'||row.isForumAdmin)?'real':'anonymous',64):''};}
 
 export function installForumSocial(db){
  installForumSocialSchema(db);

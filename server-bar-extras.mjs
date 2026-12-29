@@ -1,3 +1,4 @@
+import {installEmployeeIdentityCodes} from './server-employee-identity-code.mjs';
 import {installBarOrderIds} from './server-bar-retention.mjs';
 import {randomUUID} from 'node:crypto';
 import {barDrinks} from './server-bar-catalog.mjs';
@@ -19,6 +20,7 @@ export function installBarExtras({db,clock,balanceFor,recordLedger,name,isContai
  for(const column of ['batch_id','album_key'])if(!jukeColumns.has(column))db.exec(`ALTER TABLE bar_jukebox_requests ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
  const columns=new Set(db.prepare('PRAGMA table_info(employees)').all().map(x=>x.name));
  const eligibility=[columns.has('enabled')?'e.enabled=1':'1',columns.has('is_npc')?'e.is_npc=0':'1',columns.has('identity_kind')?"e.identity_kind IN ('player_employee','player_containment','planning_member')":'1',db.prepare("SELECT 1 FROM sqlite_master WHERE name='company_robots'").get()?'NOT EXISTS(SELECT 1 FROM company_robots r WHERE r.employee_id=e.id)':'1'].join(' AND ');
+ const identityCode=installEmployeeIdentityCodes(db);
  const nextOrderId=db.prepare("SELECT 1 FROM sqlite_master WHERE name='bar_orders'").get()?installBarOrderIds(db):null;
  const atomic=fn=>{const own=!db.isTransaction;if(own)db.exec('BEGIN IMMEDIATE');try{const out=fn();if(own)db.exec('COMMIT');return out;}catch(e){if(own)db.exec('ROLLBACK');throw e;}};
  const mode=value=>{if(!['anonymous','real'].includes(value))throw Error('请选择匿名或实名身份。');return value;};
@@ -30,7 +32,7 @@ export function installBarExtras({db,clock,balanceFor,recordLedger,name,isContai
   mode(kind);if(typeof query!=='string'||query.length>40)throw Error('请缩短搜索内容。');
   const label=kind==='real'?'e.display_name':"COALESCE(NULLIF(p.anonymous_name,''),'匿名员工-'||e.id)";
   const rows=db.prepare(`SELECT e.id,${label} AS label FROM employees e LEFT JOIN profiles p ON p.employee_id=e.id WHERE ${eligibility} AND e.id<>? AND instr(lower(${label}),lower(?))>0 ORDER BY label COLLATE NOCASE LIMIT 20`).all(actor.id,query.trim());
-  return rows.map(row=>{let handle=findHandle.get(row.id,kind);if(!handle){insertHandle.run(row.id,kind,randomUUID());handle=findHandle.get(row.id,kind);}return {token:handle.token,name:row.label,isContainment:isContainment(row.id)};});
+  return rows.map(row=>{let handle=findHandle.get(row.id,kind);if(!handle){insertHandle.run(row.id,kind,randomUUID());handle=findHandle.get(row.id,kind);}return {token:handle.token,name:row.label,isContainment:isContainment(row.id),...(kind==='real'?{code:identityCode(row.id)}:{})};});
  }
  let lastSweep=-Infinity;
  function sweep(force=false){

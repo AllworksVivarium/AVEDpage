@@ -35,7 +35,7 @@ export function installForumList(db){
    FROM forum_threads f JOIN profiles p ON p.employee_id=f.employee_id WHERE ${where}) SELECT * FROM feed ${cursor?'WHERE (pinRank,orderScore,id)<(?,?,?)':''} ORDER BY pinRank DESC,orderScore DESC,id DESC LIMIT ? OFFSET ?`).all(viewer,...args,...(cursor?[cursor.pin??0,cursor.score,cursor.id]:[]),pageSize+1,cursor?0:(page-1)*pageSize);
   const hasMore=rows.length>pageSize,items=rows.slice(0,pageSize),last=items.at(-1);
   const nextCursor=hasMore?Buffer.from(JSON.stringify({sort,q:search,categoryId,scope,pin:last.pinRank,score:last.orderScore,id:last.id})).toString('base64url'):null;
-  return {items:items.map(({orderScore,pinRank,...row})=>({...mapForumAuthor(row),preview:true,...preferences(viewer,row.id)})),page,pages,pageSize,total,sort,scope,q:search,categoryId,categories:forumCategoryList(db),next:hasMore?last.id:null,nextCursor};
+  return {items:items.map(({orderScore,pinRank,...row})=>({...mapForumAuthor(row,db),preview:true,...preferences(viewer,row.id)})),page,pages,pageSize,total,sort,scope,q:search,categoryId,categories:forumCategoryList(db),next:hasMore?last.id:null,nextCursor};
  };
  browse.preferences=preferences;
  browse.savePreferences=(viewer,thread,data)=>{

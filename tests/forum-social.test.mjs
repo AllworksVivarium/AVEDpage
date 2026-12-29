@@ -29,7 +29,7 @@ test('forum replies, private notifications, real avatars and authorized persona 
  assert.equal((await as(owner,'/api/profile','PUT',{anonymousName:'隐藏代号',bio:'',avatarUrl:img})).status,200);
  const thread=(await post(owner,null,'主题正文')).data.id;
  let topic=(await as(reader,'/api/player/forum/'+thread)).data.thread;
- assert.equal(topic.avatarUrl,'');assert.equal('avatarId' in topic,false);assert.equal('avatarData' in topic,false);assert.equal('employeeId' in topic,false);
+ assert.match(topic.avatarUrl,/^\/api\/media\/alias-avatar\/[a-f0-9]{24}\?v=.+&size=64$/);assert.equal((await fetch(base+topic.avatarUrl,{headers:{cookie:reader.cookie}})).status,200);assert.equal('avatarId' in topic,false);assert.equal('avatarData' in topic,false);assert.equal('employeeId' in topic,false);
  const ownerKey=topic.presenceKey;assert.match(ownerKey,/^[a-f0-9]{24}$/);assert.equal('presenceEmployeeId' in topic,false);
  const sync={tab:'forum-test-tab',active:true,activity:'cards',authors:[ownerKey],threadId:thread,revision:0};
  let presence=(await as(owner,'/api/player/forum/notifications','POST',sync));assert.equal(presence.status,200);
@@ -45,7 +45,7 @@ test('forum replies, private notifications, real avatars and authorized persona 
  await as(owner,'/api/player/forum/notifications','POST',{...sync,active:false});
  presence=await as(reader,'/api/player/forum/notifications','POST',{...sync,activity:'forum'});assert.equal(presence.data.presence.items[0].online,false);
  assert.equal((await as(owner,'/api/player/forum/thread/'+thread,'PUT',{title:'测试主题',body:'主题正文',identityMode:'real'})).status,200);
- topic=(await as(reader,'/api/player/forum/'+thread)).data.thread;assert.equal(topic.anonymousName,'主题作者');assert.match(topic.avatarUrl,/^\/api\/media\/avatar\/\d+\?v=.+&size=64$/);
+ topic=(await as(reader,'/api/player/forum/'+thread)).data.thread;assert.equal(topic.anonymousName,'主题作者');assert.equal(topic.avatarUrl,'','real identities never fall back to intranet avatars');const space=await as(owner,'/api/personnel-spaces/'+owner.id);assert.equal((await as(owner,'/api/personnel-spaces/'+owner.id,'PUT',{revision:space.data.revision,document:space.data.document,images:{portrait:img,card:img}})).status,200);topic=(await as(reader,'/api/player/forum/'+thread)).data.thread;assert.match(topic.avatarUrl,/^\/api\/personnel-spaces\/\d+\/images\/portrait\?v=/);
  assert.equal((await fetch(base+topic.avatarUrl,{headers:{cookie:reader.cookie}})).status,200);
  assert.equal((await as(reader,'/api/player/forum/personas','POST',{name:'无权角色'})).status,403);
  assert.equal((await as(reader,'/api/player/forum/personas')).data.canManage,false);
@@ -95,7 +95,7 @@ test('forum replies, private notifications, real avatars and authorized persona 
  assert.equal((await as(owner,'/api/player/forum/notifications')).data.unread,1);
  assert.equal((await as(owner,'/api/player/forum/notifications')).data.items[0].count,2,'ordinary replies share one thread notice');
  let detail=(await as(owner,'/api/player/forum/'+thread)).data,item=detail.items.find(r=>r.id===quoted);
- assert.equal(item.replyToId,reply);assert.equal(item.replyToBody,'读者回复');assert.equal(item.anonymousName,'演绎角色甲');assert.equal(item.balance,12345);assert.equal(item.avatarUrl,'');assert.equal(item.canEdit,0);
+ assert.equal(item.replyToId,reply);assert.equal(item.replyToBody,'读者回复');assert.equal(item.anonymousName,'演绎角色甲');assert.equal(item.balance,12345);assert.ok(!item.avatarUrl.includes('/api/media/avatar/'+planner.id));assert.equal(item.canEdit,0);
  assert.equal((await as(planner,'/api/player/forum/'+thread)).data.items.find(r=>r.id===quoted).canEdit,1);
  const otherThread=(await post(reader,null,'另一个主题')).data.id;
  assert.equal((await post(owner,otherThread,'跨帖引用',{replyToId:reply})).status,400);
