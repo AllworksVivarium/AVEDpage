@@ -311,3 +311,11 @@ html[data-landing-scene="image"] #gateway-snow{display:none!important}
 }
 @keyframes aved-login-ink-breathe{0%,100%{opacity:.84;text-shadow:0 0 1px #e8e9df15}50%{opacity:1;text-shadow:0 0 5px #e8e9df48}}
 @media(prefers-reduced-motion:reduce){html[data-landing-scene="cosmos"] body.theme-landing #landing-view #open-login-btn .login-trigger-copy{animation:none!important}}
+
+@layer aved-retro-override{
+ html:is([data-landing-scene="image"],[data-landing-scene="cosmos"]) body.theme-landing:not(.theme-inner) #landing-view #open-login-btn[id="open-login-btn"] .login-trigger-badge{
+  padding:7px 8px!important;min-width:42px!important;font-size:8px!important;align-self:center!important;min-height:32px!important;
+  border:1px solid #9a4943!important;background:linear-gradient(145deg,#8a171c,#65080e 65%,#4d0509)!important;
+  box-shadow:inset 1px 1px #e3a09844,inset -1px -2px #24010488,0 1px 1px #0008!important;
+ }
+}

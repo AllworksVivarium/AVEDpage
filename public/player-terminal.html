@@ -63,11 +63,13 @@
     const timer=setTimeout(()=>{if(!ready){failed=true;if(requested)show();}},25000);
     document.addEventListener('click',event=>{
       if(ready||!event.target.closest?.('#open-login-btn'))return;
-      event.preventDefault();event.stopImmediatePropagation();requested=true;loginRequested=true;show();
+      event.preventDefault();event.stopImmediatePropagation();loginRequested=true;
+      const modal=byId('login-modal');modal?.classList.remove('hidden');modal?.classList.add('flex');
+      const submit=byId('account-login-form')?.querySelector('[type=submit]');if(submit)submit.disabled=true;
     },true);
     window.AVEDEntryBoot={
-      begin(){requested=true;show();},
-      done(state){ready=true;clearTimeout(timer);window.AVEDEntryProgress.stop();const openLogin=loginRequested&&state==='landing';loginRequested=false;if(openLogin)byId('open-login-btn')?.click();},
+      begin(){requested=false;},
+      done(state){ready=true;clearTimeout(timer);window.AVEDEntryProgress.stop();const submit=byId('account-login-form')?.querySelector('[type=submit]');if(submit)submit.disabled=false;const openLogin=loginRequested&&state==='landing';loginRequested=false;if(openLogin)byId('open-login-btn')?.click();},
       fail(){failed=true;requested=true;clearTimeout(timer);show();}
     };
   })();
@@ -447,8 +449,8 @@
   <link rel="stylesheet" href="/department-archive.css?v=personnel-rules-20261123">
   <script src="/department-archive.js?v=personnel-space-20261229" defer></script>
   <link rel="stylesheet" href="/gateway-effects.css?v=stable-wordmark-20261121">
-<link rel="stylesheet" href="/gateway-study.css?v=jupiter-local-20261230">
-<link rel="stylesheet" href="/gateway-design-refinement.css?v=jupiter-local-20261230">
+<link rel="stylesheet" href="/gateway-study.css?v=jupiter-closeup-20261230">
+<link rel="stylesheet" href="/gateway-design-refinement.css?v=login-key-20261230">
 </head>
 <body class="theme-landing crt-scanlines min-h-screen flex flex-col">
   <script>window.AVEDApplyPreferences?.();window.AVEDGateway?.apply();</script>
@@ -551,7 +553,7 @@
             </div>
             <div class="login-trigger-copy">
               <div class="text-sm font-bold tracking-[0.16em] text-white flex items-center gap-2">
-                <span>员工终端确认权限</span>
+                <span>接入员工终端</span>
                 <span class="group-hover:translate-x-1 transition-transform font-mono-tech">→</span>
               </div>
               <div class="text-[10px] text-white/55 font-mono-tech tracking-wider">ACCESS A.V.E.D. INTRANET</div>
@@ -1416,7 +1418,7 @@
 <script src="/personnel-draft.js?v=recovery-20261230" defer></script>
 <script src="/personnel-space.js?v=pass-type-20261229" defer></script>
 <script src="/personnel-completion.js?v=identity-20261230" defer></script>
-<script src="/player.js?v=identity-20261230" defer></script>
+<script src="/player.js?v=explicit-logout-20261230" defer></script>
   <script src="/page-headings.js?v=notice-restore-20261120" defer></script>
   <script src="/print-signal.js?v=single-gateway-grain-20261114" defer></script>
   <script src="/terminal-frame.js?v=system-theme-icons-20261113" defer></script>
@@ -1434,7 +1436,7 @@
 <script src="/retro-terminal-fx.js?v=retro-polish-20261124r" defer></script>
 
 <link rel="stylesheet" href="/terminal-shader-textures.css?v=panel-textures-20261229">
-<script src="/gateway-study.js?v=jupiter-local-20261230" defer></script>
+<script src="/gateway-study.js?v=jupiter-closeup-20261230" defer></script>
 <script src="/gateway-original-art.js?v=approved-orbit-final-20261229" defer></script>
 </body>
 </html>

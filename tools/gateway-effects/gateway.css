@@ -237,7 +237,7 @@ body.effects-off .study-entry-console .is-typing::after {
 .study-jupiter-viewer[data-ready="true"]{transform:none}
 @media(prefers-reduced-motion:reduce){.study-jupiter-viewer{transform:none;transition:none}}
 
-/* Large planetary composition; the landing scene no longer renders Beams. */
-.study-jupiter-layer{right:-15vw;top:-10%;width:88vw;height:120%}
-@media(max-width:767px){.study-jupiter-layer{right:-32%;top:-4%;width:135%;height:85%}}
-@media(max-height:650px) and (min-width:768px){.study-jupiter-layer{top:-16%;height:136%}}
+/* Close planetary framing retains the original light beams behind the surface. */
+.study-jupiter-layer{right:-27vw;top:-40%;width:88vw;height:180%}
+@media(max-width:767px){.study-jupiter-layer{right:-70%;top:-10%;width:165%;height:110%}}
+@media(max-height:650px) and (min-width:768px){.study-jupiter-layer{top:-40%;height:180%}}

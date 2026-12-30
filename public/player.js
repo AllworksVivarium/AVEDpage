@@ -305,6 +305,7 @@
         steps.slice(0,count).forEach((text,index)=>{let entry=logs.children[index];if(!entry){entry=document.createElement('div');logs.append(entry);}entry.textContent='> '+text+(progress===100?' ✓':'');});
       }
       async function restoreSavedLogin() {
+        try{if(localStorage.getItem('aved_manual_signed_out')==='1')return;}catch{}
         if(!document.getElementById('remember-credentials-checkbox').checked||!window.PasswordCredential||!navigator.credentials)return;
         try {
           const saved=await navigator.credentials.get({password:true,mediation:'optional'});
@@ -330,6 +331,7 @@
           await nextPaint();
           signalOverlay.focus({preventScroll:true});
           const authenticated=await apiLogin(identifier,password,remember);
+          try{localStorage.removeItem('aved_manual_signed_out');}catch{}
           await window.AVEDContainmentAccess.identify(authenticated.employee);
           signalPhase('员工身份核验中',45,'IDENTITY VERIFIED; LOADING EMPLOYEE PROFILE...');
           await nextPaint();
@@ -361,7 +363,13 @@
       });
       document.getElementById('logout-btn').addEventListener('click',async()=>{
         if(window.AVEDContamination&&!await window.AVEDContamination.beforeLogout())return;
-        try{await apiLogout();location.reload();}catch(e){showToast(e.message,'warn');}
+        try{
+          await apiLogout();
+          try{localStorage.setItem('aved_manual_signed_out','1');localStorage.removeItem('aved_realname');}catch{}
+          document.getElementById('account-login-form').reset();document.getElementById('login-password').value='';
+          try{await navigator.credentials?.preventSilentAccess?.();}catch{}
+          location.reload();
+        }catch(e){showToast(e.message,'warn');}
       });
 
       // ======================================================================
@@ -1643,7 +1651,7 @@ ${emp.abilityNote&&!emp.personalMessage?`                <dl class="directory-de
       (async()=>{
         window.AVEDEntryBoot?.begin();
         const entryState=await AVEDStartup.restoreSession({
-          load:()=>loadPlayerData(),
+          load:()=>{let signedOut=false;try{signedOut=localStorage.getItem('aved_manual_signed_out')==='1';}catch{}if(signedOut)throw Object.assign(new Error('Signed out'),{status:401});return loadPlayerData();},
           enter:async employee=>{const visit=await idleSession.start(employee.id,{active:!document.hidden});await completeEnterIntranet(employee,{newVisit:visit.newVisit});await nextPaint();},
           signedOut:()=>{
             window.AVEDContainmentAccess.reset();
