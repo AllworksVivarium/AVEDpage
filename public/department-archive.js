@@ -24,7 +24,7 @@
   return items.filter(person=>filter==='*'||(filter==='公司直属'? !order.includes(person.department)&&person.identityKind!=='player_containment':person.department===filter)).sort((a,b)=>(sort==='default'?Number(direct(b))-Number(direct(a)):0)||direction*compare.compare(name(a),name(b))||pinyin.compare(String(a.id??''),String(b.id??'')));
  }
  const cards={'医疗部':'card-medical','武装部':'card-armed','科研部':'card-research','收容部':'card-containment','后勤部':'card-general'};
- const art=name=>name==='card-containment'?'/assets/department-cards/card-containment.91f0da994b01.jpeg':Object.values(cards).includes(name)?'/assets/department-cards/'+name+'.png':'/assets/uniforms/'+name+(['medical','armed-dark','armed-light','suit','containment-headset','containment-helmet'].includes(name)?'-clean.webp':'.jpeg');
+ const art=(name,large=false)=>name==='card-general'?'/assets/department-cards/'+(large?'card-logistics-2560.674926ce0e38.webp':'card-logistics-1600.7bdd9248cd01.webp'):name==='card-containment'?'/assets/department-cards/card-containment.91f0da994b01.jpeg':Object.values(cards).includes(name)?'/assets/department-cards/'+name+'.png':'/assets/uniforms/'+name+(['medical','armed-dark','armed-light','suit','containment-headset','containment-helmet'].includes(name)?'-clean.webp':'.jpeg');
  const frame=name=>'--uniform-center:'+frames[name][0]+'%;--uniform-bg:'+frames[name][1];
  function image(name,label){return '<button type="button" class="division-image" style="'+frame(name)+'" data-division-image="'+name+'" aria-label="放大查看'+label+'"><img src="'+art(name)+'" alt="'+label+'" loading="lazy"><span>查看图版 ↗</span></button>';}
  function watchImage(img){
@@ -67,7 +67,7 @@
  }
  function openImage(name,title,opener){
   if(!dialog){dialog=document.createElement('dialog');dialog.className='division-image-dialog';dialog.setAttribute('aria-label','服装规程图版');dialog.innerHTML='<header><span></span><button type="button" aria-label="关闭图版">×</button></header><div><img alt=""></div>';document.body.append(dialog);dialog.querySelector('button').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});}
-  dialog.setAttribute('aria-label',title);dialog.querySelector('header span').textContent=title;dialog.querySelector('img').src=art(name);dialog.querySelector('img').alt=title;dialog.onclose=()=>opener?.isConnected&&opener.focus();watchImage(dialog.querySelector('img'));dialog.showModal();
+  dialog.setAttribute('aria-label',title);dialog.querySelector('header span').textContent=title;dialog.querySelector('img').src=art(name,true);dialog.querySelector('img').alt=title;dialog.onclose=()=>opener?.isConnected&&opener.focus();watchImage(dialog.querySelector('img'));dialog.showModal();
  }
  const hebrew={'收容部':'אגף הכליאה','武装部':'אגף הביטחון','医疗部':'אגף הרפואה','科研部':'אגף המחקר','后勤部':'אגף הלוגיסטיקה'};
  function departmentPlate(d,he){return '<svg class="division-letterplate" viewBox="0 0 640 280" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M18 26H622M18 54H622M18 190H622M18 230H622M18 254H622M420 14V264"/><text x="18" y="44">ALLWORKS VIVARIUM // DEPARTMENT ARCHIVE</text><text class="division-letterplate-title" x="16" y="143">'+d.en.replace(' DIVISION','')+'</text><text x="18" y="180">PERSONNEL ACCESS / INTERNAL CORRESPONDENCE / ARCHIVE REGISTER</text><text x="18" y="216">'+d.en+' // A.V.E.D. INTRANET</text><text x="18" y="248" text-anchor="start" lang="he">'+he+'</text><text x="18" y="270">SECURE. CONTAIN. PROTECT. // ALLWORKS VIVARIUM</text></svg>';}
