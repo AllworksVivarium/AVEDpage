@@ -299,3 +299,15 @@ html[data-landing-scene="image"] #gateway-snow{display:none!important}
   box-shadow:inset 1px 1px #080909,inset -1px -1px #ededdf!important;
  }
 }
+
+@layer aved-retro-override{
+ html[data-landing-scene="cosmos"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn[id="open-login-btn"] .login-trigger-copy>div:last-child,
+ html[data-landing-scene="cosmos"] body.theme-landing:not(.theme-inner) #landing-view #open-login-btn[id="open-login-btn"] .login-trigger-copy>div:last-child *{color:#dddcd1!important;opacity:1!important}
+}
+
+@layer aved-retro-override{
+ html[data-landing-scene="cosmos"] body.theme-landing:not(.effects-off) #landing-view #open-login-btn .login-trigger-copy{animation:aved-login-ink-breathe 4.8s ease-in-out infinite}
+ html[data-landing-scene="cosmos"] body.theme-landing #landing-view #open-login-btn:is(:hover,:focus-visible) .login-trigger-copy{animation:none;opacity:1}
+}
+@keyframes aved-login-ink-breathe{0%,100%{opacity:.84;text-shadow:0 0 1px #e8e9df15}50%{opacity:1;text-shadow:0 0 5px #e8e9df48}}
+@media(prefers-reduced-motion:reduce){html[data-landing-scene="cosmos"] body.theme-landing #landing-view #open-login-btn .login-trigger-copy{animation:none!important}}
