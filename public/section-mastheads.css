@@ -234,7 +234,7 @@
 @layer aved-section-ui {
  body.theme-inner #inner-app-view #forum-threads-list-container>article{padding:13px 14px!important}
  body.theme-inner #inner-app-view #forum-threads-list-container>article>*+*{margin-top:6px!important}
- body.theme-inner #inner-app-view :is(#forum-threads-list-container [data-cloud-thread],#news-list-subview [data-cloud-news]){display:inline-flex;align-items:center;justify-content:center;min-height:30px!important;height:30px!important;width:auto!important;padding:4px 9px!important;font-size:12px!important;line-height:1.4!important;white-space:nowrap}
+ body.theme-inner #inner-app-view :is(#forum-threads-list-container [data-cloud-thread],#news-list-subview button[data-cloud-news]){display:inline-flex;align-items:center;justify-content:center;min-height:30px!important;height:30px!important;width:auto!important;padding:4px 9px!important;font-size:12px!important;line-height:1.4!important;white-space:nowrap}
  body.theme-inner #inner-app-view #forum-threads-list-container .forum-card-title{font-size:16px!important;line-height:1.4!important}
  body.theme-inner #inner-app-view #forum-threads-list-container .forum-card-excerpt{font-size:13px!important;line-height:1.55!important}
 }
