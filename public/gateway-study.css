@@ -241,3 +241,9 @@ html[data-landing-scene="cosmos"] .study-jupiter-viewer[data-ready="true"]{trans
 html[data-landing-scene="cosmos"] .study-jupiter-layer{right:-27vw;top:-40%;width:88vw;height:180%}
 @media(max-width:767px){html[data-landing-scene="cosmos"] .study-jupiter-layer{right:-70%;top:-10%;width:165%;height:110%}}
 @media(max-height:650px) and (min-width:768px){html[data-landing-scene="cosmos"] .study-jupiter-layer{top:-40%;height:180%}}
+
+/* Keep the beams above the opaque landing background, beneath planet and type. */
+html[data-landing-scene="cosmos"] .gateway-study-art{z-index:0;background:#050505}
+html[data-landing-scene="cosmos"] .gateway-study-art canvas{opacity:.68}
+html[data-landing-scene="cosmos"] .gateway-study-art::after{background:linear-gradient(90deg,#0003,transparent 65%),linear-gradient(0deg,#0005,transparent 35%)}
+html[data-landing-scene="cosmos"] #landing-view .gateway-hero-copy,html[data-landing-scene="cosmos"] #landing-view .landing-edge-line{z-index:5}

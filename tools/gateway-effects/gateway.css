@@ -241,3 +241,9 @@ body.effects-off .study-entry-console .is-typing::after {
 .study-jupiter-layer{right:-27vw;top:-40%;width:88vw;height:180%}
 @media(max-width:767px){.study-jupiter-layer{right:-70%;top:-10%;width:165%;height:110%}}
 @media(max-height:650px) and (min-width:768px){.study-jupiter-layer{top:-40%;height:180%}}
+
+/* Keep the beams above the opaque landing background, beneath planet and type. */
+.gateway-study-art{z-index:0;background:#050505}
+.gateway-study-art canvas{opacity:.68}
+.gateway-study-art::after{background:linear-gradient(90deg,#0003,transparent 65%),linear-gradient(0deg,#0005,transparent 35%)}
+#landing-view .gateway-hero-copy,#landing-view .landing-edge-line{z-index:5}

@@ -14,7 +14,7 @@
       return ordered.map(item => {
         const isPinned = Boolean(pinned(item));
         const cleanCategory = isPinned ? String(item.category || '').replace(/^置顶[·•\s/-]*/, '') || '通告' : item.category;
-        return `<article class="retro-corner-box notice-card${isPinned ? ' is-pinned' : ''}">
+        return `<article data-cloud-news="${escape(item.id)}" class="retro-corner-box notice-card${isPinned ? ' is-pinned' : ''}">
         <div class="notice-meta"><span class="notice-meta-left">${isPinned ? '<b class="notice-pin-stamp">置顶</b>' : ''}<span class="notice-cat">${cleanCategory}</span></span><span class="notice-meta-right">${time(item.createdAt)}<span class="notice-comment-total">留言 ${Number(item.postCount)||0}</span></span></div>
         <h2 class="notice-title-secondary"><a href="#/news/${escape(item.id)}" data-cloud-news="${escape(item.id)}" class="notice-card-link">${item.title}</a></h2>
         <p class="notice-summary">${item.summary}</p>

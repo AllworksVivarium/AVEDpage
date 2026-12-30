@@ -1476,7 +1476,7 @@ ${emp.abilityNote&&!emp.personalMessage?`                <dl class="directory-de
       },true);
       async function loadDossierComments(dossier){const owner=currentUser?.id,d=await api('/api/player/dossiers/'+dossier.dbId+'/comments');if(currentUser?.id!==owner||!scpItemsData.includes(dossier))return;dossier.realComments=d.items.map(c=>({id:String(c.id),authorName:esc(c.displayName),authorRole:esc(c.department),time:AVEDTime.markup(c.createdAt),text:esc(c.body)}));renderScpArchives();}
       document.addEventListener('click',event=>{
-        const button=event.target.closest('button,a');if(!button)return;const id=button.id;
+        const button=event.target.closest('button,a')||event.target.closest('#news-list-subview article[data-cloud-news]');if(!button)return;const id=button.id;
         if(button.dataset.cloudNews){stop(event);currentNewsId=button.dataset.cloudNews;renderCompanyNewsView();byId('news-detail-subview').scrollIntoView({block:'start'});return;}
         if(button.hasAttribute('data-forum-management-toggle')){stop(event);const panel=byId('forum-management-actions');if(panel){panel.hidden=!panel.hidden;button.setAttribute('aria-expanded',String(!panel.hidden));}return;}
         if(button.hasAttribute('data-forum-category-pin')){

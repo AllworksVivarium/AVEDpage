@@ -43,3 +43,12 @@
 .dark-mode #left-sidebar .sidebar-art-icon{background:#101112}
 .dark-mode #left-sidebar .sidebar-art-icon img{filter:none;mix-blend-mode:screen}
 @media(max-width:640px){#view-news{--notice-heading-1:22px;--notice-heading-2:19px}#view-news .notice-masthead{gap:12px}#view-news .notice-masthead>img{width:42px;height:42px}#view-news .notice-card{padding:18px}#view-news .notice-comment{padding:16px}#view-news .notice-kicker{font-size:10px}}
+
+/* A notice is one link target, including its metadata, excerpt and padding. */
+#view-news .notice-card{position:relative;isolation:isolate;cursor:pointer}
+#view-news .notice-card-link::after{content:'';position:absolute;inset:0;z-index:2;cursor:pointer}
+#view-news .notice-card:has(.notice-card-link:focus-visible){outline:2px solid var(--inner-crimson);outline-offset:3px}
+#view-news .notice-card:has(.notice-card-link:hover){border-color:var(--inner-text-muted)}
+@layer aved-retro-override{
+ body.theme-inner #inner-app-view #view-news .notice-card-link::after{pointer-events:none!important}
+}
