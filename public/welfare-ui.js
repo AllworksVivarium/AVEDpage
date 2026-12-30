@@ -31,7 +31,26 @@ window.AVEDWelfareUI=function({api,esc,byId,getUser,getProfile,onBalance,onPrefe
  transfer.querySelector('[data-transfer-back]').onclick=()=>{if(!transferBusy)review(false);};
  transfer.querySelector('[data-transfer-confirm]').onclick=async e=>{if(transferBusy)return;transferBusy=true;e.target.disabled=true;try{const d=await api('/api/player/donate/employee',{method:'POST',body:{recipientId:recipient.id,amount:transferAmount,requestId:transferKey}});onBalance(d.personal.balance);draw(d);transfer.close();showToast('已向'+recipient.name+'捐赠 '+money(transferAmount)+'。');transferKey='';}catch(err){transfer.querySelector('[data-transfer-status]').textContent=err.message;}finally{transferBusy=false;e.target.disabled=false;}};
 
- function stat(label,value,note=''){return '<article><span>'+label+'</span><strong>'+esc(value)+'</strong>'+(note?'<small class="finance-stat-note">'+esc(note)+'</small>':'')+'</article>';}
+ function stat(label,value,note=''){const content='<span>'+label+'</span><strong>'+esc(value)+'</strong>'+(note?'<small class="finance-stat-note">'+esc(note)+'</small>':'');return '<article>'+ (label==='清算债务支出'?'<button type="button" class="debt-history-entry" aria-haspopup="dialog">'+content+'</button>':content)+'</article>';}
+ const debtHistory=document.createElement('dialog');debtHistory.className='welfare-transfer-dialog debt-history-dialog';debtHistory.setAttribute('aria-labelledby','debt-history-title');debtHistory.innerHTML='<header><h3 id="debt-history-title">破产清算名单</h3><button type="button" data-debt-close aria-label="关闭窗口">×</button></header><ol data-debt-records></ol><button type="button" data-debt-more hidden>更多记录</button>';area.append(debtHistory);
+ let debtOffset=0,debtBusy=false,debtRequest=0;
+ async function loadDebtHistory(reset=false){
+  if(debtBusy&&!reset)return;
+  const serial=++debtRequest,owner=getUser()?.id;debtBusy=true;
+  const more=debtHistory.querySelector('[data-debt-more]');more.disabled=true;
+  if(reset){debtOffset=0;debtHistory.querySelector('[data-debt-records]').replaceChildren();more.hidden=true;}
+  try{
+   const d=await api('/api/player/debt/history?offset='+debtOffset);
+   if(serial!==debtRequest||owner!==getUser()?.id)return;
+   const list=debtHistory.querySelector('[data-debt-records]');
+   list.insertAdjacentHTML('beforeend',d.items.map(x=>'<li><strong>'+esc(x.name)+'</strong><span>'+esc(money(x.amount))+'</span><small>'+AVEDTime.markup(x.createdAt,'relative-clock')+'</small></li>').join('')||(!debtOffset?'<li>暂无清算记录。</li>':''));
+   debtOffset=d.next;more.hidden=d.next===null;
+  }catch(err){if(serial===debtRequest&&owner===getUser()?.id){showToast(err.message);if(reset)debtHistory.close();}}
+  finally{if(serial===debtRequest){debtBusy=false;more.disabled=false;}}
+ }
+ debtHistory.querySelector('[data-debt-close]').onclick=()=>debtHistory.close();
+ debtHistory.querySelector('[data-debt-more]').onclick=()=>loadDebtHistory();
+ byId('company-fund-summary').addEventListener('click',e=>{if(!e.target.closest('.debt-history-entry'))return;debtHistory.showModal();void loadDebtHistory(true);});
  function syncBalance(){balanceRevision++;for(const [form,paint] of donationForms){if(!form.isConnected)donationForms.delete(form);else paint();}}
  async function actionBalance(){const owner=getUser()?.id,d=await api('/api/player/finance');if(getUser()?.id!==owner)throw Error('账户已切换，请重试。');onBalance(d.balance);syncBalance();return d.balance;}
  function donationForm(target){

@@ -43,7 +43,7 @@
 #game-panel-skydive #skydive-chat-list p{margin:3px 0}
 #game-panel-skydive #skydive-chat-form{display:flex;gap:5px;border-top:1px solid var(--inner-border-soft);padding-top:12px}
 #game-panel-skydive #skydive-chat-input{flex:1;min-width:0;padding:10px 8px;font:13px sans-serif;border:1px solid var(--inner-border-soft);background:transparent;color:inherit;border-radius:0}
-#game-panel-skydive #skydive-chat-form button{padding:8px;background:var(--inner-accent,#8c3a30);color:var(--inner-accent-text,#fff);font:700 11px sans-serif;white-space:nowrap;border:0}
+#game-panel-skydive #skydive-chat-form button{padding:6px 10px;background:var(--inner-accent,#8c3a30);color:var(--inner-accent-text,#fff);font:600 12px/1.5 var(--type-ui,sans-serif);white-space:nowrap;border:1px solid var(--inner-accent);min-height:32px}
 #game-panel-skydive .flight-radio-tools{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}
 #game-panel-skydive .flight-radio-tools button{font:10px sans-serif;border:1px solid var(--inner-border-soft);padding:5px 8px;background:transparent;color:inherit}
 #game-panel-skydive #skydive-passengers-list{max-height:235px;overflow:auto;scrollbar-width:thin}

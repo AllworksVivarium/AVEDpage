@@ -68,6 +68,8 @@
 #game-panel-doudizhu .ddz-card-rank{position:absolute;left:4px;top:5px;z-index:2;display:flex;flex-direction:column;align-items:center;gap:3px}
 #game-panel-doudizhu .ddz-card-rank svg{width:11px;height:11px;shape-rendering:crispEdges}
 #game-panel-doudizhu .ddz-card-pip{position:absolute;right:8px;bottom:20px;width:23px;height:23px;filter:drop-shadow(1px 1px #fff8)}
+#game-panel-doudizhu .ddz-card-pip>svg{display:block;width:100%;height:100%;overflow:hidden}
+#game-panel-doudizhu .ddz-card:not(button),#game-panel-doudizhu .ddz-card-face{overflow:hidden}
 #game-panel-doudizhu .ddz-card svg{shape-rendering:crispEdges}
 #game-panel-doudizhu .ddz-card-corner{position:absolute;right:5px;bottom:4px;transform:rotate(180deg)}
 #game-panel-doudizhu .ddz-card-back{background:repeating-conic-gradient(#b94c46 0 25%,#813c38 0 50%) 0/6px 6px;border:3px solid #e6d9b4;outline:1px solid #15372d;display:grid;place-items:center;color:#e9cc9a}
@@ -93,7 +95,7 @@
 #game-panel-doudizhu .ddz-card.is-selected .ddz-card-face{transform:translateY(-12px);background:#fff2c8;border-color:#dba850;box-shadow:inset 0 0 0 1px #fff8db,0 0 0 2px #e8b959,3px 6px 0 #112c2799;animation:ddz-card-lift .36s ease-out}
 #game-panel-doudizhu .ddz-hand-row .ddz-card.is-selected::before{content:'';position:absolute;inset:-12px 0 0;pointer-events:auto}
 @keyframes ddz-card-lift{0%{transform:translateY(0) rotate(0)}60%{transform:translateY(-14px) rotate(-1deg)}82%{transform:translateY(-12px) rotate(.6deg)}100%{transform:translateY(-12px) rotate(0)}}
-#game-panel-doudizhu .ddz-card-check{display:none;position:absolute;left:2px;top:-13px;background:#f2c86c;color:#26372e;padding:1px 2px;font-style:normal}
+#game-panel-doudizhu .ddz-card-check{display:none;position:absolute;left:2px;top:-25px;background:#f2c86c;color:#26372e;padding:1px 2px;font-style:normal}
 #game-panel-doudizhu .is-selected .ddz-card-check{display:block}
 #game-panel-doudizhu .ddz-self{position:absolute;left:18px;right:18px;bottom:9px;display:flex;align-items:center;justify-content:space-between;font-size:11px!important}
 #game-panel-doudizhu .ddz-self>[data-ddz-self]{display:flex;align-items:center;gap:7px}.ddz-self small{display:block;color:#adbea5}
@@ -189,6 +191,13 @@ body.effects-off #game-panel-doudizhu *{animation:none!important;transition:none
 #game-panel-doudizhu .ddz-rule-examples .ddz-card-pip{position:absolute;inset:auto 3px 3px auto}
 #game-panel-doudizhu .ddz-rule-examples .ddz-card-pip svg{width:11px;height:11px}
 #game-panel-doudizhu .ddz-rule-examples .ddz-card-corner{display:none}
+@layer aved-retro-override{
+ #game-panel-doudizhu.ddz-panel .ddz-rule-examples .ddz-card{box-sizing:border-box!important;overflow:hidden!important;padding:0!important}
+ #game-panel-doudizhu.ddz-panel .ddz-rule-examples .ddz-card-rank{font:700 11px/1 'Courier New',monospace!important;left:2px!important;top:2px!important;gap:0!important}
+ #game-panel-doudizhu.ddz-panel .ddz-rule-examples .ddz-card-rank svg{display:none!important}
+ #game-panel-doudizhu.ddz-panel .ddz-rule-examples .ddz-card-pip{inset:auto 3px 3px auto!important;width:11px!important;height:11px!important;filter:none}
+ #game-panel-doudizhu.ddz-panel .ddz-rule-examples .ddz-card-pip>svg{display:block;width:100%!important;height:100%!important}
+}
 
 #game-panel-doudizhu .ddz-stakes{display:flex;align-items:center;gap:8px;font-size:11px;margin:7px 0;color:var(--ddz-ink)}
 #game-panel-doudizhu .ddz-stakes select{background:var(--ddz-dark);color:var(--ddz-ink);border:1px solid var(--ddz-rim);padding:4px 8px}
@@ -312,3 +321,38 @@ body.effects-off #game-panel-doudizhu *{animation:none!important;transition:none
 }
 
 #game-panel-doudizhu .ddz-hand{bottom:var(--self-area,48px)}
+
+/* Turn and last-play decoration must not change the seat's geometry. */
+#game-panel-doudizhu .ddz-seat{box-sizing:border-box;height:68px;border-width:1px;grid-template-rows:minmax(0,1fr)}
+#game-panel-doudizhu .ddz-seat.is-turn{border-width:1px}
+#game-panel-doudizhu .ddz-seat-name strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.3}
+#game-panel-doudizhu .ddz-seat .ddz-seat-last,
+#game-panel-doudizhu .ddz-seat.is-last-play .ddz-seat-last{position:absolute;top:100%;left:0;right:0;height:22px;min-height:0;box-sizing:border-box;margin:5px 0 0;padding:3px 5px;border-left:2px solid transparent;font-size:10px!important;line-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#game-panel-doudizhu .ddz-seat.is-last-play .ddz-seat-last{border-left-color:var(--seat-color)}
+#game-panel-doudizhu .ddz-seat-last:empty{visibility:hidden}
+#game-panel-doudizhu .ddz-trick{align-self:center;border-color:transparent;background:transparent;box-shadow:none}
+#game-panel-doudizhu .ddz-trick .ddz-card{border-color:var(--play-color);box-shadow:inset 1px 1px #fff8e8,inset -2px -3px #c5bfa5,0 0 0 1px var(--play-color),2px 3px 0 color-mix(in srgb,var(--play-color) 60%,#102a24)}
+#game-panel-doudizhu .ddz-money{white-space:pre-line}
+/* Gentle idle motion composes with the existing impact animation on the tray. */
+#game-panel-doudizhu .ddz-trick .ddz-card{animation:ddz-paper-breathe 3.6s ease-in-out infinite;transform-origin:50% 75%}
+#game-panel-doudizhu .ddz-trick .ddz-card:nth-child(3n+2){animation-delay:-1.2s}
+#game-panel-doudizhu .ddz-trick .ddz-card:nth-child(3n){animation-delay:-2.4s}
+@keyframes ddz-paper-breathe{
+ 0%,100%{translate:0 1px;rotate:-.35deg;box-shadow:inset 1px 1px #fff8e8,inset -2px -3px #c5bfa5,0 0 0 1px var(--play-color),2px 4px 0 #102a2499,3px 6px 8px #071a1955}
+ 50%{translate:0 -2px;rotate:.35deg;box-shadow:inset 1px 1px #fff8e8,inset -2px -3px #c5bfa5,0 0 0 1px var(--play-color),2px 6px 0 #102a2466,3px 9px 12px #071a1970,0 0 5px color-mix(in srgb,var(--play-color) 28%,transparent)}
+}
+body.effects-off #game-panel-doudizhu .ddz-trick .ddz-card,
+#game-panel-doudizhu[data-feedback-motion=off] .ddz-trick .ddz-card{animation:none;translate:none;rotate:none}
+@media(prefers-reduced-motion:reduce){#game-panel-doudizhu .ddz-trick .ddz-card{animation:none;translate:none;rotate:none}}
+
+/* Long plays split into two balanced, independently centred rows. */
+#game-panel-doudizhu .ddz-trick{--played-width:44px;display:flex;flex-direction:column;align-items:center;width:100%;padding:8px;gap:12px}
+#game-panel-doudizhu .ddz-trick-row{display:grid;grid-template-columns:repeat(var(--trick-gaps,1),minmax(0,1fr)) var(--played-width);width:min(100%,calc(var(--trick-gaps,1)*24px + var(--played-width)));min-width:0}
+#game-panel-doudizhu .ddz-trick-row[data-single=true]{grid-template-columns:var(--played-width);width:var(--played-width)}
+#game-panel-doudizhu .ddz-trick .ddz-card{--card-w:var(--played-width)!important;min-width:0}
+@media(max-width:650px){
+ #game-panel-doudizhu .ddz-trick{--played-width:40px}
+}
+@media(max-width:650px){
+ #game-panel-doudizhu .ddz-seat{height:60px}
+}

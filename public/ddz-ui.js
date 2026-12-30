@@ -25,7 +25,7 @@ window.AVEDCardTableUI=function({api,esc,getUser,onBalance=()=>{},playSfx=()=>{}
  const symbols={ '♠':'M6 0h4v2h2v2h2v2h2v6h-2v2h-4v-2H6v2H2v-2H0V6h2V4h2V2h2z M6 12h4v2h2v2H4v-2h2z','♥':'M2 0h4v2h4V0h4v2h2v6h-2v2h-2v2h-2v2H8v2H6v-2H4v-2H2v-2H0V2h2z','♦':'M6 0h4v2h2v2h2v2h2v4h-2v2h-2v2h-2v2H6v-2H4v-2H2v-2H0V6h2V4h2V2h2z','♣':'M6 0h4v2h2v4h2v2h2v4h-2v2h-4v-2H6v2H2v-2H0V8h2V6h2V2h2z M6 12h4v2h2v2H4v-2h2z'};
  const suit=c=>`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${symbols[c.suit]||symbols['♠']}" fill="currentColor"/></svg>`;
  function card(c,interactive=false){if(!c)return '<span class="ddz-card ddz-card-back" aria-label="未公开的底牌"><i>◆</i></span>';const joker=c.val>=16,label=joker?(c.val===16?'小王':'大王'):esc(c.label),emblem=joker?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h4v4h3V3h6v8h3V7h4v12H2zM4 21h16" fill="currentColor"/></svg>':suit(c);
-  return `<${interactive?'button':'span'} aria-label="${joker?label:esc(c.label+' '+c.suit)}" ${interactive?`type="button" data-card="${c.id}" aria-pressed="${selected.has(c.id)}"`:''} class="ddz-card ${c.red?'ddz-red':''} ${joker?'ddz-joker':''} ${selected.has(c.id)&&interactive?'is-selected':''}">${interactive?'<span class="ddz-card-face" aria-hidden="true">':''}<span class="ddz-card-rank">${joker?'<span class="ddz-joker-name">'+label+'</span>':label+suit(c)}</span><span class="ddz-card-pip">${emblem}</span><span class="ddz-card-corner">${label}</span>${interactive?'<i class="ddz-card-check" aria-hidden="true">✓</i></span>':''}</${interactive?'button':'span'}>`;
+  return `<${interactive?'button':'span'} aria-label="${joker?label:esc(c.label+' '+c.suit)}" ${interactive?`type="button" data-card="${c.id}" aria-pressed="${selected.has(c.id)}"`:''} class="ddz-card ${c.red?'ddz-red':''} ${joker?'ddz-joker':''} ${selected.has(c.id)&&interactive?'is-selected':''}">${interactive?'<span class="ddz-card-face" aria-hidden="true">':''}<span class="ddz-card-rank">${joker?'<span class="ddz-joker-name">'+label+'</span>':label+suit(c)}</span><span class="ddz-card-pip">${emblem}</span><span class="ddz-card-corner">${label}</span>${interactive?'</span><i class="ddz-card-check" aria-hidden="true">✓</i>':''}</${interactive?'button':'span'}>`;
  }
  function portrait(p){return `<span class="ddz-avatar" style="--avatar-tone:${['#739b90','#b99070','#9d83a3','#829bb0'][Math.abs(p.id||0)%4]}"><img src="${esc(p.avatar||'/assets/avatar-pixel-slate.debac0c8de54.svg')}" width="64" height="64" decoding="async" alt="${esc(p.name)}的头像"></span>`;}
  function seatTone(seat){return ['#8ac9ec','#e7ad8b','#c6afe9','#9bd1b0'][seat%4];}
@@ -39,13 +39,16 @@ window.AVEDCardTableUI=function({api,esc,getUser,onBalance=()=>{},playSfx=()=>{}
  function renderLastPlay(){
   const last=state?.last,trick=$('[data-ddz-trick]'),person=state?.seats[last?.seat];
   trick.hidden=!last||!person;
-  const cols=Math.min(last?.cards.length||1,innerWidth<650?8:12),rows=Math.ceil((last?.cards.length||0)/cols);
-  panel.style.setProperty('--trick-area',(rows?rows*(innerWidth<650?66:74)+20:80)+'px');
+  const count=last?.cards.length||0,mobile=innerWidth<650;
+  const available=$('.ddz-table-center').clientWidth||$('.ddz-felt').clientWidth-24;
+  const limit=Math.max(4,Math.min(mobile?12:18,Math.floor((available-(mobile?60:64))/24)+1));
+  const rows=count>limit?2:1,cols=Math.ceil(count/rows)||1;
+  panel.style.setProperty('--trick-area',(rows*(mobile?72:80)+22)+'px');
   if(trick.hidden){trick.replaceChildren();trick.removeAttribute('aria-label');return;}
   const direction=seatDirection(last.seat);trick.dataset.position=direction.position;
-  trick.style.setProperty('--play-color',seatTone(last.seat));trick.style.setProperty('--trick-cols',cols);
+  trick.style.setProperty('--play-color',seatTone(last.seat));trick.style.setProperty('--trick-cols',cols);trick.style.setProperty('--trick-gaps',Math.max(1,cols-1));
   trick.setAttribute('aria-label',`${direction.label} ${person.name}出的牌，${last.cards.length}张`);
-  trick.innerHTML=last.cards.map(c=>card(c)).join('');
+  trick.innerHTML=Array.from({length:rows},(_,i)=>{const cards=last.cards.slice(i*cols,(i+1)*cols);return `<div class="ddz-trick-row" style="--trick-gaps:${Math.max(1,cards.length-1)}" data-single="${cards.length===1}">${cards.map(c=>card(c)).join('')}</div>`;}).join('');
  }
  panel.addEventListener('error',e=>{const img=e.target,fallback='/assets/avatar-pixel-slate.debac0c8de54.svg';if(img.matches?.('.ddz-avatar img')&&img.getAttribute('src')!==fallback)img.src=fallback;},true);
  function stakeDraft(){const custom=$('[data-ddz-custom-base]');custom.hidden=$('[data-ddz-base]').value!=='custom';let reserve;try{reserve=state?.money?.rules.reserve??state?.reserve??Stakes.reserve(Stakes.read($('[data-ddz-base]').value,custom.value));}catch{}$('[data-ddz-reserve]').textContent=reserve?'开局锁定 '+reserve.toLocaleString():'请输入有效底注';}
@@ -55,15 +58,19 @@ window.AVEDCardTableUI=function({api,esc,getUser,onBalance=()=>{},playSfx=()=>{}
   const rules=current.money?.rules??current.moneyRules;
   if(!rules)return '正在读取本局结算规则…';
   const returns=rules.computerReturns;
-  const note=returns?`全人机局：赢时净赚结算投入的 ${returns.winPercent-100}%，输时扣除 ${100-returns.lossPercent}%`:`普通联机局：胜方获得结算投入的 2 倍，另分全桌结算投入的 ${rules.bonusPercent}% 奖金；输时扣除本局结算投入`;
+  const unit=current.bid>0?Math.min(rules.base*current.bid*(current.multiplier||1),Math.floor(rules.reserve/(current.size-1))):null;
+  const stake=unit!==null&&current.landlord>=0?unit*(current.seat===current.landlord?current.size-1:1):null;
+  const amount=n=>'¤ '+n.toLocaleString();
+  const live=stake!==null?`\n当前结算投入 ${amount(stake)}（叫分 ${current.bid}，倍率 ×${current.multiplier||1}）`:'';
+  const note=returns?`全人机局：赢时净赚结算投入的 ${returns.winPercent-100}%${stake!==null?'（'+amount(Math.floor(stake*returns.winPercent/100)-stake)+'）':''}，输时扣除 ${100-returns.lossPercent}%${stake!==null?'（'+amount(stake-Math.floor(stake*returns.lossPercent/100))+'）':''}`:`普通联机局：胜方获得结算投入的 2 倍，另分全桌结算投入的 ${rules.bonusPercent}% 奖金；输时扣除本局结算投入`;
   const receipt=current.money?.settlement;
-  if(receipt)return `本局获得 ¤ ${(receipt.reward+(receipt.tax||0)).toLocaleString()} 剩余筹码已释放 ${note}${receipt.tax?'\n已扣税 ¤ '+receipt.tax.toLocaleString():''}`;
-  return `${current.money?'本局锁定':'开局锁定'} ¤ ${rules.reserve.toLocaleString()} 底注 ${rules.base} × 叫分 × 倍率 本局结束自动释放剩余筹码 ${note}`;
+  if(receipt)return `本局获得 ¤ ${(receipt.reward+(receipt.tax||0)).toLocaleString()} 剩余筹码已释放\n${note}${receipt.tax?'\n已扣税 ¤ '+receipt.tax.toLocaleString():''}`;
+  return `${current.money?'本局锁定':'开局锁定'} ¤ ${rules.reserve.toLocaleString()} 底注 ${rules.base} × 叫分 × 倍率 本局结束自动释放剩余筹码${live}\n${note}`;
  }
  $('[data-ddz-base]').onchange=stakeDraft;$('[data-ddz-custom-base]').oninput=stakeDraft;
  const feedback=window.AVEDCardFeedbackUI({panel,esc,getUser});
  const reactions=window.AVEDCardReactionsUI({panel,api,esc,portrait,getState:()=>state});
- function seatMarkup(p,i){if(!p)return '<span class="ddz-empty">＋<small>空座位</small></span>';return `${portrait(p)}<div class="ddz-seat-name"><strong title="${esc(p.name)}">${esc(p.name)}</strong><small>${p.bot?'电脑 ':''}${p.role==='landlord'?'太姥':p.role==='farmer'?'少姥':p.ready?'已准备':'未准备'}${p.auto?' 托管':''}</small></div><span class="ddz-count">${state?.phase==='waiting'?'—':p.count??0}<small>张</small></span><span class="ddz-seat-last">${esc(p.last?.text||'')}${state?.spectating&&p.last?.cards?'<span class="ddz-public-cards">'+p.last.cards.map(c=>card(c)).join('')+'</span>':''}</span>`;}
+ function seatMarkup(p,i){if(!p)return '<span class="ddz-empty">＋<small>空座位</small></span>';return `${portrait(p)}<div class="ddz-seat-name"><strong title="${esc(p.name)}">${esc(p.name)}</strong><small>${p.bot?'电脑 ':''}${p.role==='landlord'?'太姥':p.role==='farmer'?'少姥':p.ready?'已准备':'未准备'}${p.auto?' 托管':''}</small></div><span class="ddz-count">${state?.phase==='waiting'?'—':p.count??0}<small>张</small></span><span class="ddz-seat-last">${esc(p.last?.text||'')}</span>`;}
  function renderSeats(){const positions=state?.size===4||state?.spectating?['right','top','left']:['right','left'];for(const pos of ['left','top','right']){$(`[data-seat="${pos}"]`).innerHTML='';$(`[data-seat="${pos}"]`).hidden=pos==='top'&&(state?.size||size)!==4&&!state?.spectating;}
   positions.forEach((pos,n)=>{const i=state?state.spectating?n:(state.seat+n+1)%state.size:n+1,el=$(`[data-seat="${pos}"]`);el.style.setProperty('--seat-color',seatTone(i));el.innerHTML=seatMarkup(state?.seats[i],i);el.classList.toggle('is-turn',!!state&&state.turn===i&&['bidding','playing'].includes(state.phase));});
   $('.ddz-self').style.setProperty('--seat-color',seatTone(state?.spectating?3:state?.seat||0));
@@ -77,7 +84,7 @@ window.AVEDCardTableUI=function({api,esc,getUser,onBalance=()=>{},playSfx=()=>{}
  function layoutTable(){
   if(!state||!['playing','bidding'].includes(state.phase))return;
   const seats=[...panel.querySelectorAll('.ddz-seat')].filter(el=>!el.hidden);
-  panel.style.setProperty('--seat-area',Math.ceil(Math.max(innerWidth<650?142:160,...seats.map(el=>el.offsetTop+el.offsetHeight+18)))+'px');
+  panel.style.setProperty('--seat-area',Math.ceil(Math.max(innerWidth<650?142:160,...seats.map(el=>el.offsetTop+el.offsetHeight+32)))+'px');
   panel.style.setProperty('--self-area',Math.ceil($('.ddz-self').offsetHeight+18)+'px');
  }
  function selection(){const hand=state?.hand||[],cards=hand.filter(c=>selected.has(c.id)),p=R.classify(cards,state?.size||size),myTurn=state?.phase==='playing'&&state.turn===state.seat&&!state.seats[state.seat].auto;

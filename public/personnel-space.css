@@ -382,3 +382,47 @@ body:has(#view-personnel-space:not(.hidden)) .terminal-content-pane::after{displ
  .personnel-social>details:not([open]){align-self:start}
 }
 .personnel-editor-actions [data-saved=true]{color:var(--inner-text-muted);font:12px var(--type-ui)}
+
+/* The printed pass keeps one layout in pages, summaries and editor previews. */
+.personnel-pass-stage .personnel-pass{container-type:inline-size;box-sizing:border-box;width:100%;aspect-ratio:8/5;height:auto;min-height:0;padding:0;display:grid;grid-template-rows:24% 54% 22%}
+.personnel-pass-stage .personnel-pass .personnel-pass-clip{top:2.2cqw;width:16cqw;height:1.5cqw}
+.personnel-pass-stage .personnel-pass .personnel-masthead{min-height:0;padding:5cqw 4cqw 2cqw;gap:2cqw}
+.personnel-pass-stage .personnel-pass .personnel-company{gap:2cqw;min-width:0}
+.personnel-pass-stage .personnel-pass .personnel-company-mark{width:6cqw;height:6cqw;flex-shrink:0}
+.personnel-pass-stage .personnel-pass .personnel-company-fullname{font-size:2cqw;line-height:1.5;letter-spacing:.05em}
+.personnel-pass-stage .personnel-pass .personnel-company .personnel-en{font-size:1.25cqw;line-height:1.5;letter-spacing:.04em}
+.personnel-pass-stage .personnel-pass .personnel-file-number{margin-left:1cqw}
+.personnel-pass-stage .personnel-pass .personnel-file-number .personnel-en{font-size:1.5cqw}
+.personnel-pass-stage .personnel-pass .personnel-file-number b{font-size:4cqw;line-height:1.3}
+:is(#view-personnel-space,.personnel-pass-stage) .personnel-pass .personnel-identity{min-height:0;grid-template-columns:23% minmax(0,1fr);padding:3cqw 4cqw;gap:4cqw;align-items:start;overflow:hidden}
+.personnel-pass-stage .personnel-pass .personnel-photo-frame{min-height:0;padding:0 0 1cqw}
+:is(#view-personnel-space,.personnel-pass-stage) .personnel-pass :is(.personnel-photo-frame .personnel-portrait,.personnel-portrait-empty){display:block;width:100%;height:27cqw;min-height:0;object-fit:cover}
+.personnel-pass-stage .personnel-pass .personnel-photo-label{font-size:1.5cqw;margin:1cqw 0 0}
+.personnel-pass-stage .personnel-pass .personnel-identity-copy{min-width:0;min-height:0}
+.personnel-pass-stage .personnel-pass .personnel-record-eyebrow{font-size:1.5cqw;line-height:1.3}
+:is(#view-personnel-space,.personnel-pass-stage) .personnel-pass .personnel-identity h1{font-size:5.5cqw;line-height:1.25;margin:1cqw 0 2cqw;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+:is(#view-personnel-space,.personnel-pass-stage) .personnel-pass .personnel-employment{display:grid;gap:1.3cqw}
+.personnel-pass-stage .personnel-pass .personnel-employment>div{grid-template-columns:12cqw minmax(0,1fr);gap:2cqw}
+.personnel-pass-stage .personnel-pass .personnel-employment dt{font-size:2.2cqw;line-height:1.3}
+.personnel-pass-stage .personnel-pass .personnel-employment dt .personnel-en{font-size:1.2cqw;line-height:1.3}
+.personnel-pass-stage .personnel-pass .personnel-employment dd{font-size:2.6cqw;line-height:1.4;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.personnel-pass-stage .personnel-pass .personnel-message{font-size:2cqw;line-height:1.4;margin-top:1cqw;padding-top:1cqw;max-height:5.6cqw;overflow:hidden}
+.personnel-pass-stage .personnel-pass .personnel-message>.personnel-en{font-size:1.2cqw;margin-bottom:0}
+.personnel-pass-stage .personnel-pass .personnel-pass-footer{min-width:0;min-height:0;padding:2cqw 4cqw;gap:3cqw;border-top-width:.6cqw}
+.personnel-pass-stage .personnel-pass .personnel-pass-barcode{width:17cqw;height:5cqw;flex-shrink:0}
+.personnel-pass-stage .personnel-pass .personnel-pass-footer>span{min-width:0}
+.personnel-pass-stage .personnel-pass .personnel-pass-footer .personnel-en{font-size:1.3cqw;line-height:1.4}
+.personnel-pass-stage .personnel-pass .personnel-pass-footer b{font-size:2cqw;line-height:1.5;white-space:nowrap}
+.personnel-pass-stage .personnel-pass .personnel-pass-authorization{font-size:1.1cqw;margin-top:1cqw;padding-top:1cqw;white-space:nowrap}
+.personnel-pass-stage .personnel-pass .personnel-pass-motto{font-size:1.3cqw;line-height:1.5;gap:1cqw;max-width:29cqw;padding-top:1.5cqw;flex-shrink:0}
+
+/* Paper, ink and the entire note share one hit area. */
+.personnel-felt-board .personnel-paper-note{cursor:pointer;outline:none;transform-origin:50% 8%;transition:filter .18s ease;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.personnel-felt-board .personnel-paper-note text{pointer-events:none;user-select:none;fill:#494237!important;font-family:var(--terminal-copy,var(--type-ui));font-weight:500;paint-order:stroke fill;stroke:#64564118;stroke-width:.2px}
+.personnel-felt-board .personnel-paper-note :is(.personnel-note-grain,.personnel-note-fold,circle){pointer-events:none}
+.personnel-felt-board .personnel-note-fingerprint{fill:none;stroke:#685747;stroke-width:.65;opacity:.075;pointer-events:none}
+.personnel-felt-board .personnel-paper-note:focus{outline:none}
+.personnel-felt-board .personnel-paper-note:focus-visible>rect:first-child{stroke:#655641;stroke-width:1.2;stroke-dasharray:3 2}
+@media(hover:hover){.personnel-felt-board .personnel-paper-note:hover{filter:drop-shadow(0 2px 1px #30271f35)}}
+.personnel-felt-board .personnel-paper-note:active{translate:0 1px}
+@media(prefers-reduced-motion:reduce){.personnel-felt-board .personnel-paper-note{transition:none}}

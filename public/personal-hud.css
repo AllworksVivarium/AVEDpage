@@ -600,25 +600,25 @@
   opacity: .85;
  }
  #view-profile.personal-hud .hud-radar-values {
-  fill: color-mix(in srgb, var(--inner-crimson) 22%, transparent);
-  stroke: var(--inner-crimson);
+  fill: color-mix(in srgb, var(--brand-red, var(--inner-crimson)) 22%, transparent);
+  stroke: var(--brand-red, var(--inner-crimson));
   stroke-width: 1.35;
   stroke-linejoin: miter;
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--inner-crimson) 38%, transparent));
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--brand-red, var(--inner-crimson)) 38%, transparent));
  }
  #view-profile.personal-hud .hud-radar-point {
-  fill: var(--inner-text-main);
+  fill: var(--brand-red, var(--inner-crimson));
   stroke: var(--inner-card-bg);
   stroke-width: .7;
  }
  #view-profile.personal-hud .hud-radar-node.is-over .hud-radar-point {
-  fill: var(--inner-crimson);
+  fill: var(--brand-red, var(--inner-crimson));
  }
  #view-profile.personal-hud .hud-radar-over-limit {
-  color: var(--inner-crimson);
+  color: var(--brand-red, var(--inner-crimson));
  }
  #view-profile.personal-hud .hud-radar-over-pulse {
-  color: var(--inner-crimson);
+  color: var(--brand-red, var(--inner-crimson));
   opacity: .48;
   transform-box: fill-box;
   transform-origin: center;
@@ -747,7 +747,7 @@
  #view-profile.personal-hud .hud-account-layout button.hud-data-row:hover {box-shadow:inset 1px 1px 0 color-mix(in srgb,var(--inner-text-main) 9%,transparent),inset -1px -1px 0 #0005,0 2px 4px #0003!important;border-color:var(--inner-border-soft)!important}
  #view-profile.personal-hud button.hud-space-entry {display:flex;align-items:center;justify-content:space-between;width:100%;min-height:42px;padding:10px 12px!important;font-size:12px!important;background:var(--inner-card-bg)!important;letter-spacing:.04em!important}
  #view-profile.personal-hud .hud-space-entry>span:last-child {font-size:13px!important;opacity:.6}
- #view-profile.personal-hud .hud-space-entry:hover {background:var(--brand-red-soft)!important}
+ #view-profile.personal-hud .hud-space-entry:hover {background:var(--inner-card-bg)!important}
  #view-profile.personal-hud .hud-bio header {border-bottom:1px solid var(--inner-border-soft);padding-bottom:7px}
  #view-profile.personal-hud .hud-today header {letter-spacing:.12em!important}
  @container(min-width:600px){
@@ -766,3 +766,41 @@
   box-shadow:inset 1px 1px 0 color-mix(in srgb,var(--inner-text-main) 9%,transparent),inset -1px -1px 0 #0005,0 2px 4px #0003!important;
  }
 }
+
+/* Employee photographs are printed images, not CRT surfaces. */
+body.crt-scanlines::after{clip-path:var(--employee-screen-clip,none)}
+body.theme-inner .terminal-content-pane::after{clip-path:var(--employee-pane-clip,none)}
+@layer aved-retro-override {
+ body.theme-inner #inner-app-view #view-profile.personal-hud .hud-avatar::before,
+ body.theme-inner #inner-app-view #view-profile.personal-hud .hud-avatar :is(.hud-crt-glass,.hud-crt-beam,.hud-avatar-noise){display:none!important}
+ body.theme-inner #inner-app-view #view-profile.personal-hud .hud-avatar img{filter:none!important}
+ body.theme-inner #inner-app-view #view-profile.personal-hud :is(button.hud-space-entry,details.hud-record,details.hud-earned,.hud-log-grid>details){border:1px solid var(--inner-border-soft)!important;box-shadow:inset 1px 1px 0 color-mix(in srgb,var(--inner-text-main) 9%,transparent),inset -1px -1px 0 #0005,0 2px 4px #0003!important;background:var(--inner-card-bg)!important}
+ body.theme-inner #inner-app-view #view-profile.personal-hud :is(button.hud-space-entry,details.hud-record,details.hud-earned,.hud-log-grid>details):hover{border-color:color-mix(in srgb,var(--inner-text-main) 50%,var(--inner-border-soft))!important;box-shadow:inset 1px 1px 0 color-mix(in srgb,var(--inner-text-main) 9%,transparent),inset -1px -1px 0 #0005,0 2px 4px #0003!important;background:var(--inner-card-bg)!important}
+ body.theme-inner #inner-app-view #view-profile.personal-hud :is(button.hud-space-entry,details.hud-record>summary,details.hud-earned>summary,.hud-log-grid>details>summary){min-height:44px;padding:10px!important;font:400 13px/1.6 var(--type-ui)!important;letter-spacing:normal!important}
+ #view-profile.personal-hud .hud-avatar-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+ #view-profile.personal-hud .hud-avatar-choices>button{display:grid;gap:12px;justify-items:center;align-content:start;padding:12px!important;min-width:0;font:12px var(--type-ui)!important;border:1px solid var(--inner-border)!important;background:var(--inner-card-bg)!important;color:var(--inner-text-main)!important;box-shadow:inset 1px 1px 0 #ffffff16,inset -1px -1px 0 #0005!important}
+ #view-profile.personal-hud .hud-avatar-choices>button[aria-pressed=true]{outline:2px solid var(--inner-accent);outline-offset:2px}
+ #view-profile.personal-hud [data-avatar-choice-image]{display:grid;position:relative;place-items:center;width:100%;aspect-ratio:1;border:1px solid var(--inner-border-soft);background:var(--inner-bg);overflow:hidden}
+ #view-profile.personal-hud [data-avatar-choice-image] img{width:100%;height:100%;object-fit:cover;filter:none!important}
+}
+
+#view-profile.personal-hud .hud-radar-overflow{color:var(--brand-red,var(--inner-crimson))}
+
+/* Instrument backplane: calibration marks stay behind the real account data. */
+#view-profile.personal-hud .hud-instruments .hud-today{
+ position:relative;isolation:isolate;
+ background-image:linear-gradient(90deg,color-mix(in srgb,var(--inner-text-main) 4%,transparent) 1px,transparent 1px),linear-gradient(0deg,color-mix(in srgb,var(--inner-text-main) 4%,transparent) 1px,transparent 1px),radial-gradient(ellipse at 100% 100%,color-mix(in srgb,var(--hud-flow-accent) 13%,transparent),transparent 65%);
+ background-size:18px 18px,18px 18px,100% 100%;
+ box-shadow:inset 0 0 18px #0002;
+}
+#view-profile.personal-hud .hud-today::before{
+ content:'';position:absolute;inset:4px;z-index:-1;pointer-events:none;opacity:.4;
+ background:linear-gradient(var(--hud-flow-highlight),var(--hud-flow-highlight)) top left/14px 1px no-repeat,linear-gradient(var(--hud-flow-highlight),var(--hud-flow-highlight)) top left/1px 8px no-repeat,linear-gradient(var(--hud-flow-highlight),var(--hud-flow-highlight)) bottom right/14px 1px no-repeat,linear-gradient(var(--hud-flow-highlight),var(--hud-flow-highlight)) bottom right/1px 8px no-repeat;
+}
+#view-profile.personal-hud .hud-today::after{
+ content:'';position:absolute;left:10px;right:10px;top:29px;height:3px;pointer-events:none;opacity:.25;
+ background:repeating-linear-gradient(90deg,var(--inner-text-muted) 0 1px,transparent 1px 5px);mask-image:linear-gradient(90deg,#000,transparent 42%,transparent 70%,#000);
+}
+#view-profile.personal-hud .hud-today-stats{position:relative}
+#view-profile.personal-hud .hud-today-chart{position:relative;background:repeating-linear-gradient(0deg,color-mix(in srgb,var(--inner-text-muted) 10%,transparent) 0 1px,transparent 1px 12px);border-bottom:1px solid color-mix(in srgb,var(--inner-border-soft) 45%,transparent)}
+#view-profile.personal-hud .hud-flow-column::after{content:'';position:absolute;left:0;right:0;top:1px;height:2px;border-inline:1px solid var(--inner-text-muted);opacity:.3;pointer-events:none}

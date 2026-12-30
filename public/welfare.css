@@ -1,4 +1,18 @@
 :root{--terminal-copy:'Noto Serif SC','Songti SC','STSong','SimSun',serif;--terminal-type:'Courier New','Songti SC','SimSun',monospace}
+#company-fund-summary>article:has(.debt-history-entry){position:relative}
+@layer aved-retro-override{
+ #inner-app-view #company-fund-summary .debt-history-entry{display:block;width:100%;min-height:0!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;color:inherit!important;box-shadow:none!important;text-align:left;font:inherit;cursor:pointer}
+ #inner-app-view #company-fund-summary .debt-history-entry::after{content:'';position:absolute;inset:0}
+ #inner-app-view #company-fund-summary>article:has(.debt-history-entry):is(:hover,:focus-within){outline:1px solid var(--inner-border);outline-offset:-1px;background:var(--inner-card-bg)}
+}
+.debt-history-dialog{width:min(560px,calc(100vw - 24px));max-height:80vh;overflow:auto}
+.debt-history-dialog [data-debt-records]{list-style:none;margin:0;padding:0}
+.debt-history-dialog [data-debt-records]>li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 14px;padding:12px 0;border-bottom:1px solid var(--inner-border-soft);font:12px/1.7 var(--terminal-copy)}
+.debt-history-dialog li>strong{overflow-wrap:anywhere;font-weight:500}
+.debt-history-dialog li>span{font-variant-numeric:tabular-nums}
+.debt-history-dialog li>small{grid-column:1/-1;color:var(--inner-text-muted);font-size:11px}
+.debt-history-dialog [data-debt-more]{display:block;margin:14px auto 0;font-size:12px}
+.debt-history-dialog [data-debt-more][hidden]{display:none}
 body,.admin-mode,.community-form input,.community-form textarea,.community-form select{font-family:var(--terminal-copy)!important}
 #inner-app-view h1,#inner-app-view h2,#inner-app-view h3,#inner-app-view h4,.admin-mode h1,.admin-mode h2,.admin-mode h3,.font-serif-sc{font-family:var(--terminal-copy)!important;letter-spacing:.025em}
 .font-mono-tech,.section-kicker,.community-button,.flight-action,.flight-topline,.flight-radio,.stock-quote-card,.terminal-role-box{font-family:var(--terminal-type)!important}

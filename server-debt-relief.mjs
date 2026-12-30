@@ -1,7 +1,10 @@
 // A negative-balance reset is a company expense, not newly created free money.
-// Only future resets are covered; historical balances and ledgers stay intact.
+// Match historical resets by their unique ledger entry without changing wallets.
 export function installDebtRelief(db){
- db.exec(`CREATE TRIGGER IF NOT EXISTS fund_debt_reset AFTER INSERT ON balance_ledger
+ db.exec(`INSERT OR IGNORE INTO company_fund(employee_id,amount,kind,source_ledger_id,created_at)
+ SELECT employee_id,-delta,'debt_relief',id,created_at FROM balance_ledger
+ WHERE reason='主动归零' AND delta>0;
+ CREATE TRIGGER IF NOT EXISTS fund_debt_reset AFTER INSERT ON balance_ledger
  WHEN NEW.reason='主动归零' AND NEW.delta>0
  BEGIN INSERT INTO company_fund(employee_id,amount,kind,source_ledger_id)
  VALUES(NEW.employee_id,-NEW.delta,'debt_relief',NEW.id); END;`);

@@ -85,7 +85,7 @@
 }
 #game-panel-skydive .flight-quick-chat{display:flex;gap:6px;box-sizing:border-box;padding:8px;border:1px solid var(--inner-border-soft);background:var(--inner-card-bg)}
 #game-panel-skydive .flight-quick-chat input{min-width:0;flex:1;padding:6px 8px;border:1px solid var(--inner-border-soft);background:var(--inner-bg);color:var(--inner-text-main);font:12px/1.5 var(--terminal-copy,sans-serif)}
-#game-panel-skydive .flight-quick-chat button{flex:none;padding:5px 10px;border:1px solid var(--inner-accent);background:var(--inner-accent);color:var(--inner-accent-text);font:12px/1.5 var(--terminal-copy,sans-serif)}
+#game-panel-skydive .flight-quick-chat button{flex:none;padding:6px 10px;border:1px solid var(--inner-accent);background:var(--inner-accent);color:var(--inner-accent-text);font:600 12px/1.5 var(--type-ui,sans-serif);min-height:32px}
 #game-panel-skydive[data-instant-crash=true] .flight-scene:after{display:block!important;content:'';position:absolute;inset:0;pointer-events:none;z-index:6;border:3px solid #d38e6a;animation:flight-instant-impact .65s ease-out both}
 @keyframes flight-instant-impact{from{background:#b4413455;box-shadow:inset 0 0 40px #b4413477}to{background:transparent;border-color:transparent;box-shadow:none}}
 @media(prefers-reduced-motion:reduce){#game-panel-skydive[data-instant-crash=true] .flight-scene:after{animation:none;border-color:transparent}}

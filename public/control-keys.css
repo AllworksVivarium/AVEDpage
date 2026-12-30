@@ -78,3 +78,48 @@ body.theme-inner{
  body dialog.payroll-notice-dialog>.community-button{min-height:32px!important;padding:6px 10px!important;background:var(--inner-card-bg)!important;color:var(--inner-text-main)!important;border:1px solid var(--inner-border)!important;box-shadow:var(--system-key-shadow)!important}
 }
 @media(prefers-reduced-motion:reduce){body.theme-inner .community-button{transition:none!important}}
+
+/* Shared small actions: 12px ordinary keys, 11px compact paper tools, 13px card-table controls. */
+body.theme-inner{--action-small-size:12px;--action-pressed-shadow:inset 1px 1px #0005;--action-disabled-shadow:inset 1px 1px #ffffff12,inset -1px -1px #0003}
+@layer aved-retro-override{
+ body.theme-inner #inner-app-view #view-forum :is(.forum-action-toolbar button,#forum-search-panel button,#forum-floating-refresh,#forum-global-back,#new-forum-topic-form .forum-compose-tools button,#forum-detail-reply-form .forum-reply-actions button),
+ body.theme-inner #inner-app-view #view-life :is(.life-publish-actions,.life-board-tools,.life-load-actions) button{
+  font-family:var(--type-ui)!important;font-size:var(--action-small-size)!important;line-height:18px!important;
+  border:1px solid var(--inner-border)!important;box-shadow:var(--action-shadow)!important;border-radius:0!important;
+ }
+ body.theme-inner #inner-app-view :is(.personnel-navigation button,.personnel-dialog form button,.casino-home-shortcuts button,.card-room-lobby button){font-size:var(--action-small-size)!important;line-height:18px!important;box-shadow:var(--action-shadow)!important}
+ body.theme-inner .personnel-dialog form button{font-size:var(--action-small-size)!important;box-shadow:var(--action-shadow)!important}
+ body.theme-inner #inner-app-view #game-panel-home .card-room-lobby button{font-size:var(--action-small-size)!important}
+
+ /* All three allocation keys use the same construction in the same state. */
+ body.theme-inner #inner-app-view #game-panel-home #daily-allocation :is(#header-quick-checkin-btn,#hourly-claim,#header-quick-relief-btn){
+  font:600 12px/18px var(--type-ui)!important;min-height:36px!important;padding:6px 10px!important;
+  border:1px solid var(--inner-accent)!important;background:var(--inner-accent)!important;color:var(--inner-accent-text)!important;
+  box-shadow:var(--action-shadow)!important;border-radius:0!important;transform:none!important;
+ }
+ body.theme-inner #inner-app-view #game-panel-home #daily-allocation :is(#header-quick-checkin-btn,#hourly-claim,#header-quick-relief-btn):disabled{
+  background:color-mix(in srgb,var(--inner-accent) 28%,var(--inner-card-bg))!important;color:var(--inner-text-muted)!important;
+  border-color:var(--inner-border-soft)!important;box-shadow:var(--action-disabled-shadow)!important;opacity:1!important;cursor:default!important;
+ }
+ body.theme-inner #inner-app-view #game-panel-home #daily-allocation :is(#header-quick-checkin-btn,#hourly-claim,#header-quick-relief-btn):not(:disabled):is(:hover,:focus-visible){border-color:var(--inner-text-main)!important;filter:brightness(1.08)}
+ body.theme-inner #inner-app-view #game-panel-home #daily-allocation :is(#header-quick-checkin-btn,#hourly-claim,#header-quick-relief-btn):not(:disabled):active{box-shadow:var(--action-pressed-shadow)!important}
+
+ body.theme-inner #inner-app-view #game-panel-skydive :is(#skydive-quick-chat-form,#skydive-chat-form) button{
+  font:600 12px/18px var(--type-ui)!important;min-height:32px;padding:6px 10px!important;
+  border:1px solid var(--inner-accent)!important;border-radius:0!important;box-shadow:var(--action-shadow)!important;
+ }
+ body.theme-inner #inner-app-view #game-panel-skydive :is(#skydive-quick-chat-form,#skydive-chat-form) button:not(:disabled):active{box-shadow:var(--action-pressed-shadow)!important}
+
+ /* Retain the card club's two-pixel frame and its own palette. */
+ body.theme-inner #inner-app-view #game-panel-doudizhu .card-room-lobby button{
+  font:600 13px/1.2 var(--type-ui)!important;min-height:34px;padding:6px 10px!important;
+  border:2px solid #0c2924!important;background:#36584c!important;color:#f7e7c6!important;
+  box-shadow:inset 1px 1px #cde2b84d,0 3px 0 #0a201b!important;
+ }
+ body.theme-inner #inner-app-view #game-panel-doudizhu .card-room-lobby button:not(:disabled):active{box-shadow:inset 1px 1px #ffffff30,0 1px 0 #0a201b!important;transform:translateY(2px)}
+ body.theme-inner #inner-app-view #game-panel-doudizhu .card-room-lobby button:disabled{opacity:.4;box-shadow:inset 1px 1px #ffffff12!important}
+
+ body.theme-inner .bar-room :is(.bar-exit,.bar-jukebox-entry,.bar-scene-bottom>button:not(.bar-order-button),.bar-menu-tools>button){font:600 12px/18px var(--type-ui)!important;box-shadow:inset 1px 1px #ffffff18,inset -1px -1px #0005!important}
+ body.theme-inner .bar-room :is(.bar-exit,.bar-jukebox-entry,.bar-scene-bottom>button:not(.bar-order-button),.bar-menu-tools>button):not(:disabled):active{box-shadow:inset 1px 1px #0005!important}
+ body.theme-inner .bar-room :is(.bar-exit,.bar-jukebox-entry,.bar-scene-bottom>button:not(.bar-order-button),.bar-menu-tools>button):disabled{box-shadow:none!important}
+}
