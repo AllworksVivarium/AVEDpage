@@ -2,7 +2,7 @@ import React,{useEffect,useRef} from 'react';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
-const MODEL='/assets/jupiter-lite.bf20e147ca63.glb',CACHE='aved-jupiter-v1';
+const MODEL='/assets/jupiter-lite.fe23bb65dffe.glb',CACHE='aved-jupiter-v1';
 let modelBytes;
 function loadBytes(){
  if(!modelBytes)modelBytes=(async()=>{
