@@ -1,4 +1,4 @@
-import React, {useEffect,useState} from 'react';
+import React, {useEffect,useLayoutEffect,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {createPortal} from 'react-dom';
 import Beams from './Beams.jsx';
@@ -49,6 +49,7 @@ function mountCosmos(){
  }
  class VisualBoundary extends React.Component{state={failed:false};static getDerivedStateFromError(){return{failed:true};}render(){return this.state.failed?null:this.props.children;}}
  function Title({moving}){
+  useLayoutEffect(()=>{landing.dataset.cosmosMounted='true';return()=>{delete landing.dataset.cosmosMounted;};},[]);
   const [ready,setReady]=useState(false);
   useEffect(()=>{if(!moving){setReady(false);return;}const timer=setTimeout(()=>setReady(true),350);return()=>clearTimeout(timer);},[moving]);
   const text=(value,sub=false)=>ready?<DecryptedText text={value} speed={60} maxIterations={10} characters="ABCD1234!?" sequential revealDirection="start" useOriginalCharsOnly={false} animateOn="both" parentClassName={sub?'study-decrypt study-sub-decrypt':'study-decrypt'} className="study-revealed" encryptedClassName="study-encrypted"/>:value;

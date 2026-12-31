@@ -1451,7 +1451,7 @@ ${emp.abilityNote&&!emp.personalMessage?`                <dl class="directory-de
       async function action(button,task){if(button?.dataset.busy)return;if(button){button.dataset.busy='1';button.disabled=true;}try{await task();}catch(e){if(e.code==='RULES_CHANGED'){try{applyEconomyRules(await api('/api/player/economy'));byId('ticket-confirm-modal').classList.add('hidden');byId('ticket-confirm-modal').classList.remove('flex');renderScratchTiersAndLobby();}catch{}}showToast(e.message,'warn');}finally{if(button){delete button.dataset.busy;if(button.hasAttribute('data-stock-trade-side'))renderTradeTicket();else button.disabled=false;}}}
       document.addEventListener('submit',event=>{
         const form=event.target;const id=form.id;
-        const handled=['new-forum-topic-form','forum-detail-reply-form','news-detail-comment-form','scp-realname-comment-form','skydive-chat-form','skydive-quick-chat-form','derby-chat-form','cloud-profile-form'];
+        const handled=['new-forum-topic-form','forum-detail-reply-form','news-detail-comment-form','scp-realname-comment-form','skydive-chat-form','skydive-quick-chat-form','derby-chat-form','cloud-profile-form','hud-avatar-form'];
         if(!handled.includes(id))return;stop(event);
         action(form.querySelector('[type=submit]')||form.querySelector('button'),async()=>{
           if(id==='new-forum-topic-form'||id==='forum-detail-reply-form'){
@@ -1467,10 +1467,10 @@ ${emp.abilityNote&&!emp.personalMessage?`                <dl class="directory-de
             const input=form.querySelector('textarea,input:not([type]),input[type=text]');await api('/api/player/dossiers/'+dossier.dbId+'/comments',{method:'POST',body:{body:input?.value||''}});form.reset();await loadDossierComments(dossier);
           }else if(id.endsWith('chat-form')){
             const room=id.startsWith('skydive-')?'sky':'derby',input=form.querySelector('textarea,input:not([type]),input[type=text]');await api('/api/player/chat',{method:'POST',body:{room,body:input?.value||''}});form.reset();await refreshChat(room);
-          }else if(id==='cloud-profile-form'){
+          }else if(id==='cloud-profile-form'||id==='hud-avatar-form'){
             const fd=new FormData(form),owner=currentUser.id;let avatarUrl=playerProfile.avatarUrl;const file=fd.get('avatar');let avatarPreset=playerProfile.avatarPreset||'';if(fd.get('avatarMode')==='none'){avatarUrl='';avatarPreset='';}else if(fd.get('avatarMode')==='pixel'){avatarUrl='';avatarPreset=fd.get('avatarPreset')||'slate';}
             if(file?.size){avatarPreset='';avatarUrl=await AVEDImageUpload.read(file,{kind:'avatar',crop:true});}
-            const d=await api('/api/profile',{method:'PUT',retries:0,body:{password:fd.get('password')||'',currentPassword:fd.get('currentPassword')||'',passwordConfirmation:fd.get('passwordConfirmation')||'',anonymousName:fd.get('anonymousName'),bio:fd.get('bio')??playerProfile.bio??'',avatarUrl,avatarPreset}});if(currentUser?.id!==owner)return;playerProfile=d.profile;currentUser.savedAlias=d.profile.anonymousName;aliasInputEl.value=d.profile.anonymousName;syncUserHeaderUI();refreshDirectory().catch(()=>{});renderProfile();showToast('个人资料已保存。','success',{stamp:'档案已修订'});
+            const d=await api('/api/profile',{method:'PUT',retries:0,body:{password:fd.get('password')||'',currentPassword:fd.get('currentPassword')||'',passwordConfirmation:fd.get('passwordConfirmation')||'',anonymousName:fd.get('anonymousName')??playerProfile.anonymousName,bio:fd.get('bio')??playerProfile.bio??'',avatarUrl,avatarPreset}});if(currentUser?.id!==owner)return;playerProfile=d.profile;currentUser.savedAlias=d.profile.anonymousName;aliasInputEl.value=d.profile.anonymousName;syncUserHeaderUI();refreshDirectory().catch(()=>{});renderProfile();
           }
         });
       },true);

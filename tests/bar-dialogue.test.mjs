@@ -181,8 +181,9 @@ test('server edit routes change real touch and containment greeting responses an
  const request=async(path,method='GET',body,admin=false)=>{const res=new EventEmitter();res.end=()=>{};await bar.handle({method,body,admin},res,new URL('http://localhost'+path));return res;};
  let catalog=(await request('/api/admin/bar-dialogue','GET',undefined,true)).data;
  const player=(await request('/api/player/bar')).data;
- assert.deepEqual(player.bartenderOptions.map(npc=>npc.id),['jiang-zhengyi','waer','duyi','afulei','none']);
- for(const bartenderId of ['bicuillute','guanjue'])assert.equal((await request('/api/player/bar/bartender','POST',{bartenderId})).status,400);
+ assert.deepEqual(player.bartenderOptions.map(npc=>npc.id),['jiang-zhengyi','waer','duyi','afulei','bicuillute','none']);
+ assert.equal((await request('/api/player/bar/bartender','POST',{bartenderId:'bicuillute'})).status,200);
+ for(const bartenderId of ['guanjue'])assert.equal((await request('/api/player/bar/bartender','POST',{bartenderId})).status,400);
  for(const [id,text] of [['jiang-zhengyi/server/touchFirst','改后的首次触碰。'],['jiang-zhengyi/server/containmentGreetings','改后的收容问候。'],['duyi/server/song','改后的点歌文本。']]){
   const pool=catalog.pools.find(pool=>pool.id===id);assert.equal((await request('/api/admin/bar-dialogue','PUT',{poolId:id,revision:0,lines:[{id:pool.lines[0].id,text}]},true)).status,200);
  }

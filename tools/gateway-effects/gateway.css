@@ -247,3 +247,7 @@ body.effects-off .study-entry-console .is-typing::after {
 .gateway-study-art canvas{opacity:.68}
 .gateway-study-art::after{background:linear-gradient(90deg,#0003,transparent 65%),linear-gradient(0deg,#0005,transparent 35%)}
 #landing-view .gateway-hero-copy,#landing-view .landing-edge-line{z-index:5}
+
+/* The ring has room to extend beyond the planet without a rectangular cutoff. */
+.study-jupiter-layer{width:140vw;right:-53vw}
+@media(max-width:767px){.study-jupiter-layer{width:240%;right:-108%}}

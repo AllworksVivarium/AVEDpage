@@ -319,3 +319,9 @@ html[data-landing-scene="image"] #gateway-snow{display:none!important}
   box-shadow:inset 1px 1px #e3a09844,inset -1px -2px #24010488,0 1px 1px #0008!important;
  }
 }
+
+/* Correct cosmos typography is present before the application bundle executes. */
+html .cosmos-initial-title{display:none}
+html[data-landing-scene="cosmos"] #landing-view:not([data-cosmos-mounted]) .cosmos-initial-title{display:block;width:100%}
+html[data-landing-scene="cosmos"] #landing-view:not([data-cosmos-mounted]) .landing-brand-row{display:none!important}
+html[data-landing-scene="cosmos"] #landing-view .cosmos-initial-title .study-title{animation:none!important}

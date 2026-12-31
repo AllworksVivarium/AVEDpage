@@ -180,11 +180,14 @@ test('manual switching puts Duyi before Afulei and leaves unfinished profiles ou
  assert.equal(preview.status,200);
  assert.equal(preview.data.npc.name,'阿芙蕾');
  assert.equal(preview.data.npc.image,'/assets/bar/bartender-afulei.2d3fc1e0abaa.webp');
- assert.deepEqual(preview.data.bartenderOptions.map(item=>item.id),['jiang-zhengyi','waer','duyi','afulei','none']);
- assert.deepEqual(preview.data.futureBartenders.map(item=>item.name),['碧翠鲁特','观觉']);
+ assert.deepEqual(preview.data.bartenderOptions.map(item=>item.id),['jiang-zhengyi','waer','duyi','afulei','bicuillute','none']);
+ assert.deepEqual(preview.data.futureBartenders.map(item=>item.name),['观觉']);
  assert.equal((await f.request(2)).data.npc.id,scheduled);
  const duyi=await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'duyi'});
  assert.equal(duyi.data.npc.image,'/assets/bar/bartender-duyi.099cb29c3627.webp');
+ const bicuillute=await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'bicuillute'});
+ assert.equal(bicuillute.status,200);assert.match(bicuillute.data.npc.image,/bartender-bicuillute\.[a-f0-9]+\.webp$/);
+ assert.equal(bicuillute.data.futureBartenders.some(npc=>npc.id==='bicuillute'),false);
 });
 
 test('Afulei has private containment greetings and her own water and finished-drink lines',async t=>{
@@ -215,7 +218,7 @@ test('Afulei has private containment greetings and her own water and finished-dr
 test('Waer speaks once when a self-paid current drink is fully consumed and unfinished profiles remain marked not ready',async t=>{
  const f=setup(t),selected=await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'waer'});
  assert.equal(selected.data.npc.name,'德兰·瓦尔');
- assert.deepEqual(selected.data.futureBartenders.map(item=>[item.name,item.ready]),[['碧翠鲁特',false],['观觉',false]]);
+ assert.deepEqual(selected.data.futureBartenders.map(item=>[item.name,item.ready]),[['观觉',false]]);
  assert.equal((await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'duyi'})).status,200);
  assert.equal((await f.request(1,'/api/player/bar/bartender','POST',{bartenderId:'waer'})).status,200);
  const ordered=await f.request(1,'/api/player/bar/orders','POST',{drinkId:'mineral-water',requestId:'waer-finish-order-0001'}),id=ordered.data.myDrink.id;

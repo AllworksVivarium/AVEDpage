@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import dialogue from '../public/bar-dialogue.js';
+import portraitMap from '../public/bar-portrait-zones.js';
 
 const source=readFileSync(new URL('../public/admin-bar-dialogue.js',import.meta.url),'utf8'),context={};
 vm.runInNewContext(source.slice(0,source.indexOf('async function renderBarDialogueAdmin')),context);
@@ -86,11 +87,11 @@ test('ear hit areas belong only to a visible Bicuillute portrait and do not repl
  const ui=readFileSync(new URL('../public/bar-ui.js',import.meta.url),'utf8');
  const position=ui.slice(ui.indexOf(' function positionPortraitZones()'),ui.indexOf(' function positionBubble()'));
  const portrait={hidden:false,getBoundingClientRect:()=>({left:100,top:10,width:200,height:300})},scene={getBoundingClientRect:()=>({left:0,top:0})};
- const zones=['body','head','arms','ears-left','ears-right'].map(id=>({dataset:{portraitPart:id.startsWith('ears-')?'ears':id,portraitZone:id},style:{},setAttribute(key,value){this[key]=value;}}));
- const state={open:true,snapshot:{npc:{id:'bicuillute',name:'碧翠鲁特'}},portraitZones:zones,$:selector=>selector==='.bar-npc'?portrait:scene};
+ const zones=['body','head','arms-left','ears-left','ears-right','ears-implant'].map(id=>({dataset:{portraitPart:id.startsWith('ears-')?'ears':id,portraitZone:id},style:{},setAttribute(key,value){this[key]=value;}}));
+ const state={AVEDBarPortraitZones:portraitMap,open:true,snapshot:{npc:{id:'bicuillute',name:'碧翠鲁特'}},portraitZones:zones,$:selector=>selector==='.bar-npc'?portrait:scene};
  vm.runInNewContext(position+';positionPortraitZones()',state);
- const ears=zones.slice(3);assert.ok(ears.every(zone=>!zone.hidden&&zone['aria-label'].includes('耳朵')));assert.equal(zones[1].hidden,false);
- assert.equal(ears[0].style.left,'126px');assert.equal(ears[1].style.left,'248px');
+ const ears=zones.slice(3);assert.equal(ears[0].hidden,false);assert.equal(ears[1].hidden,true);assert.equal(ears[2].hidden,false);assert.match(ears[2]['aria-label'],/人工耳蜗/);assert.equal(zones[1].hidden,false);
+ assert.equal(ears[0].style.left,100+200*portraitMap.layout('bicuillute','ears-left').bounds[0]+'px');assert.match(ears[2].style.clipPath,/^polygon/);
  state.snapshot.npc.id='waer';vm.runInNewContext('positionPortraitZones()',state);assert.ok(ears.every(zone=>zone.hidden));
  state.snapshot.npc.id='bicuillute';portrait.hidden=true;vm.runInNewContext('positionPortraitZones()',state);assert.ok(zones.every(zone=>zone.hidden));
 });

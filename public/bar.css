@@ -171,3 +171,5 @@ body dialog.bar-discipline-notice>.bar-discipline-signature{margin:18px 28px 24p
 html.bar-room-root-open,body.bar-room-open{background:#151317!important;overscroll-behavior:none}
 body.bar-room-open #inner-app-view{visibility:hidden!important;pointer-events:none!important}
 
+
+.bar-stage .bar-npc[data-bartender=bicuillute]{--bar-portrait-left:49.8%;--bar-portrait-top:3%;--bar-portrait-height:101%}

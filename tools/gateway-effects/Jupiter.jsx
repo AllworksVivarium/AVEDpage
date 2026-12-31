@@ -2,7 +2,7 @@ import React,{useEffect,useRef} from 'react';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
-const MODEL='/assets/jupiter-lite.08782200335f.glb',CACHE='aved-jupiter-v1';
+const MODEL='/assets/jupiter-lite.bf20e147ca63.glb',CACHE='aved-jupiter-v1';
 let modelBytes;
 function loadBytes(){
  if(!modelBytes)modelBytes=(async()=>{
@@ -33,7 +33,7 @@ export default function Jupiter({freeOrbit=false}){
    observer.observe(canvas.parentElement);stateObserver.observe(document.body,{attributes:true,attributeFilter:['class']});document.addEventListener('visibilitychange',sync);reduced.addEventListener('change',sync);resize();
    loadBytes().then(bytes=>new GLTFLoader().parseAsync(bytes.slice(0),'/assets/')).then(gltf=>{
     if(disposed){gltf.scene.traverse(o=>{o.geometry?.dispose();if(o.material){for(const m of [o.material].flat()){m.map?.dispose();m.dispose();}}});return;}
-    const box=new THREE.Box3().setFromObject(gltf.scene),sphere=box.getBoundingSphere(new THREE.Sphere());gltf.scene.position.sub(sphere.center);model=new THREE.Group();model.add(gltf.scene);model.scale.setScalar(2/Math.max(...box.getSize(new THREE.Vector3()).toArray()));scene.add(model);renderer.compile(scene,camera);renderer.render(scene,camera);canvas.dataset.ready='true';sync();
+    const box=new THREE.Box3().setFromObject(gltf.scene.getObjectByName('jupiter1_A_jupiter1_A_0')||gltf.scene),sphere=box.getBoundingSphere(new THREE.Sphere());gltf.scene.position.sub(sphere.center);model=new THREE.Group();model.add(gltf.scene);model.scale.setScalar(2/Math.max(...box.getSize(new THREE.Vector3()).toArray()));scene.add(model);renderer.compile(scene,camera);renderer.render(scene,camera);canvas.dataset.ready='true';sync();
    }).catch(()=>{if(!disposed)canvas.dataset.ready='unavailable';});
   }catch{canvas.dataset.ready='unavailable';}
   return()=>{disposed=true;cancelAnimationFrame(raf);observer.disconnect();stateObserver.disconnect();document.removeEventListener('visibilitychange',sync);reduced.removeEventListener('change',sync);controls?.dispose();scene.traverse(o=>{o.geometry?.dispose();for(const m of [o.material].flat().filter(Boolean)){m.map?.dispose();m.dispose();}});renderer?.dispose();};

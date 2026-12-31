@@ -120,7 +120,7 @@ const bartenderProfiles={
    containmentGreetings:['欢迎，有没有和同事们好好相处？','原来你可以喝酒喔？','很难得嘛，对这些很感兴趣吗？','以前有试过这些吗？来一杯尝尝看合不合口味怎么样？','欢迎。别拘束，Sloper 里大家都是来混时间的。','庆幸吧，今天当班的是我，不是蒋正一。你可以稍微放松点。']
   }
  },
- 'bicuillute':{id:'bicuillute',name:'碧翠鲁特',image:null,lines:{}},
+ 'bicuillute':{id:'bicuillute',name:'碧翠鲁特',image:'/assets/bar/bartender-bicuillute.8caa4e5b0900.webp',lines:{}},
  'duyi':{id:'duyi',name:'独一',image:'/assets/bar/bartender-duyi.099cb29c3627.webp',lines:duyiLines},
  'guanjue':{id:'guanjue',name:'观觉',image:null,lines:{}}
 };
@@ -267,7 +267,7 @@ bartenderProfiles.one.lines.purchaseAlcohol=['你的酒。'];
 bartenderProfiles.one.lines.coffee=['合理的选择。部长也常喝这个，和我一样。'];
 bartenderProfiles.one.lines.energy=['糖分会导致血糖剧烈波动，影响判断力。不过部长很喜欢喝这种。'];
 
-// Reserve editor-only profiles; these do not join the player roster or shifts.
+// Keep these defaults empty; the live editor owns their dialogue. Portrait availability controls manual selection.
 for(const id of ['bicuillute','guanjue']){
  dialogueProfiles[id]={greetings:jiangGreetings.map(({from,to})=>({from,to,lines:[]})),usualGreetings:()=>[],smallTalk:[],head:[],arms:[],conditionalTalk:[]};
  bartenderProfiles[id].lines=Object.fromEntries(Object.entries(bartenderProfiles['jiang-zhengyi'].lines).filter(([key])=>!key.startsWith('touch')).map(([key,value])=>[key,typeof value==='function'?()=>[]:[]]));

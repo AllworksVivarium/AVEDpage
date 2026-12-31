@@ -804,3 +804,54 @@ body.theme-inner .terminal-content-pane::after{clip-path:var(--employee-pane-cli
 #view-profile.personal-hud .hud-today-stats{position:relative}
 #view-profile.personal-hud .hud-today-chart{position:relative;background:repeating-linear-gradient(0deg,color-mix(in srgb,var(--inner-text-muted) 10%,transparent) 0 1px,transparent 1px 12px);border-bottom:1px solid color-mix(in srgb,var(--inner-border-soft) 45%,transparent)}
 #view-profile.personal-hud .hud-flow-column::after{content:'';position:absolute;left:0;right:0;top:1px;height:2px;border-inline:1px solid var(--inner-text-muted);opacity:.3;pointer-events:none}
+
+@layer aved-retro-override {
+ body.theme-inner #view-profile.personal-hud :is(#hud-edit,#hud-avatar-display){max-width:500px!important}
+ body.theme-inner #view-profile.personal-hud #hud-settings-hub{max-width:560px!important}
+ body.theme-inner #view-profile.personal-hud #hud-settings-hub .hud-settings-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;margin-bottom:18px}
+ body.theme-inner #view-profile.personal-hud #hud-settings-hub .hud-settings-tabs button{font-size:11px!important;padding:8px 3px!important;min-width:0!important;white-space:nowrap}
+ body.theme-inner #view-profile.personal-hud .hud-dossier-menu{display:grid;gap:10px}
+ body.theme-inner #view-profile.personal-hud .hud-dossier-menu>button{position:relative;display:flex;justify-content:space-between;align-items:center;gap:18px;width:100%;min-height:60px;padding:16px!important;text-align:left!important;font-size:14px!important;border:1px solid var(--inner-border-soft)!important;background:var(--inner-card-bg)!important}
+ body.theme-inner #view-profile.personal-hud .hud-dossier-menu>button>span:last-of-type{opacity:.5;font-size:12px!important}
+ body.theme-inner #view-profile.personal-hud .hud-dossier-menu>button:hover{border-color:var(--inner-border)!important;background:var(--brand-red-soft)!important}
+ body.theme-inner #view-profile.personal-hud .personnel-status-dot{position:absolute;right:7px;top:7px;display:block;width:5px;height:5px;min-width:5px;border-radius:50%!important;background:#ce343c!important;box-shadow:0 0 5px #ce343c66;pointer-events:none;z-index:3}
+ body.theme-inner #view-profile.personal-hud :is(#cloud-profile-form,#hud-avatar-form){display:grid!important;gap:16px!important}
+ body.theme-inner #view-profile.personal-hud #hud-avatar-form{border-top:1px solid var(--inner-border-soft);padding-top:18px;margin-top:18px!important}
+ body.theme-inner #view-profile.personal-hud :is(#cloud-profile-form,#hud-avatar-form) label{font-size:12px!important;gap:7px!important}
+ body.theme-inner #view-profile.personal-hud :is(#cloud-profile-form,#hud-avatar-form) :is(input,textarea,select){font-size:13px!important;line-height:1.65!important;padding:10px!important}
+ body.theme-inner #view-profile.personal-hud .avatar-preset-options{border:1px solid var(--inner-border-soft);padding:10px;min-width:0;margin:0!important;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+ body.theme-inner #view-profile.personal-hud .avatar-preset-options label{display:flex!important;flex-direction:column;align-items:center;gap:5px!important;font-size:10px!important;text-align:center}
+ body.theme-inner #view-profile.personal-hud .avatar-preset-options input{width:12px!important;height:12px!important;padding:0!important;margin:0!important}
+ body.theme-inner #view-profile.personal-hud .avatar-preset-options img{display:block;width:40px;height:40px;max-width:100%;object-fit:contain}
+ body.theme-inner #view-profile.personal-hud .hud-login-collapse{border:1px solid var(--inner-border-soft);padding:0!important;margin:0!important;background:#0b0a09!important;box-shadow:inset 0 1px 3px #0009!important}
+ body.theme-inner #view-profile.personal-hud .hud-login-collapse>summary{padding:10px 12px!important;font-size:12px!important}
+ body.theme-inner #view-profile.personal-hud .hud-login-fields{display:grid;gap:12px;border:0;border-top:1px solid var(--inner-border-soft);padding:12px;min-width:0;margin:0}
+ body.theme-inner #view-profile.personal-hud #hud-home .hud-backgrounds{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+ body.theme-inner #view-profile.personal-hud #hud-home .hud-backgrounds button{min-width:0!important;padding:6px!important;font-size:11px!important;gap:7px}
+ body.theme-inner #view-profile.personal-hud #hud-home .hud-backgrounds b{font-size:10px!important;overflow-wrap:anywhere}
+ body.theme-inner #view-profile.personal-hud #hud-home .hud-background-cover{aspect-ratio:1;object-fit:cover}
+ body.theme-inner #view-profile.personal-hud .hud-interface-effects{margin-top:16px;padding-top:14px}
+ body.theme-inner #view-profile.personal-hud #hud-avatar-display .hud-avatar-choices{gap:10px}
+ body.theme-inner #view-profile.personal-hud #hud-avatar-display .hud-avatar-choices button{padding:8px!important}
+ body.theme-inner #view-profile.personal-hud #hud-avatar-display [data-avatar-choice-image]{aspect-ratio:1;max-height:150px}
+}
+
+@layer aved-retro-override {
+ body.theme-inner #view-profile.personal-hud .hud-corruption-label{position:relative;display:inline-block;color:#e0444e!important;isolation:isolate;animation:hud-signal-shift 3.4s steps(1,end) infinite}
+ body.theme-inner #view-profile.personal-hud .hud-corruption-label::before,
+ body.theme-inner #view-profile.personal-hud .hud-corruption-label::after{content:attr(data-signal);position:absolute;inset:0;pointer-events:none;color:#f26b70;clip-path:inset(25% 0 50%);animation:hud-signal-tear 2.8s steps(1,end) infinite}
+ body.theme-inner #view-profile.personal-hud .hud-corruption-label::after{color:#9e1d32;animation-delay:-1.1s;clip-path:inset(60% 0 15%)}
+ @keyframes hud-signal-tear{0%,68%,82%,100%{transform:translateX(0);opacity:0}69%,73%{transform:translateX(3px);opacity:.9}74%,78%{transform:translateX(-2px);opacity:.8}79%,81%{transform:translateX(1px);opacity:.6}}
+ @keyframes hud-signal-shift{0%,70%,79%,100%{text-shadow:none}71%,74%{text-shadow:2px 0 #7f1026,-1px 0 #f36a70}75%,78%{text-shadow:-2px 0 #a91b2c}}
+ @media(prefers-reduced-motion:reduce){body.theme-inner #view-profile.personal-hud .hud-corruption-label,body.theme-inner #view-profile.personal-hud .hud-corruption-label::before,body.theme-inner #view-profile.personal-hud .hud-corruption-label::after{animation:none}}
+}
+
+.terminal-corruption-field{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10000;mix-blend-mode:screen}
+.terminal-corruption-field[hidden]{display:none!important}
+@layer aved-pollution {
+ body.signal-contaminated:not(.effects-off) .hud-ambient-shear{color:#b72c39!important;text-shadow:1px 0 #8a102a66,-1px 0 #e3353522!important}
+ body.signal-contaminated:not(.effects-off) .hud-text-shear{color:#d33241!important}
+}
+@layer aved-retro-override {
+ body.theme-inner #view-profile.personal-hud :is(#cloud-profile-form,#hud-avatar-form) button[type=submit]{background:var(--inner-accent)!important;border-color:var(--inner-accent)!important;color:var(--inner-accent-text)!important}
+}
