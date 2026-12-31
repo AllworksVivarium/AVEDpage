@@ -103,9 +103,10 @@ window.AVEDBar=function({api:request,esc,getUser,onBalance,onExit}){
   pendingKeptLines.push({id:chosen.id,line});showPendingKeptDrink();
  }
  function localGreeting(){triggerRolls.begin();if(snapshot?.npc.id==='one'){if(oneAppearanceShown)return '';oneAppearanceShown=true;return pickLine(dialogueProfiles.one.firstAppearance,lastGreeting);}const dialogue=dialogueProfiles[snapshot?.npc.id];if(!dialogue)return '';const hour=new Date().getHours(),usual=snapshot?.regularDrink,timeLines=dialogue.greetings.find(slot=>hour>=slot.from&&hour<slot.to)?.lines||[];if(!snapshot.selfIsContainment&&window.AVEDContamination?.enabled?.()&&dialogue.pollutionGreetings?.length){const text=pickLine(dialogue.pollutionGreetings,lastGreeting);lastGreeting=text;return {text,containment:true};}let special=snapshot.selfIsContainment?serverDialogue[snapshot.npc.id]?.lines.containmentGreetings||[]:[];if(snapshot.selfIsContainment&&snapshot.npc.shiftId==='night'&&dialogue.nightContainmentGreetings)special=[...special,...dialogue.nightContainmentGreetings];if(snapshot.selfIsContainment&&usual&&dialogue.containmentUsualGreetings)special=[...special,...dialogue.containmentUsualGreetings(usual.name)];const ordinary=[...timeLines,...(usual?dialogue.usualGreetings(usual.name):[])],speech=pickSpeech(ordinary,special,lastGreeting,{exclusive:snapshot.npc.id==='jiang-zhengyi'});lastGreeting=speech.text;return speech;}
- function chooseChatter({active=[],ordinary=[],special=[]}){
+ function chooseChatter({active=[],ordinary=[],special=[],requireSpeech=false}){
   const npc=snapshot?.npc.id,recent=chatterHistory.get(npc)||[];
   active=[...new Set(active)];ordinary=[...new Set(ordinary)].filter(text=>!active.includes(text));special=[...new Set(special)].filter(text=>!active.includes(text));
+  if(requireSpeech&&[...active,...ordinary,...special].some(text=>text.trim())){active=active.filter(text=>text.trim());ordinary=ordinary.filter(text=>text.trim());special=special.filter(text=>text.trim());}
   const all=[...active,...ordinary,...special],fresh=all.filter(text=>!text||!recent.includes(text));
   const oldest=fresh.length?null:Math.min(...all.map(text=>recent.lastIndexOf(text)));
   const allowed=text=>fresh.length?fresh.includes(text):recent.lastIndexOf(text)===oldest;
@@ -166,7 +167,10 @@ window.AVEDBar=function({api:request,esc,getUser,onBalance,onExit}){
  }
  function activeTalkSpeech(){
   const pools=chatterPools(),active=dialogueProfiles[snapshot?.npc.id]?.activeTalk||[];
-  return chooseChatter({...pools,active});
+  const id=snapshot?.npc.id+'/client/activeTalk',setting=snapshot?.dialogueTriggerSettings?.[id];
+  const probability=typeof setting==='number'?setting:setting?.probability??AVEDBarDialogue.triggerDefault(id);
+  const guaranteed=setting?.enabled!==false&&probability===1&&active.some(text=>text.trim());
+  return chooseChatter({...pools,active,requireSpeech:guaranteed});
  }
  function talkToBartender(){
   if(!open||!snapshot?.npc||snapshot.npc.id==='none'||!welcomeShown||menu.open||document.hidden||Date.now()<talkReadyAt||!$('[data-bar-bubble]').hidden)return;
